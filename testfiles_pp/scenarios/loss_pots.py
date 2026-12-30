@@ -87,8 +87,8 @@ def story() -> Story:
     story.enter_losses(first, 2023, external=520)
     # the bank certified the losses for the tax return: nothing is carried over
     story.enter_losses(first, 2025, company_at_start=0)
-    story.enter_losses(None, 2023, external=120)
-    story.enter_losses(None, 2025, external=200)
+    story.enter_losses(abroad, 2023, external=120)
+    story.enter_losses(abroad, 2025, external=200)
 
     # ------------------------------------------------------ what is left
     story.expect(first, omega, [("2025-09-01", 10, 95), ("2025-10-01", 5, 98)])
@@ -103,9 +103,9 @@ def story() -> Story:
         (2025, 0, 0, 800, 0, 0, 211, 0, 0),
     )
     story.expect_losses(second, (2024, 0, 0, 200, 0, 0, "52.75", 0, 0), (2025, 0, 0, 0, 0, 0, 0, 0, 0))
-    # the tax return for the bank abroad
+    # with the tax return
     story.expect_losses(
-        None,
+        abroad,
         (2023, 0, 0, 300, -140, 120, "10.55", 0, 0),
         (2024, 0, 0, -100, 0, 0, 0, 100, 0),
         (2025, 100, 0, 250, 0, 200, 0, 50, 0),

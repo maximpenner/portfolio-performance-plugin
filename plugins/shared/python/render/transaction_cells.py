@@ -97,7 +97,7 @@ def shares(transaction: Transaction, formatter: Formatter) -> Any:
 
 
 def amount(transaction: Transaction, formatter: Formatter) -> Cell:
-    """What was booked; for a transfer into another currency also what arrived."""
+    """What was booked; for a transfer that arrived with another amount or currency also what arrived."""
     sent = money(transaction.amount, formatter)
 
     if transaction.target_amount and transaction.target_amount != transaction.amount:

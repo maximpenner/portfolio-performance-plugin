@@ -1,4 +1,4 @@
-"""The tab "Tax Obligations": the tax that is owed for each year, securities account and security.
+"""The tab "Vorabpauschale": the tax that is owed for each year, securities account and security.
 
 ``obligations_tab.js`` hides the years and the lines that say nothing, and
 connects the fields with the entries.
@@ -15,6 +15,7 @@ from calculating.lump_sum import PortfolioYear, Reason, Row, Year
 from . import labels
 from .figures import (
     account_id,
+    course_of,
     due,
     figure,
     scrolling,
@@ -67,7 +68,7 @@ def _year(year: Year, currency: str, formatter: Formatter) -> Markup:
 
     return section(
         markup(
-            "%s " % _course(year),
+            "%s " % course_of(year),
             sums(
                 sum_of(labels.LUMP_SUM, name, "lumpSum", currency),
                 sum_of(labels.EXEMPTION_ORDER, name, "exempted", currency),
@@ -91,15 +92,6 @@ def _year(year: Year, currency: str, formatter: Formatter) -> Markup:
         ),
         data_tax_year=name,
     )
-
-
-def _course(year: Year) -> str:
-    """What follows from the base rate. It stays the same whatever is entered: only the sums behind it change."""
-    # what cannot be calculated may be there
-    is_without_gain = all(row.lump_sum == 0 for held in year.portfolios for row in held.rows)
-    text = labels.COURSE_WITHOUT_GAIN if is_without_gain else labels.COURSE_OF_YEAR
-
-    return text % {"year": year.year, "received": year.received_on.year, "return": year.return_paid_in}
 
 
 def _hints(year: Year) -> List[Markup]:

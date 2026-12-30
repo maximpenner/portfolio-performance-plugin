@@ -1,4 +1,4 @@
-"""The tab "Tax Obligations": the years, for each of them the securities accounts with their securities, and the
+"""The tab "Vorabpauschale": the years, for each of them the securities accounts with their securities, and the
 window of a security."""
 
 import re
@@ -28,7 +28,7 @@ NAMES = ("lumpSum", "taxable", "losses", "exempted", "tax")
 
 
 def tab(file) -> str:
-    return tab_of(render(file), "Tax Obligations")
+    return tab_of(render(file), "Vorabpauschale")
 
 
 def window(shown: str, row_id: str) -> str:

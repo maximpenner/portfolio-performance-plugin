@@ -6,7 +6,7 @@
  * no part of it.
  *
  * A bank is a securities account in Germany. All those abroad are one, because
- * they are in one tax return.
+ * they are in one tax return. What each account has of a year is its share.
  *
  * Only figures in, figures out: nothing here knows the page.
  */
@@ -61,29 +61,38 @@ window.ppTaxBanks = (function () {
      * @param {Array<number|null>} sold - what counts of the gain of each sale, of taxableOf() in sales.js
      * @returns {Array<{portfolio: (string|null), years: Array<object>}>} the securities account, null for all those
      *        abroad; and its years of yearsOf() in loss_pots.js. The running year is always one of them. Events of a
-     *        year before the flat tax are in none. Each year also has its "id", see potsId() in entries.js; its
-     *        "companyGains" and "otherGains", without the losses from elsewhere; and the "tax" without an exemption
-     *        order, as each of its steps
+     *        year before the flat tax are in none. Each year, and each of its "shares", also has its "id", see
+     *        potsId() in entries.js; its "companyGains" and "otherGains", without the losses from elsewhere; and the
+     *        "tax" without an exemption order, as each of the steps
      */
     function banksOf(data, entries, typeOf, rows, sold) {
         const events = eventsOf(data, typeOf, rows, sold);
         const portfolios = Object.keys(data.firstYears);
         const taxRate = entries.taxRate();
 
+        /** The figures the page shows of a year, or of the share of an account in it. */
+        function finish(year, portfolio) {
+            year.id = entries.potsId(year.year, portfolio);
+            year.companyGains = year.gains.company;
+            year.otherGains = year.gains.other + year.external;
+            year.tax = year.taxed * taxRate;
+        }
+
         function bankOf(portfolio, members) {
             const own = events.filter((event) => members.includes(event.portfolio));
-            const from = Math.min(data.year, ...members.map((member) => data.firstYears[member]));
+            const accounts = members.map((member) => ({
+                portfolio: member,
+                from: Math.min(data.year, data.firstYears[member]),
+                enteredOf: (year) => entries.potsOf(entries.potsId(year, member)),
+            }));
             const to = Math.max(data.year, ...own.map((event) => event.year));
-            const idOf = (year) => entries.potsId(year, portfolio);
-            const years = window.ppTaxLossPots.yearsOf(
-                from, to, own, (year) => entries.potsOf(idOf(year)), portfolio === null
-            );
+            const years = window.ppTaxLossPots.yearsOf(accounts, to, own, portfolio === null);
 
             years.forEach(function (year) {
-                year.steps.concat(year).forEach((one) => { one.tax = one.taxed * taxRate; });
-                year.id = idOf(year.year);
-                year.companyGains = year.gains.company;
-                year.otherGains = year.gains.other + year.external;
+                // the shares have the same steps
+                year.steps.forEach((step) => { step.tax = step.taxed * taxRate; });
+                finish(year, portfolio);
+                year.shares.forEach((share) => finish(share, share.portfolio));
             });
             return { portfolio: portfolio, years: years };
         }

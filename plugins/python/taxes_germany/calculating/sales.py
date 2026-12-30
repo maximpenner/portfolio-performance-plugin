@@ -21,6 +21,8 @@ class PastSale:
     # for one share: after the fees of the sale, before taxes. In the base currency with the exchange rate
     # of the day; None without one
     proceeds: Optional[Decimal]
+    # the taxes booked with it, in the base currency; None without an exchange rate
+    taxes: Optional[Decimal]
 
     @property
     def is_covered(self) -> bool:
@@ -48,6 +50,7 @@ def _past_sale(
 ) -> PastSale:
     transaction = step.transaction
     amount = transaction.amount
+    taxes = taxes_of(transaction)
 
     return PastSale(
         transaction=transaction,
@@ -55,6 +58,7 @@ def _past_sale(
         lots=lots_of(step.taken, min(transaction.date.year, year + 1), currencies, acquired),
         # booked is what arrived; the fees were taken off before, and so were the taxes
         proceeds=currencies.to_base(
-            (amount.amount + taxes_of(transaction)) / transaction.shares, amount.currency, transaction.date
+            (amount.amount + taxes) / transaction.shares, amount.currency, transaction.date
         ),
+        taxes=currencies.to_base(taxes, amount.currency, transaction.date),
     )

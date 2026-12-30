@@ -51,9 +51,6 @@ def figure_cell(row: str, field: str) -> Markup:
 def figure_data(example: Account, number_format: Format) -> Markup:
     formatter = Formatter(number_format)
 
-    def figure(value: Decimal) -> Dict[str, str]:
-        return {"value": str(value), "text": formatter.plain(value)}
-
     data: Dict[str, Any] = {
         # what stands in a cell in place of a figure
         "texts": {"missing": labels.MISSING, "never": labels.NEVER, "reached": labels.REACHED},
@@ -67,15 +64,15 @@ def figure_data(example: Account, number_format: Format) -> Markup:
             "decimalSeparator": number_format.decimal_separator,
             "groupingSeparator": number_format.grouping_separator,
         },
-        # what counts as long as nothing else was entered: a figure as a
-        # number and as it stands in its field
+        # what counts as long as nothing else was entered: a figure as it
+        # stands in its field
         "example": {
-            "securities": figure(example.securities),
-            "loan": figure(example.loan),
-            "initialRate": figure(example.initial_rate),
-            "maintenanceRate": figure(example.maintenance_rate),
+            "securities": formatter.plain(example.securities),
+            "loan": formatter.plain(example.loan),
+            "initialRate": formatter.plain(example.initial_rate),
+            "maintenanceRate": formatter.plain(example.maintenance_rate),
             "currency": example.currency,
-            "fall": figure(example.fall),
+            "fall": formatter.plain(example.fall),
         },
     }
 

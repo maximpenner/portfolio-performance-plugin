@@ -4,13 +4,13 @@ Each is made once, with its empty tables. ``windows.js`` and ``payment_window.js
 fill it when a button of the page asks for it.
 """
 
-from typing import Sequence, Tuple
+from typing import List, Sequence, Tuple
 
 from render import Column, Markup, button, dialog, element, heading, key_values, markup, paragraph, table
 
 from . import labels
 from .figures import scrolling, with_currency
-from .payment_form import amount_field, lump_sum_list, message_place
+from .payment_form import amount_field, choice_list, message_place
 
 
 def windows(currency: str) -> Markup:
@@ -85,7 +85,7 @@ def _payment(currency: str) -> Markup:
         element("div", data_tax_part="payment-parts"),
         element(
             "div",
-            lump_sum_list(),
+            choice_list(),
             amount_field(),
             currency,
             button(labels.ADD, data_part="add"),
@@ -97,28 +97,27 @@ def _payment(currency: str) -> Markup:
 
 
 def _pots(currency: str) -> Markup:
+    columns = [
+        Column(labels.DATE),
+        Column(labels.TYPE),
+        Column(labels.SECURITY),
+        *_amounts((labels.TAXABLE, labels.LOSS_POTS, labels.TAX_WITHOUT_ORDER), currency),
+    ]
+
     return markup(
         _values("pots-values", [("bank", labels.BANK), ("year", labels.YEAR)]),
-        paragraph(labels.POTS_WINDOW_INTRODUCTION, muted=True),
+        # the script shows one of both: several banks abroad use their losses together
         _table(
             "pots-steps",
-            [
-                Column(labels.DATE),
-                Column(labels.TYPE),
-                Column(labels.SECURITY),
-                *(
-                    Column(with_currency(label, currency), numeric=True)
-                    for label in (
-                        labels.TAXABLE,
-                        labels.LOSS_POTS,
-                        labels.TAX_WITHOUT_ORDER,
-                        labels.COMPANY_LOSSES,
-                        labels.OTHER_LOSSES,
-                    )
-                ),
-            ],
+            [*columns, *_amounts((labels.COMPANY_LOSSES, labels.OTHER_LOSSES), currency)],
+            paragraph(labels.POTS_WINDOW_INTRODUCTION, muted=True),
         ),
+        _table("pots-share", columns, paragraph(labels.SHARE_WINDOW_INTRODUCTION, muted=True)),
     )
+
+
+def _amounts(names: Sequence[str], currency: str) -> List[Column]:
+    return [Column(with_currency(name, currency), numeric=True) for name in names]
 
 
 def _values(name: str, values: Sequence[Tuple[str, str]]) -> Markup:
@@ -131,5 +130,5 @@ def _values(name: str, values: Sequence[Tuple[str, str]]) -> Markup:
     )
 
 
-def _table(name: str, columns: Sequence[Column]) -> Markup:
-    return element("div", scrolling(table(columns, [])), data_tax_part=name)
+def _table(name: str, columns: Sequence[Column], *above: Markup) -> Markup:
+    return element("div", *above, scrolling(table(columns, [])), data_tax_part=name)

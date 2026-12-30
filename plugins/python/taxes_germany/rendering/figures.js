@@ -15,7 +15,7 @@
     const PERCENT = { decimals: 2, factor: 100, unit: '%', withPlus: true, isColored: true };
 
     const write = page.fields.cells('tax', {
-        // of a Vorabpauschale
+        // of a Vorabpauschale, and most of it also of a sale
         lumpSum: AMOUNT,
         taxable: AMOUNT,
         losses: AMOUNT,
@@ -49,17 +49,23 @@
         writeAll(results.accounts);
         writeAll(results.abroad);
 
+        results.events.forEach((event) => write(event.id, event));
+        writeAll(results.eventYears);
+        writeAll(results.returns);
+
         data.positions.forEach(function (position, place) {
             write(position.id, results.positions[place].total);
             results.positions[place].lots.forEach((lot, index) => write(position.id + '/' + (index + 1), lot));
         });
         write('held', results.held);
 
-        results.banks.forEach((bank) => bank.years.forEach((year) => write('pots/' + year.id, year)));
+        results.banks.forEach((bank) => bank.years.forEach(
+            (year) => year.shares.forEach((share) => write('pots/' + share.id, share))
+        ));
 
         data.payments.forEach(function (payment) {
             const assigned = results.payments[payment.id];
-            // what was for no Vorabpauschale was for other taxes
+            // what was for none of what is listed was for other taxes
             write(payment.id, { left: assigned ? assigned.left : payment.amount });
         });
     });

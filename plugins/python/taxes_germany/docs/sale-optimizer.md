@@ -99,7 +99,7 @@ A: 10 shares bought at 200    B: 10 shares bought at 100    both are at 100 now,
   a bank abroad it is the part of the allowance that the banks in Germany leave.
 
   Each bank has an amount of its own, and all those abroad have one together. What is
-  entered for the Vorabpauschale of this January in the tab **Tax Obligations** is a part of
+  entered for the Vorabpauschale of this January in the tab **Vorabpauschale** is a part of
   it, and counts also without an amount here. The other way round, an amount here changes
   nothing in that tab.
 - **Market change**: a slider from -80 % to +80 %. It changes the last known

@@ -14,6 +14,7 @@ _HEIGHT = 260
 
 _REMARK = (
     "Hover over the chart for the values. The button below it shows the same figures as a table. "
+    "Dragging with the left mouse button zooms in, with the middle one it moves, and a right click shows all again. "
     "The colors of the series are picked by the element, in a fixed order."
 )
 

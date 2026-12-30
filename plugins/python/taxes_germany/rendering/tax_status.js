@@ -8,7 +8,11 @@
  *   window.ppTaxStatus.paidIn(entry);        // "2026"
  *   window.ppTaxStatus.dueText(entry);       // "Tax is paid in 2026, with the tax return for 2025"
  *
- * This depends on where the bank is, and not on how much is owed.
+ * This depends on where the bank is, and not on how much is owed. How the tax
+ * stands is also said of a sale or an income, an event of results.js:
+ *
+ *   window.ppTaxStatus.statusText(entry);    // "pending: tax return"
+ *   window.ppTaxStatus.write(place, entry);  // the same into a place, marked if it needs attention
  */
 window.ppTaxStatus = (function () {
     'use strict';
@@ -42,21 +46,31 @@ window.ppTaxStatus = (function () {
         return written(entry, entry.isAbroad ? texts.dueAbroad : texts.dueInGermany, '');
     }
 
+    function statusText(entry) {
+        return texts.status[entry.status];
+    }
+
+    function write(place, entry) {
+        place.textContent = statusText(entry);
+        place.classList.toggle('tax-to-check', entry.needsAttention);
+    }
+
     page.show(function (results) {
-        const rows = new Map(results.rows.map((row) => [row.id, row]));
-        const totals = Object.assign({}, results.years, results.accounts, results.abroad);
+        const rows = new Map(results.rows.concat(results.events).map((row) => [row.id, row]));
+        const totals = Object.assign({}, results.years, results.accounts, results.abroad, results.eventYears);
         // without a bank abroad there is none for the tax return
         const entryOf = (name) => rows.get(name) || totals[name] || {};
 
         statuses.forEach(function (place) {
-            const row = rows.get(place.dataset.taxStatus);
-            place.textContent = texts.status[row.status];
-            place.classList.toggle('tax-to-check', window.ppTaxChecks.needsAttention(row));
+            // the income of a bank in Germany is not listed
+            if (rows.has(place.dataset.taxStatus)) {
+                write(place, rows.get(place.dataset.taxStatus));
+            }
         });
 
         counts.forEach(function (place) {
             const count = entryOf(place.dataset.taxAttention).attention;
-            page.say(place, count === 0 ? '' : page.fill(texts.toCheck, { count: count }));
+            page.say(place, !count ? '' : page.fill(texts.toCheck, { count: count }));
         });
 
         gains.forEach((place) => { place.textContent = receivedIn(entryOf(place.dataset.taxReceivedIn)); });
@@ -64,5 +78,5 @@ window.ppTaxStatus = (function () {
         sentences.forEach((place) => { place.textContent = dueText(entryOf(place.dataset.taxDue)); });
     });
 
-    return { receivedIn: receivedIn, paidIn: paidIn, dueText: dueText };
+    return { receivedIn: receivedIn, paidIn: paidIn, dueText: dueText, statusText: statusText, write: write };
 })();

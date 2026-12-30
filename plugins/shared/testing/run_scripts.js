@@ -1,5 +1,5 @@
 /*
- * Runs the scripts of calculating/ outside of a page, for the tests:
+ * Runs scripts of a page outside of it, for the tests:
  *
  *     node run_scripts.js <script> ... < calls
  *     gjs run_scripts.js <script> ... < calls

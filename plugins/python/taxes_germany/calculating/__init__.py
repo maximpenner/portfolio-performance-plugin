@@ -6,7 +6,7 @@ HTML and no formatting: a module here can be tested without a page.
 - ``tranches/``   which shares are where, when they were bought and for how much
 - ``lump_sum/``   the Vorabpauschale of each year
 - ``lots.py``     what the shares of a tranche cost, and which years count for them
-- ``payments/``   the transactions that can have paid the tax on it
+- ``payments/``   the transactions that can have paid a tax
 - ``sales.py``    what the sales of the past took and brought
 - ``income.py``   dividends, distributions and interest, which are set off against losses
 - ``accounts.py`` which securities account a cash account belongs to
@@ -27,7 +27,7 @@ from parse import Document, Portfolio, Security
 from parsing import Arrangements
 
 from .income import Income, income_of
-from .listing import in_listing_order, securities_by_name
+from .listing import accounts_by_name, in_listing_order, securities_by_name
 from .lots import Lot, lots_of
 from .lump_sum import LumpSum, calculate_lump_sum, rules
 from .payments import Payment, payments_of
@@ -74,7 +74,7 @@ class Results:
     """Everything the page shows."""
 
     booking: Booking
-    # every securities account that ever held shares, in the order of the file
+    # every securities account that ever held shares, by name
     accounts: Tuple[Portfolio, ...]
     # what holds shares after the last transaction, in the same order
     portfolios: Tuple[HeldPortfolio, ...]
@@ -143,20 +143,19 @@ def calculate(document: Document, arrangements: Arrangements = Arrangements()) -
 
     booked = {position.portfolio.uuid for step in booking.steps for position in step.positions}
     accounts = tuple(portfolio for portfolio in document.portfolios if portfolio.uuid in booked)
+    listed = accounts_by_name(document.portfolios)
     held: List[HeldPosition] = [
         HeldPosition(
             position, lots_of(position.tranches, today.year, currencies, arrangements.acquired, running=today.year)
         )
-        for position in in_listing_order(booking.positions, document.portfolios)
+        for position in in_listing_order(booking.positions, listed)
     ]
 
     return Results(
         booking=booking,
-        accounts=accounts,
+        accounts=accounts_by_name(accounts),
         portfolios=_by_portfolio(held),
-        comparisons=(
-            tuple(in_listing_order(compare(booking, statement), document.portfolios)) if statement else ()
-        ),
+        comparisons=tuple(in_listing_order(compare(booking, statement), listed)) if statement else (),
         compared_on=statement.date if statement else None,
         arrivals=arrivals_of(booking),
         departures=departures_of(booking),

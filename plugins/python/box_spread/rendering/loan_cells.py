@@ -39,25 +39,22 @@ def loan_cell(row: str, field: str) -> Markup:
 def loan_data(example: Conditions, number_format: Format) -> Markup:
     formatter = Formatter(number_format)
 
-    def figure(value: Decimal) -> Dict[str, str]:
-        return {"value": str(value), "text": formatter.plain(value)}
-
     data: Dict[str, Any] = {
         "missing": labels.MISSING,
         "format": {
             "decimalSeparator": number_format.decimal_separator,
             "groupingSeparator": number_format.grouping_separator,
         },
-        # what counts as long as nothing else was entered. A figure as a
-        # number and as it stands in its field, a day as year-month-day
+        # what counts as long as nothing else was entered: a figure as it
+        # stands in its field, a day as year-month-day
         "example": {
-            "upperStrike": figure(example.upper_strike),
-            "lowerStrike": figure(example.lower_strike),
-            "multiplier": figure(example.multiplier),
-            "fees": figure(example.fees),
+            "upperStrike": formatter.plain(example.upper_strike),
+            "lowerStrike": formatter.plain(example.lower_strike),
+            "multiplier": formatter.plain(example.multiplier),
+            "fees": formatter.plain(example.fees),
             "currency": example.currency,
-            "fillPrice": figure(example.fill_price),
-            "priceStep": figure(example.price_step),
+            "fillPrice": formatter.plain(example.fill_price),
+            "priceStep": formatter.plain(example.price_step),
             "start": example.start.isoformat(),
             "expiry": example.expiry.isoformat(),
         },

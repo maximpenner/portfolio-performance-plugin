@@ -10,7 +10,7 @@ This repository extends [Portfolio Performance](https://github.com/portfolio-per
 2. PP builds a JSON document that contains only the requested data. If the plugin is stateful, its last known state is included.
 3. PP runs the plugin's script (Python or JavaScript) with the JSON as read-only input. The script runs in a sandbox: it cannot access the network, read or write any files on the computer, start other programs, access other plugins, or change the portfolio.
 4. The script does its calculations and returns HTML, which PP shows as the page.
-5. If the plugin is stateful, the page sends what the user enters back to PP, which overwrites the current state.
+5. If the plugin is stateful, the page sends what the user enters back to PP, which keeps it for the next time the plugin is opened.
 
 PP must be [patched once before it is built](#patching-and-building), using the script `apply.sh`. After that, plugins can be edited, added, or removed without having to rebuild or even restart PP.
 
@@ -122,7 +122,7 @@ How to use them in PP: [docs/using-plugins-in-pp.md](docs/using-plugins-in-pp.md
 | Transactions | `sanity_check` | Python | Checks every transaction of the file and lists what cannot be, like more shares sold than held or a transfer without its other account, and what is worth a second look. |
 | Net Worth | `progression` | Python | The net worth on each day of a period, with its highest and lowest point, the largest drawdown, the longest time until a top was reached again, and an exponential curve with its gain per year. |
 | Net Worth | `nw_in_fiat_and_assets` | Python | The net worth on each day from the first to the last transaction, in the currency of the file and converted into any security that has prices, for example a fund or gold. |
-| Taxes | `taxes_germany` | Python | The German taxes on securities: the Vorabpauschale of every fund and what was paid for it, the losses of every bank, and which shares to sell for an amount of cash with the least tax. |
+| Taxes | `taxes_germany` | Python | The German taxes on securities: the Vorabpauschale of every fund, the tax on every sale and what was paid for both, the losses of every bank, and which shares to sell for an amount of cash with the least tax. |
 | Leveraging | `leverage_key_figures` | Python | The key figures of an account with securities bought on credit: leverage, margin, excess liquidity, and how far prices may fall before positions are sold. |
 | Leveraging | `box_spread` | Python | The conditions of a loan taken by selling a box spread: what is received, what is paid back, and the interest rate per year. |
 | Fail Tests | `failing_plugin_script` | Python | Fails on purpose, to check the error page of a failed run. |
@@ -147,6 +147,7 @@ Eclipse Public License 1.0, the same as Portfolio Performance. See `LICENSE`.
 
 `plugins/shared/web/vendor/` holds third-party libraries under their own
 licenses: `vis-timeline/` (Apache-2.0 or MIT) draws the timeline, `chart.js/`
-(MIT) the charts, and `fuse.js/` (Apache-2.0) finds mistyped words for the
-plugin `search_transactions`. The Python for the plugins is Pyodide (MPL-2.0),
-in `runner/pyodide/` of the overlay. See the files in these folders.
+and `chartjs-plugin-zoom/` (both MIT) the charts, and `fuse.js/` (Apache-2.0)
+finds mistyped words for the plugin `search_transactions`. The Python for the
+plugins is Pyodide (MPL-2.0), in `runner/pyodide/` of the overlay. See the files
+in these folders.

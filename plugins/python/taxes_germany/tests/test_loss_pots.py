@@ -41,20 +41,23 @@ class TradesTest(unittest.TestCase):
 
     def years(self, portfolio, results=None):
         """Year -> the losses at its start, its gains, the losses from elsewhere, the tax, and the losses at its end."""
-        (bank,) = [one for one in (results or self.results)["banks"] if one["portfolio"] == portfolio]
         return {
             year["year"]: rounded(
                 year["carried"]["company"], year["carried"]["other"],
                 year["companyGains"], year["otherGains"], year["external"], year["tax"],
                 year["company"], year["other"],
             )
-            for year in bank["years"]
+            for year in self.shares(portfolio, results or self.results)
         }  # fmt: skip
+
+    @staticmethod
+    def shares(portfolio, results):
+        years = [year for bank in results["banks"] for year in bank["years"]]
+        return [share for year in years for share in year["shares"] if share["portfolio"] == portfolio]
 
     def steps(self, portfolio, of_year):
         """Of each event: what is taxable, the change of the losses, the tax, and the losses after it."""
-        (bank,) = [one for one in self.results["banks"] if one["portfolio"] == portfolio]
-        (year,) = [one for one in bank["years"] if one["year"] == of_year]
+        (year,) = [one for one in self.shares(portfolio, self.results) if one["year"] == of_year]
         return [
             rounded(step["taxable"], step["change"], step["tax"], step["company"], step["other"])
             for step in year["steps"]
@@ -63,7 +66,8 @@ class TradesTest(unittest.TestCase):
         ]
 
     def test_the_years_of_each_bank(self):
-        self.assertEqual([bank["portfolio"] for bank in self.results["banks"]], list(trades.YEARS))
+        # None is the tax return
+        self.assertEqual([bank["portfolio"] for bank in self.results["banks"]], ["FIRST", "SECOND", None])
         for portfolio, expected in trades.YEARS.items():
             self.assertEqual(self.years(portfolio), expected, portfolio)
 
@@ -98,7 +102,7 @@ class TradesTest(unittest.TestCase):
     def test_in_a_tax_return_the_losses_of_the_year_come_first(self):
         # so no tax comes back
         self.assertEqual(
-            self.steps(None, 2023), [(-140, 140, 0, 0, 140), (-120, 120, 0, 0, 260), (300, -260, 10.55, 0, 0)]
+            self.steps("ABROAD", 2023), [(-140, 140, 0, 0, 140), (-120, 120, 0, 0, 260), (300, -260, 10.55, 0, 0)]
         )
 
     def test_every_sale_is_taxed_once(self):
@@ -146,6 +150,116 @@ class TradesTest(unittest.TestCase):
         entered = {"lossPots": {"2022/FIRST": {"company": 500, "other": 180}}}
         years = self.years("FIRST", results_of(trades.example(), entered))
         self.assertEqual(years[2022], (500, 180, 0, 0, 0, 0, 500, 180))
+
+
+@needs_engine
+class SeveralBanksAbroadTest(unittest.TestCase):
+    """One tax return for them, and what each of them has of it."""
+
+    @staticmethod
+    def years(accounts, *events, to=2025):
+        """
+        :param accounts: of each its name, its first year and what is entered
+        :param events: of each the year, the account, the pot and the amount
+        """
+        made = [{"portfolio": name, "from": first, "entered": entered} for name, first, entered in accounts]
+        happened = [
+            {"year": year, "portfolio": name, "isCompanyShare": pot == "company", "taxable": taxable}
+            for year, name, pot, taxable in events
+        ]
+        return run(("ppTaxCalls", "ofYears", (made, to, happened, True)))[0]
+
+    def pots(self, year):
+        return {
+            share["portfolio"]: rounded(share["taxed"], share["company"], share["other"]) for share in year["shares"]
+        }
+
+    def test_a_loss_at_one_lowers_the_gain_at_the_other(self):
+        first, second = self.years(
+            [("P", 2024, {}), ("Q", 2024, {})],
+            (2024, "Q", "other", 300), (2024, "P", "other", -400), (2025, "Q", "other", 250),
+        )  # fmt: skip
+        self.assertEqual(self.pots(first), {"P": (0, 0, 100), "Q": (0, 0, 0)})
+        # the rest is carried over, and used there in the next year
+        self.assertEqual(self.pots(second), {"P": (0, 0, 0), "Q": (150, 0, 0)})
+        self.assertEqual([share["left"] for share in second["shares"]],
+                         [{"company": 0, "other": 100}, {"company": 0, "other": 0}])
+
+    def test_each_uses_its_own_losses_first_and_the_rest_comes_from_all_in_proportion(self):
+        entered = [("P", 2025, {2025: {"other": 300}}), ("Q", 2025, {2025: {"other": 200}}), ("R", 2025, {})]
+        (year,) = self.years(entered, (2025, "Q", "other", 100), (2025, "R", "other", 200))
+        # 300 and 100 are left before the gain of 200 at the third one
+        self.assertEqual(self.pots(year), {"P": (0, 0, 150), "Q": (0, 0, 50), "R": (0, 0, 0)})
+
+    def test_a_loss_of_the_year_at_one_spares_the_stock_losses_of_the_other(self):
+        (year,) = self.years(
+            [("P", 2025, {2025: {"company": 100}}), ("Q", 2025, {})],
+            (2025, "P", "company", 100), (2025, "Q", "other", -100),
+        )  # fmt: skip
+        # on its own the first one would have used them
+        self.assertEqual(self.pots(year), {"P": (0, 100, 0), "Q": (0, 0, 0)})
+
+    def test_one_has_its_years_from_its_first_on_and_its_own_external_losses(self):
+        years = self.years(
+            [("P", 2024, {}), ("Q", 2025, {2025: {"external": 30}})], (2025, "P", "other", 50), (2025, "Q", "other", 20)
+        )
+        self.assertEqual([[share["portfolio"] for share in year["shares"]] for year in years], [["P"], ["P", "Q"]])
+        last = years[-1]
+        self.assertEqual((last["external"], [share["external"] for share in last["shares"]]), (30, [0, 30]))
+        self.assertEqual([[step.get("kind") for step in share["steps"]] for share in last["shares"]],
+                         [[None], ["external", None]])
+        self.assertEqual((last["taxed"], self.pots(last)), (40, {"P": (20, 0, 0), "Q": (20, 0, 0)}))
+
+    def test_together_they_are_the_tax_return(self):
+        chance = random.Random(7)
+        shared = given_back = 0
+
+        for _ in range(60):
+            accounts = [
+                (name, chance.choice((2022, 2023)), {
+                    year: {
+                        pot: chance.randint(0, 100) for pot in ("company", "other", "external") if chance.random() < 0.2
+                    }
+                    for year in (2023, 2024, 2025)
+                })
+                for name in "PQR"[: chance.randint(1, 3)]
+            ]  # fmt: skip
+            events = [
+                (chance.randint(2023, 2025), chance.choice(accounts)[0], chance.choice(("company", "other")),
+                 chance.randint(-100, 100))
+                for _ in range(chance.randint(1, 15))
+            ]  # fmt: skip
+            before = {}
+
+            for year in self.years(accounts, *events):
+                shares = year["shares"]
+                for amounts_of in (
+                    lambda one: (one["taxed"], one["external"], one["company"], one["other"]),
+                    lambda one: (one["gains"]["company"], one["gains"]["other"]),
+                    lambda one: (one["carried"]["company"], one["carried"]["other"]),
+                ):
+                    for whole, *parts in zip(amounts_of(year), *map(amounts_of, shares)):
+                        self.assertAlmostEqual(sum(parts), whole, places=6)
+
+                # the tax return knows nothing of its parts
+                expected = by_the_law(year["carried"], year["gains"], True)
+                for found, must in zip((year["taxed"], year["company"], year["other"]), expected):
+                    self.assertAlmostEqual(found, must, places=6)
+
+                for share in shares:
+                    alone = by_the_law(share["carried"], share["gains"], True)
+                    for place, pot in enumerate(("company", "other"), start=1):
+                        brought = share["carried"][pot] + max(0, -share["gains"][pot])
+                        self.assertGreaterEqual(share[pot], 0)
+                        self.assertLessEqual(share[pot], brought + 1e-6)
+                        shared += share[pot] < alone[place] - 1e-6
+                        given_back += share[pot] > alone[place] + 1e-6
+                    # each goes on with what it had
+                    self.assertEqual(share["left"], before.get(share["portfolio"], {"company": 0, "other": 0}))
+                    before[share["portfolio"]] = {pot: share[pot] for pot in ("company", "other")}
+
+        self.assertGreater(shared, 20)
+        self.assertGreater(given_back, 5)
 
 
 @needs_engine

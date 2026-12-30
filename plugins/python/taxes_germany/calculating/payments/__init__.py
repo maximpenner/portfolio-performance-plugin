@@ -1,4 +1,4 @@
-"""The transactions that can have paid the tax on a Vorabpauschale, and which one they can have paid for."""
+"""The transactions that can have paid a tax, and which Vorabpauschale they say they were for."""
 
 from .assignment import Assignment, Obstacle, assign
 from .payments import Payment, payments_of

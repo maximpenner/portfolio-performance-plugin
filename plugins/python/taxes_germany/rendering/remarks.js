@@ -1,5 +1,5 @@
 /*
- * The remarks beside the lines of the tabs "Tax Obligations" and "Tax
+ * The remarks beside the lines of the tabs "Vorabpauschale" and "Tax
  * Payments". They change no figure. A bank in a year has a line in both tabs,
  * with one remark: what is typed into the one field is written into the other.
  */

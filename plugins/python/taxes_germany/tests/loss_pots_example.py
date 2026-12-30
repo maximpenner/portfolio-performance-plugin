@@ -67,14 +67,14 @@ ENTERED = {
         "2023/FIRST": {"external": 520},
         # the bank certified the losses for the tax return: nothing is carried over
         "2025/FIRST": {"company": 0},
-        "abroad/2023": {"external": 120},
-        "abroad/2025": {"external": 200},
+        "2023/ABROAD": {"external": 120},
+        "2025/ABROAD": {"external": 200},
     },
 }
 
-# What comes out of it, worked out by hand. Of each bank, None for the tax return with the one abroad, the years: the
-# losses at the start, the gains, the losses from elsewhere, the tax, and the losses at the end. The losses and the
-# gains are always first those on company shares, then all others
+# What comes out of it, worked out by hand. Of each bank the years: the losses at the start, the gains, the losses from
+# elsewhere, the tax, and the losses at the end. The losses and the gains are always first those on company shares, then
+# all others
 YEARS = {
     "FIRST": {
         2022: (500, 180, 400, -280, 0, 0, 100, 460),
@@ -86,7 +86,7 @@ YEARS = {
         2024: (0, 0, 200, 0, 0, 52.75, 0, 0),
         2025: (0, 0, 0, 0, 0, 0, 0, 0),
     },
-    None: {
+    "ABROAD": {
         2023: (0, 0, 300, -140, 120, 10.55, 0, 0),
         2024: (0, 0, -100, 0, 0, 0, 100, 0),
         2025: (100, 0, 250, 0, 200, 0, 50, 0),

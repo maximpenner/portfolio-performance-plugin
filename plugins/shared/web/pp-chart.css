@@ -27,6 +27,28 @@ pp-chart {
     margin-top: 6px;
 }
 
+/* the slider for the details, with its name and its figure */
+.pp-chart-fader {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ppe-muted);
+    font-size: 0.9em;
+}
+
+.pp-chart-fader[hidden] {
+    display: none;
+}
+
+.pp-chart-fader .pp-slider {
+    width: 8em;
+}
+
+/* as wide as its longest figure, so that nothing beside it moves */
+.pp-chart-opacity {
+    min-width: 3.2em;
+}
+
 .pp-chart-note {
     color: var(--ppe-muted);
     font-size: 0.9em;

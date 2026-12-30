@@ -26,6 +26,7 @@ window.ppTaxWindows = (function () {
     const years = rowsOf('tranche-years');
     const history = rowsOf('tranche-history');
     const potSteps = rowsOf('pots-steps');
+    const shareSteps = rowsOf('pots-share');
 
     function open(name) {
         document.querySelector('[data-tax-window="' + name + '"] pp-dialog').show();
@@ -106,27 +107,37 @@ window.ppTaxWindows = (function () {
             return ['', texts.externalLosses, ''];
         }
         const one = data[{ lumpSum: 'rows', income: 'income', sale: 'sales' }[step.kind]][step.place];
-        return [one.date, one.kind || texts.lumpSum, one.security === null ? '' : page.words(data.names[one.security])];
+        return [
+            one.date, one.kind || texts.lumpSum, page.words(one.security === null ? '' : data.names[one.security]),
+        ];
     }
 
     function pots(id) {
-        const bank = page.results().banks.find((one) => one.years.some((year) => year.id === id));
-        const year = bank.years.find((one) => one.id === id);
+        const years = [].concat(...page.results().banks.map((bank) => bank.years));
+        const whole = years.find((year) => year.shares.some((share) => share.id === id));
+        const share = whole.shares.find((one) => one.id === id);
+        // the pots after a step are those of all accounts in the tax return
+        const isOfSeveral = whole.shares.length > 1;
         const left = (state) => [figure(state.company, AMOUNT), figure(state.other, AMOUNT)];
 
-        showValues('pots-values', {
-            bank: bank.portfolio === null ? texts.banksAbroad : data.names[bank.portfolio],
-            year: String(year.year),
-        });
+        showValues('pots-values', { bank: data.names[share.portfolio], year: String(share.year) });
 
-        potSteps.clear();
-        potSteps.add(['', texts.atStart, '', '', '', ''].concat(left(year.carried)));
+        page.part('pots-steps').hidden = isOfSeveral;
+        page.part('pots-share').hidden = !isOfSeveral;
+
+        const lines = isOfSeveral ? shareSteps : potSteps;
+        lines.clear();
+        if (!isOfSeveral) {
+            lines.add(['', texts.atStart, '', '', '', ''].concat(left(share.carried)));
+        }
         // a Vorabpauschale of zero changes nothing
-        year.steps.filter((step) => step.taxable !== 0).forEach((step) => potSteps.add(eventOf(step).concat([
-            figure(step.taxable, AMOUNT),
-            figure(step.change, CHANGE),
-            figure(step.tax, AMOUNT),
-        ], left(step))));
+        share.steps.filter((step) => step.taxable !== 0).forEach((step) => lines.add(
+            eventOf(step).concat([
+                figure(step.taxable, AMOUNT),
+                figure(step.change, CHANGE),
+                figure(step.tax, AMOUNT),
+            ], isOfSeveral ? [] : left(step))
+        ));
 
         open('pots');
     }

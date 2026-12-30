@@ -15,10 +15,10 @@ from support import PLUGIN, load_document, without_base_rates
 from calculating.payments import Obstacle
 from parse import Format
 from rendering import labels
-from rendering.figures import abroad_id, pots_id
+from rendering.figures import abroad_id, events_id, pots_id, return_id
 from rendering.page import CALCULATION, RENDERING
 
-TABS = ["Instructions", "Security Type", "Location", "Tax Rate", "Loss Pots", "Tax Obligations", "Tax Payments"]
+TABS = ["Instructions", "Security Type", "Location", "Tax Rate", "Loss Pots", "Vorabpauschale", "Tax Payments"]
 TABS += ["Tranches", "Sale Optimizer", "Checks"]
 
 
@@ -66,11 +66,29 @@ class PageTest(unittest.TestCase):
         html = render(example())
         lines = [re.findall(r'data-tax-remark="([^"]*)"', tab_of(html, name)) for name in TABS]
 
-        obligations, payments = (lines[TABS.index(name)] for name in ("Tax Obligations", "Tax Payments"))
+        obligations, payments = (lines[TABS.index(name)] for name in ("Vorabpauschale", "Tax Payments"))
         self.assertEqual(set(obligations) & set(payments), {"2023/P", "2024/P", "2024/Q", "2025/P", "2025/Q"})
+        # both parts of the tax return for 2025, and the only sale
+        self.assertLessEqual({"abroad/2024", "return/2025", "sale"}, set(payments))
         self.assertEqual(sum(len(found) for found in lines), len(obligations) + len(payments))
         for found in (obligations, payments):
             self.assertEqual(len(found), len(set(found)))
+
+    def test_the_securities_accounts_are_listed_by_name_in_every_tab(self):
+        file = example()
+        names = ["Depot P", "Depot Q"]
+        # not the order of the file
+        file = replace(file, portfolios=file.portfolios[::-1])
+        self.assertEqual([portfolio.name for portfolio in file.portfolios], names[::-1])
+        html = render(file)
+        # what the scripts list
+        self.assertEqual([one for one in data_of(html)["accountOrder"] if one in "PQ"], ["P", "Q"])
+
+        for name in ("Location", "Loss Pots", "Vorabpauschale", "Tax Payments", "Tranches", "Sale Optimizer"):
+            tab = tab_of(html, name)
+            # in the line of a year both, one behind the other
+            shown = re.findall(r">(Depot [PQ])<", re.sub(r"<summary>(Depot [PQ])", r"<summary>\1<", tab))
+            self.assertEqual(list(dict.fromkeys(shown)), names, name)
 
     def test_everything_is_closed_at_first(self):
         sections = re.findall(r"<details[^>]*>", content_of(render(example())))
@@ -86,6 +104,8 @@ class PageTest(unittest.TestCase):
             r'data-tax-notice="open-again" hidden>',
             r'<div data-tax-part="occasions" hidden>',
             r'data-tax-part="no-occasions" hidden>',
+            r'<div data-tax-part="sales" hidden>',
+            r'data-tax-part="no-sales" hidden>',
             r'<div data-tax-part="payments" hidden>',
             r'data-tax-part="no-payments" hidden>',
             r'<div data-tax-part="suggestions" hidden>',
@@ -110,8 +130,8 @@ class PageTest(unittest.TestCase):
         words |= {"Securities account, security", "Tax return for", "Location", "Remark", "Reference"}
         words |= {"Step", "With the figures", "Check", "Finding", "About", "More"}
         words |= {"Bought on", "Booked for", "Held at its end in", "Paid from (EUR)", "The shares"}
-        words |= {"Payment", "Was for the Vorabpauschale of"}
-        # fields in one table and figures in another one
+        words |= {"Payment", "Was for"}
+        # fields in one table and figures in another one, or the words of one
         either = {"Amount (EUR)", "Change in %"}
 
         for document in (example(), load_document()):
@@ -230,7 +250,7 @@ class ScriptsTest(unittest.TestCase):
     def test_the_named_parts_are_in_the_page(self):
         looked_for = set(re.findall(r"(?:page\.part|rowsOf|showValues)\('([\w-]+)'", self.shown))
         # one of both is shown
-        for name in re.findall(r"(?:page\.list|showLines)\('([\w-]+)'", self.shown):
+        for name in re.findall(r"(?:page\.list|paidLines\.showLines)\('([\w-]+)'", self.shown):
             looked_for |= {name, "no-" + name}
         self.assertEqual(looked_for, set(re.findall(r'data-tax-part="([^"]*)"', self.content)))
 
@@ -257,7 +277,8 @@ class ScriptsTest(unittest.TestCase):
 
     def test_the_names_of_the_totals_are_the_same(self):
         """How they begin, in figures.py and in the scripts: each in one of them."""
-        beginnings = [name[: name.index("/") + 1] for name in (abroad_id(2024), pots_id("2024/P"))]
+        names = (abroad_id(2024), events_id(2024), pots_id("2024/P"), return_id(2024))
+        beginnings = [name[: name.index("/") + 1] for name in names]
         written = [found for source in self.sources.values() for found in re.findall(r"'(\w+/)'", source)]
         self.assertEqual(sorted(written), beginnings)
 
@@ -272,10 +293,13 @@ class ScriptsTest(unittest.TestCase):
             for position in data["positions"]:
                 known |= {position["id"]}
                 known |= {"%s/%d" % (position["id"], number + 1) for number in range(len(position["lots"]))}
+            for event in data["sales"] + data["income"]:
+                known |= {event["id"], "events/%d" % event["year"], "return/%d" % event["year"]}
             known |= {payment["id"] for payment in data["payments"]}
             for portfolio, first in data["firstYears"].items():
                 for year in range(first, data["year"] + 1):
                     known |= {"pots/%d/%s" % (year, portfolio), "pots/abroad/%d" % year}
+                    known |= {"pots/abroad/%d/%s" % (year, portfolio)}
 
             self.assertEqual({owner for owner, _ in figures_of(content_of(html))} - known, set())
 
@@ -286,7 +310,7 @@ class ScriptsTest(unittest.TestCase):
 
         used = set(re.findall(r"\btexts\.(\w+)", self.shown.replace("page.texts.optimizer", "")))
         used |= set(re.findall(r"\bdata\.texts\.(\w+)", self.shown))
-        # how a payment came to a Vorabpauschale
+        # how a payment came to what it was for
         assignment = self.sources["calculating/payments/assignment.js"]
         used |= {name for name in ("automatic", "byHand", "taxReturn") if "'%s'" % name in assignment}
 
@@ -313,10 +337,17 @@ class ScriptsTest(unittest.TestCase):
         self.assertGreater(found, 5)
 
     def test_every_status_and_every_finding_has_a_text(self):
-        checks = self.sources["calculating/checks.js"]
-        body = checks[checks.index("function statusOf") : checks.index("function needsAttention")]
-        statuses = {name for line in re.findall(r"return (.*);", body) for name in re.findall(r"'(\w+)'", line)}
-        self.assertEqual(set(labels.PAGE_TEXTS["status"]), statuses)
+        def statuses_of(source):
+            body = source[source.index("function statusOf") :]
+            body = body[: body.index("\n    }\n")]
+            return {name for line in re.findall(r"return (.*);", body) for name in re.findall(r"'(\w+)'", line)}
+
+        checks, events = (self.sources["calculating/%s.js" % name] for name in ("checks", "events"))
+        self.assertEqual(set(labels.PAGE_TEXTS["status"]), statuses_of(checks) | statuses_of(events))
+
+        # of a tax return the first one that holds for one of its lines: each of them but the one of a bank in Germany
+        listed = re.search(r"const STATUSES = \[(.*?)\]", self.sources["rendering/sales_section.js"]).group(1)
+        self.assertEqual(set(re.findall(r"'(\w+)'", listed)), statuses_of(events) - {"open"})
 
         body = checks[checks.index("function findingsOf") :]
         found = set(re.findall(r"find\('(\w+)'", body)) | {"zeroPaid", "noFundPaid"}

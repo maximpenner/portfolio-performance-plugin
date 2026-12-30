@@ -12,7 +12,7 @@
     "pp-chart": {
       "mentionedAs": [".chart("],
       "styles": ["pp-chart.css"],
-      "scripts": ["vendor/chart.js/chart.umd.min.js", "pp-chart.js"]
+      "scripts": ["vendor/chart.js/chart.umd.min.js", "vendor/chartjs-plugin-zoom/chartjs-plugin-zoom.min.js", "pp-chart-range.js", "pp-chart.js"]
     },
     "pp-period": {
       "mentionedAs": [".periodFilter("],

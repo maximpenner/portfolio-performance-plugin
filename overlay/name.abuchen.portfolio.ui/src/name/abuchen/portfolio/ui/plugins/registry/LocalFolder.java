@@ -133,7 +133,7 @@ public record LocalFolder(Path path, Folder content, boolean isComplete)
     public static final int MAX_ENTRIES = 1000;
 
     /** how the name of a folder starts in which "check.py" of the overlay runs a copy of a plugin */
-    private static final String TEST_FOLDER = "check-";
+    private static final String TEST_FOLDER = "check-"; //$NON-NLS-1$
 
     /**
      * Looks into the folder; never fails.

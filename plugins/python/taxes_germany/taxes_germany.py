@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Plugin "taxes_germany" for Portfolio Performance.
 
-The German taxes on securities: the Vorabpauschale of every fund and the tax
-that was paid for it, the losses each bank sets off against gains, and which
-shares to sell with the least tax. The tranches of every securities account,
+The German taxes on securities: the Vorabpauschale of every fund, the tax on
+every sale and what was paid for both, the losses each bank sets off against
+gains, and which shares to sell with the least tax. The tranches of every securities account,
 first in, first out, carry their Vorabpauschale and the tax on it with them.
 
 The work is done in three stages:

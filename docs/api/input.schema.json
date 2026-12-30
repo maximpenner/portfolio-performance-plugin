@@ -128,7 +128,7 @@
     "settings": { "$ref": "#/definitions/settings" },
     "atOpening": { "$ref": "#/definitions/atOpening" },
     "exchangeRates": {
-      "description": "One entry per foreign currency in use.",
+      "description": "One entry per foreign currency in use. One without an exchange rate in Portfolio Performance is missing.",
       "type": "array",
       "items": {
         "type": "object",

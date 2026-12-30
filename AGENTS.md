@@ -107,8 +107,9 @@ the test files in `testfiles_pp/` are what their stories say. Each Python plugin
 run alone in a folder, without the other plugins and, unless it says that it
 uses them, without the shared files (rule 5). The tests of what `taxes_germany`,
 `nw_in_fiat_and_assets`, `progression`, `box_spread` and `leverage_key_figures`
-calculate in their pages, of what `box_spread` writes into its cells, and of what
-the time filter reads, need `node` or `gjs`; "not run" below the unit tests says that they were skipped.
+calculate in their pages, of how a figure is written, of what `box_spread` writes
+into its cells, of what the time filter reads, and of the part of a chart that is
+shown after zooming in, need `node` or `gjs`; "not run" below the unit tests says that they were skipped.
 
 ### With PP
 

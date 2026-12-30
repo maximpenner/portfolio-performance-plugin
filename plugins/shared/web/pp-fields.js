@@ -41,19 +41,24 @@ window.ppFields = function (options) {
     const AMOUNT_DECIMALS = 2;
     // of a figure in a field
     const MOST_DECIMALS = 8;
+    // of the last place that is written: 47.475 is a little less as a binary figure
+    const ROUNDING = 1e-6;
     const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
     // ------------------------------------------------------------ numbers
 
-    /** 1234.5 as "1,234.50"; a negative figure with a real minus sign, a positive one with "+" if asked for. */
+    /**
+     * 1234.5 as "1,234.50"; a negative figure with a real minus sign, a positive one with "+" if asked for. Half of
+     * the last place is rounded up, as in Python.
+     */
     function format(value, decimals, withPlus) {
-        const parts = Math.abs(value).toFixed(decimals).split('.');
+        const written = (Math.abs(value) + ROUNDING / Math.pow(10, decimals)).toFixed(decimals);
+        const parts = written.split('.');
         const whole = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, separators.groupingSeparator);
         const text = parts.length > 1 ? whole + separators.decimalSeparator + parts[1] : whole;
 
         // what is written, not the figure, decides: -0.001 is "0.00", without a sign
-        const isZero = Number(Math.abs(value).toFixed(decimals)) === 0;
-        if (isZero) {
+        if (Number(written) === 0) {
             return text;
         }
         return (value < 0 ? MINUS : withPlus ? PLUS : '') + text;

@@ -15,6 +15,11 @@ window.progressionExtremes = (function () {
         return Math.round(Date.parse(day + 'T00:00:00Z') / MILLIS_PER_DAY);
     }
 
+    /** The day with a number of days after another one: "2018-01-02" and 30 are "2018-02-01". */
+    function dayAt(firstDay, days) {
+        return new Date((numberOf(firstDay) + days) * MILLIS_PER_DAY).toISOString().slice(0, 10);
+    }
+
     /**
      * The days whose end is in a period: a figure is the net worth at the end of its day.
      *
@@ -95,5 +100,5 @@ window.progressionExtremes = (function () {
         };
     }
 
-    return { daysIn: daysIn, of: of };
+    return { dayAt: dayAt, daysIn: daysIn, of: of };
 })();

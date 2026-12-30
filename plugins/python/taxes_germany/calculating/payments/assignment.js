@@ -1,7 +1,11 @@
 /*
- * Which tax was paid for which Vorabpauschale. What a tax transaction says
- * itself is found in Python, see assignment.py; here it is brought together
+ * Which tax was paid for what. What a tax transaction says itself about a
+ * Vorabpauschale is found in Python, see assignment.py; here it is brought together
  * with what is entered by hand, and an amount for several rows is split.
+ *
+ * A row is what a payment can be for: a Vorabpauschale, or an event of events.js,
+ * which is a sale, or a dividend or interest of a bank abroad. To an event a
+ * payment is only assigned by hand.
  *
  * 1. What is entered by hand counts. A payment entered for one row is not
  *    assigned by itself to any other.
@@ -21,6 +25,8 @@ window.ppTaxAssignment = (function () {
     /** A tax that is paid may differ from the calculated one by this much, whichever is more. */
     const MOST_DIFFERENCE = 1;
     const MOST_PART = 0.1;
+    /** As binary figures, 2.14 less 1.14 is a little more than 1. */
+    const ROUNDING = 1e-6;
 
     function sum(figures) {
         return figures.reduce((total, figure) => total + figure, 0);
@@ -49,13 +55,14 @@ window.ppTaxAssignment = (function () {
 
     /** What an amount for several rows is split by: the tax on them, else the Vorabpauschale. */
     function weightsOf(rows) {
-        const taxes = rows.map((row) => row.tax || 0);
+        // below zero for a loss that brings back tax: a refund is split by it
+        const taxes = rows.map((row) => Math.abs(row.tax || 0));
         return sum(taxes) > 0 ? taxes : rows.map((row) => row.lumpSum || 0);
     }
 
     /** The two amounts are about the same: the bank has other prices than Portfolio Performance. */
     function isAbout(amount, expected) {
-        return Math.abs(amount - expected) <= Math.max(MOST_DIFFERENCE, Math.abs(expected) * MOST_PART);
+        return Math.abs(amount - expected) <= Math.max(MOST_DIFFERENCE, Math.abs(expected) * MOST_PART) + ROUNDING;
     }
 
     /**
@@ -86,7 +93,7 @@ window.ppTaxAssignment = (function () {
     /**
      * @param {Array<{id: string, account: (string|null), amount: (number|null), assignment: (object|null)}>} payments
      *        - see payments.py; amount is null without an exchange rate
-     * @param {Map<string, object>} rows - by id: results of taxOf() in lump_sum.js
+     * @param {Map<string, object>} rows - by id: results of taxOf() in lump_sum.js, and of eventsOf() in events.js
      * @param {object} entries - of ppTaxEntries()
      * @returns {{payments: Object<string, {parts: Array<object>, left: number}>,
      *        suggestions: Array<{payment: string, parts: Array<object>}>}} by the id of the payment what it was
@@ -160,11 +167,21 @@ window.ppTaxAssignment = (function () {
     }
 
     /**
-     * How much of a payment was for several rows if that is not said: what is still open of their tax. If the payment
-     * is less than that, or about the same, it is all of it.
+     * How much of a payment was for one or several rows if that is not said: what is still open of their tax. If the
+     * payment is less than that, or about the same, it is all of it.
+     *
+     * A refund can have such a tax in it as well: a tax return that ended with one. If nothing is open, it is all of
+     * the refund.
+     *
+     * @param {number|null} amount - what is left of the payment, below zero for a refund
+     * @param {number} open - below zero for tax that has not come back yet
      */
     function likelyPart(amount, open) {
-        return amount > 0 && (amount <= open || isAbout(amount, open)) ? amount : open;
+        if (open === 0) {
+            return Math.min(0, amount);
+        }
+        const isSame = open < 0 ? amount < 0 : amount > 0;
+        return isSame && (Math.abs(amount) <= Math.abs(open) || isAbout(amount, open)) ? amount : open;
     }
 
     /**
@@ -175,7 +192,8 @@ window.ppTaxAssignment = (function () {
      * @returns {Array<number>} the part of each row
      */
     function splitByOpen(amount, rows) {
-        const open = rows.map((row) => row.open || 0);
+        // a payment is for what is owed, and a refund for what is to come back
+        const open = rows.map((row) => (row.open * amount > 0 ? Math.abs(row.open) : 0));
         return split(amount, sum(open) > 0 ? open : weightsOf(rows));
     }
 

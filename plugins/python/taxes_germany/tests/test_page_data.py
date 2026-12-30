@@ -259,6 +259,7 @@ class SalesTest(unittest.TestCase):
         self.assertEqual(
             sale,
             {
+                "id": "sale",
                 "year": 2025,
                 "day": "2025-05-20",
                 "date": "05/20/2025",
@@ -267,12 +268,24 @@ class SalesTest(unittest.TestCase):
                 "security": "S",
                 # of one share
                 "proceeds": 140.0,
+                "booked": 0.0,
                 "isCovered": True,
             },
         )
         years = lot.pop("years")
         self.assertEqual(lot, {"shares": 30.0, "cost": 100.0, "earlier": 0.0})
         self.assertEqual([made["rows"][place]["id"] for place, _ in years], ["2023/P/S", "2024/Q/S"])
+
+    def test_the_tax_that_was_booked_with_it(self):
+        bought = booking(BUY, "2023-03-10", "10", ETF, P, amount="1000")
+        sold = booking(SELL, "2024-03-10", "10", ETF, P, amount="1190", tax="10", currency="USD")
+        rates = dollars(("2024-03-08", "1.25"))
+
+        (sale,) = data(document([bought, sold], "2025-06-01", exchange_rates=rates))["sales"]
+        # what arrived was less by it, and both are in the currency of the file
+        self.assertEqual((sale["proceeds"], sale["booked"]), (96.0, 8.0))
+        (sale,) = data(document([bought, sold], "2025-06-01"))["sales"]
+        self.assertEqual((sale["proceeds"], sale["booked"]), (None, None))
 
     def test_more_than_there_was(self):
         bought = booking(BUY, "2023-03-10", "1", ETF, P, amount="100")
@@ -291,6 +304,7 @@ class LossesTest(unittest.TestCase):
             data(example(dividend, interest))["income"],
             [
                 {
+                    "id": "d",
                     "year": 2024,
                     "day": "2024-07-01",
                     "date": "07/01/2024",
@@ -301,6 +315,7 @@ class LossesTest(unittest.TestCase):
                     "amount": 10.0,
                 },
                 {
+                    "id": "i",
                     "year": 2024,
                     "day": "2024-12-31",
                     "date": "12/31/2024",

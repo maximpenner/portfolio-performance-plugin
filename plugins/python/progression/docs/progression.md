@@ -20,8 +20,15 @@ A point of the chart is the net worth at the end of its day. It is shown if this
 moment, 23:59, is in the period. A time in **From** therefore changes nothing,
 and with a time before 23:59 in **To** the chart ends one day earlier.
 
-What is marked and the exponential curve are worked out from the days that are
-shown. A top before the period is ignored.
+The period can also be entered in the chart: dragging with the left mouse button
+zooms in to some of its days, dragging with the middle one moves on to other days,
+and a right click shows all days again, like **Maximize time range**. The fields of
+the filter follow.
+
+What is marked and the exponential curve are worked out from the days of the
+period, however it was entered. A top before it is ignored. While the chart is
+moved, the marks and the curve stay as they are; they follow when the button is
+released.
 
 ## What is marked
 
@@ -122,10 +129,10 @@ it is calculated.
 | File | Content |
 |---|---|
 | `calculating/__init__.py` | The net worth of each day, calculated by `plugins/shared/python/calculate/`, and the days with a transaction. |
-| `calculating/extremes.js` | Which days are in the period, and what stands out in them. Runs in the page, because the period is entered there. |
+| `calculating/extremes.js` | Which days are in the period, which one is at a place in the chart, and what stands out in them. Runs in the page, because the period is entered there. |
 | `calculating/exponential.js` | Time 0, and the exponential curve that comes closest to the net worth from there on. Runs in the page as well. |
 | `rendering/page.py` | The page as a whole, and the data its script gets. |
-| `rendering/page.js` | Reads the time filter, hands the days, the curve, the marks and the lines to the chart, and writes what is below it. |
+| `rendering/page.js` | Reads the time filter, hands the period, the curve, the marks and the lines to the chart, and writes what is below it. Enters the days into the filter that are shown after zooming in. |
 | `rendering/labels.py` | Every text of the page. |
 
 The time filter is `<pp-period>` of `plugins/shared/web/`, and the chart with its

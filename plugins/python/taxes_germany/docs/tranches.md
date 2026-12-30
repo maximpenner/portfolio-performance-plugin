@@ -120,7 +120,7 @@ of a year says
 - the year in which the tax is paid, the tax that is owed, what was paid of it and what
   is still open;
 - with which payment it was paid or, without one,
-  [how the tax stands](vorabpauschale.md#the-tab-tax-obligations).
+  [how the tax stands](vorabpauschale.md#the-tab-vorabpauschale).
 
 The line of this year is a preview with the last price.
 
@@ -223,7 +223,7 @@ What concerns the whole plugin is in
   purchases of the same day keep the order of their times.
 - What a tranche is worth is calculated without the fees of a sale.
 - The open tax is that on the shares that are held. What is open for shares that were
-  sold since is only in the tabs **Tax Obligations** and **Tax Payments**.
+  sold since is only in the tabs **Vorabpauschale** and **Tax Payments**.
 - After a share split, what was entered for a delivery or a transfer has to be
   entered again: PP converts only its own transactions.
 - The history has no amounts, only shares.

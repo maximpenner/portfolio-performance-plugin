@@ -62,7 +62,7 @@ def _content(results: Results, number_format: Format) -> List[Any]:
 
 
 def _chart(results: Results, number_format: Format) -> Markup:
-    """With all days; ``page.js`` hands it those of the period, and what to mark in them."""
+    """With all days; ``page.js`` hands it the period that is shown, and what to mark in it."""
     formatter = Formatter(number_format)
 
     return chart(

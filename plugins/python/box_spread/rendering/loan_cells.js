@@ -85,7 +85,7 @@
 
     all('input[data-loan-figure]').forEach(function (field) {
         const name = field.dataset.loanFigure;
-        conditions[name] = fields.figure(field, name, data.example[name].text, IS_VALID[name]);
+        conditions[name] = fields.figure(field, name, data.example[name], IS_VALID[name]);
     });
 
     all('input[data-loan-text]').forEach(function (field) {

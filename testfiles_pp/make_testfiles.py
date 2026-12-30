@@ -6,7 +6,7 @@
 
 Each test file is told once, as a story in scenarios/: the securities, the
 accounts, what was booked, and the tranches that must be left; for loss_pots
-also what is entered in the plugin, and the losses of each year. From a story
+and sales also what is entered in the plugin, and the losses of each year. From a story
 come two files:
 
     <name>.xml             the file for Portfolio Performance

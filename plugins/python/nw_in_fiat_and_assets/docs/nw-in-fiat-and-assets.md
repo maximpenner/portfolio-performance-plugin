@@ -50,11 +50,14 @@ One euro costs 1.25 USD on these days, so an ounce costs 1,600 EUR on the 2nd an
   start exactly at 0, so that the height of a line shows how large the net worth
   is. Only if the net worth was negative on a day, the axes reach further down,
   because the line would be cut off otherwise.
-- **The chart**: one point per day. Without the checkbox, the left axis starts and
-  ends at round figures; the right one reaches from the lowest to the highest
-  value of its line, with some room below and above. Hovering shows both figures of a day, and **Show
-  as table** lists all of them. A click on a name above the chart hides
-  its line.
+- **The chart**: one point per day. Without the checkbox, the left axis starts
+  and ends at round figures; the right one reaches from the lowest to the
+  highest value of its line, with some room below and above. Hovering shows
+  both figures of a day, and **Show as table** lists those of all days that are
+  shown. Dragging with the left mouse button zooms in to some of the days,
+  which stay when another asset is chosen, dragging with the middle one moves
+  on to other days, and a right click shows all again. A click on a name above
+  the chart hides its line.
 - **Securities that cannot be chosen**, below the chart: those without a price in
   this time, and those in a currency without an exchange rate.
 
@@ -87,8 +90,8 @@ The asset and the checkbox are kept for each file, see
   can differ by some cents.
 - Deposits are part of the net worth: a rising line is not the same as a gain.
 
-The net worth was compared with what PP itself calculates: for the six files of
-`testfiles_pp/` over one year and for today, and for each day of a larger file made
+The net worth was compared with what PP itself calculates: for the files of
+`testfiles_pp/` except `sales.xml` over one year and for today, and for each day of a larger file made
 for it, with transactions of every type except a transfer of shares and in three
 currencies. The largest difference was 0.03 EUR.
 

@@ -22,7 +22,7 @@ from typing import Dict, List, Mapping, Optional, Tuple
 from calculate import Currencies
 from parse import Document, Portfolio, Quote, Security
 
-from ..listing import in_listing_order
+from ..listing import accounts_by_name, in_listing_order
 from ..tranches import Booking, Position
 from . import rules
 from .distributions import Distributions, calculate_distributions
@@ -124,27 +124,27 @@ class Year:
     return_paid_in: int
     # the year is not over
     is_preliminary: bool
-    # only the securities accounts that held something at the end of the year, in the order of the file
+    # only the securities accounts that held something at the end of the year, by name
     portfolios: Tuple[PortfolioYear, ...]
 
 
 @dataclass(frozen=True)
 class LumpSum:
-    # by year, then by securities account in the order of the file, then by name
+    # by year, then by securities account in the order of the file, then by name. In this order losses lower the tax
     rows: Tuple[Row, ...]
 
     @property
     def years(self) -> Tuple[Year, ...]:
         """The same rows by year, oldest first: what was held where at its end."""
-        by_year: Dict[int, Dict[str, List[Row]]] = {}
+        by_year: Dict[int, List[Row]] = {}
         for row in self.rows:
-            by_year.setdefault(row.year, {}).setdefault(row.portfolio.uuid, []).append(row)
+            by_year.setdefault(row.year, []).append(row)
 
-        return tuple(_year(year, tuple(by_portfolio.values())) for year, by_portfolio in by_year.items())
+        return tuple(_year(year, rows) for year, rows in by_year.items())
 
 
-def _year(year: int, by_portfolio: Tuple[List[Row], ...]) -> Year:
-    rows = [row for held in by_portfolio for row in held]
+def _year(year: int, rows: List[Row]) -> Year:
+    portfolios = accounts_by_name({row.portfolio.uuid: row.portfolio for row in rows}.values())
 
     return Year(
         year=year,
@@ -153,7 +153,10 @@ def _year(year: int, by_portfolio: Tuple[List[Row], ...]) -> Year:
         received_on=rules.received_on(year),
         return_paid_in=rules.return_paid_in(year),
         is_preliminary=any(row.is_preliminary for row in rows),
-        portfolios=tuple(PortfolioYear(held[0].portfolio, tuple(held)) for held in by_portfolio),
+        portfolios=tuple(
+            PortfolioYear(portfolio, tuple(row for row in rows if row.portfolio.uuid == portfolio.uuid))
+            for portfolio in portfolios
+        ),
     )
 
 

@@ -1,4 +1,4 @@
-"""The transactions that can have paid the tax on a Vorabpauschale.
+"""The transactions that can have paid the tax on a Vorabpauschale, a sale, or a dividend or interest.
 
 - Taxes and tax refunds: what a bank took or gave back, or what the tax
   office got with the tax return.

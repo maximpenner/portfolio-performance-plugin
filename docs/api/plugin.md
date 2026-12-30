@@ -144,7 +144,8 @@ for the page of a JavaScript plugin and for one that a Python script returns:
 - A script cannot make a `<script>` either. For data that belongs to an
   element it uses `<template type="application/json">`.
 - A `<script>` in the HTML may have the attributes `type`, `id`, `class` and
-  `data-...`. One with any other does not run.
+  `data-...` (letters and hyphens only), each value in double quotes and without
+  `<`, `>` and `&`. One that is written in any other way does not run.
 - An attribute with code (`onclick="..."`) and an address with code
   (`javascript:`) do not run: use `addEventListener`.
 - `alert`, `confirm` and `prompt`, new windows, downloads and sending a form
@@ -250,7 +251,8 @@ is closed it is gone. **Reset state** deletes it too.
 An element is known by its place among the elements of its kind in the page.
 If the page has other elements the next time, because the data has changed,
 what no longer fits is left out. What is typed into a field, the position of
-a timeline and how far the page was scrolled are not part of the view.
+a timeline, the part of a chart that was zoomed in to, the opacity of its details
+and how far the page was scrolled are not part of the view.
 
 ## Files of a Python plugin
 

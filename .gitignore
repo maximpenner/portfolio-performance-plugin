@@ -24,6 +24,7 @@ config.json
 !/testfiles_pp/impossible.xml
 !/testfiles_pp/long_history.xml
 !/testfiles_pp/loss_pots.xml
+!/testfiles_pp/sales.xml
 !/testfiles_pp/tranches_basic.xml
 !/testfiles_pp/tranches_special.xml
 !/testfiles_pp/tranches_transfers.xml

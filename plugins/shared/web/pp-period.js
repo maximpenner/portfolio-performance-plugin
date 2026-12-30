@@ -20,6 +20,11 @@
  *
  * An end without a limit is an empty text. Both minutes belong to the period.
  *
+ * A script can also put other days into the fields, all of both included. It
+ * did so itself, so no "input" is sent:
+ *
+ *   element.show("2020-01-01", "2020-12-31")
+ *
  * Needs pp-elements (script and style), pp-period-times.js and pp-period.css.
  * Include this file at the end of <body>.
  */
@@ -55,10 +60,10 @@
      *
      * @param {{name: string, hint: string}} texts
      * @param {string} firstDay - what the field for the day starts with, can be empty
-     * @param {string} firstTime - the same for the time; empty with the day
+     * @param {string} allDay - the time with which all of a day is included; the field is empty without a day
      * @param {function(string, string): string} join - startOf or endOf
      */
-    function momentOf(texts, firstDay, firstTime, join) {
+    function momentOf(texts, firstDay, allDay, join) {
         const day = create('input', 'pp-input');
         day.type = 'date';
         day.max = LAST_DAY;
@@ -67,12 +72,16 @@
 
         const time = create('input', 'pp-input');
         time.type = 'text';
-        time.placeholder = firstDay ? firstTime : '';
+        time.placeholder = firstDay ? allDay : '';
         time.setAttribute('aria-label', texts.name + ', time');
 
+        function show(shownDay) {
+            day.value = shownDay;
+            time.value = shownDay ? allDay : '';
+        }
+
         function reset() {
-            day.value = firstDay;
-            time.value = time.placeholder;
+            show(firstDay);
         }
         reset();
 
@@ -83,6 +92,7 @@
 
         return {
             nodes: [label, both, create('span', 'pp-field-hint', texts.hint)],
+            show: show,
             reset: reset,
             value: function () {
                 return join(day.value, times.timeOf(time.value));
@@ -124,6 +134,13 @@
             const from = this.from.value();
             const to = this.to.value();
             return { from: from, to: to, isBackwards: times.isBackwards(from, to) };
+        }
+
+        /** Other days, "2020-01-01", all of both included. */
+        show(from, to) {
+            this.from.show(from);
+            this.to.show(to);
+            this.mark();
         }
 
         /** Both ends as at first, and the page is told like after an entry. */

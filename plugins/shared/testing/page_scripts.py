@@ -1,4 +1,4 @@
-"""For the tests of a plugin that calculates in its page: runs the scripts of its ``calculating/`` outside of a page.
+"""For tests: runs scripts of a page outside of it, such as those in ``calculating/`` of a plugin.
 
 They use nothing of a browser, so ``node`` or ``gjs`` can run them; the latter
 comes with GNOME. Without either such tests are skipped: ``needs_engine``.

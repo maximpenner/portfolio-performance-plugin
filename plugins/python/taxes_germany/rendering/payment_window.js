@@ -17,7 +17,7 @@ window.ppTaxPaymentWindow = (function () {
     const values = page.part('payment-values');
     const parts = page.part('payment-parts');
     const form = page.part('payment-form');
-    const choices = page.inside(form, 'lump-sum');
+    const choices = page.inside(form, 'choice');
 
     /** The one that is shown; null before the first time. */
     let shown = null;
@@ -98,18 +98,21 @@ window.ppTaxPaymentWindow = (function () {
 
     // ------------------------------------------------- what else it was for
 
-    /** The rows it can have been for and that it is not assigned to yet, the latest year first. */
+    /** What it can have been for and is not assigned to yet: a Vorabpauschale, or a sale or an income. */
     function choicesOf(results) {
         const known = new Set(partsOf(results).map((part) => part.row));
 
-        return results.rows
-            .filter((row) => row.isFund && !row.isPreliminary && row.lumpSum !== 0 && !known.has(row.id))
+        const rows = results.rows.filter((row) => row.isFund && !row.isPreliminary && row.lumpSum !== 0);
+        const events = results.events.filter((event) => event.tax !== 0 || event.booked !== 0);
+
+        // the latest year first
+        return page.byAccount(rows.concat(events).filter((one) => !known.has(one.id)), (one) => one.portfolio)
             .sort((one, other) => other.year - one.year);
     }
 
     function optionOf(row) {
         const tax = row.tax === null ? page.data.missing : page.amount(row.tax);
-        return new Option(page.joined([page.nameOf(row.id), tax, texts.status[row.status]]), row.id);
+        return new Option(page.joined([page.nameOf(row.id), tax, window.ppTaxStatus.statusText(row)]), row.id);
     }
 
     function groupOf(name, rows) {
@@ -122,17 +125,20 @@ window.ppTaxPaymentWindow = (function () {
     function showChoices(results) {
         const chosen = choices.value;
         const rows = choicesOf(results);
-        // those of the security it was booked for come first
-        const own = rows.filter((row) => row.security === shown.security);
-        const others = rows.filter((row) => row.security !== shown.security);
+        // interest has none, and neither has a payment to the tax office
+        const isOwn = (row) => row.security !== null && row.security === shown.security;
+        const others = rows.filter((row) => !isOwn(row));
 
-        choices.replaceChildren(new Option(texts.choose, ''), ...(own.length === 0 ? others.map(optionOf) : [
-            groupOf(page.data.names[shown.security], own), groupOf(texts.otherSecurities, others),
-        ]));
+        choices.replaceChildren(new Option(texts.choose, ''), ...[
+            // those of the security it was booked for come first
+            [page.data.names[shown.security], rows.filter(isOwn)],
+            [texts.lumpSum, others.filter((row) => !page.isEvent(row.id))],
+            [texts.events, others.filter((row) => page.isEvent(row.id))],
+        ].filter((group) => group[1].length > 0).map((group) => groupOf(group[0], group[1])));
         choices.value = rows.some((row) => row.id === chosen) ? chosen : '';
     }
 
-    window.ppTaxPaymentForm(form, 'lump-sum', function (row, amount) {
+    window.ppTaxPaymentForm(form, 'choice', function (row, amount) {
         if (row === '') {
             return texts.nothingChosen;
         }
@@ -145,7 +151,7 @@ window.ppTaxPaymentWindow = (function () {
 
     function show(results) {
         if (shown) {
-            showParts(partsOf(results));
+            showParts(page.byAccount(partsOf(results), (part) => page.portfolioOf(part.row)));
             showChoices(results);
         }
     }

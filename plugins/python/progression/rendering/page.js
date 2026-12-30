@@ -3,6 +3,9 @@
  * what stands out in it, draws the exponential curve that comes closest to it,
  * and writes both below the chart. What stands out is found by extremes.js, the
  * curve by exponential.js.
+ *
+ * The chart has all days and shows those of the period: zooming in to it and
+ * moving it enter another period.
  */
 (function () {
     'use strict';
@@ -49,30 +52,37 @@
 
     // --------------------------------------------------------------- chart
 
-    function seriesFor(shown, curve) {
-        const series = [Object.assign({}, made.series[0], { values: shown })];
+    // the days of the period are counted from its first one, those of the chart from the first of all
+
+    function seriesFor(curve, range) {
+        const series = [made.series[0]];
         if (curve) {
-            // among the marks a text for it would have no place of its own
-            series.push({ label: filled(texts.inChart.curve, { gain: gain(curve.perYear) }), values: curve.values });
+            series.push({
+                // among the marks a text for it would have no place of its own
+                label: filled(texts.inChart.curve, { gain: gain(curve.perYear) }),
+                // there is no curve outside of the period
+                values: Array(range.start).fill(null).concat(curve.values),
+            });
         }
         return series;
     }
 
-    function marksFor(found, shown) {
+    function marksFor(found, shown, range) {
         return ['highest', 'lowest'].map(function (name) {
             const day = found[name];
-            return { series: 0, at: day, text: filled(texts.inChart[name], { amount: amount(shown[day]) }) };
+            const text = filled(texts.inChart[name], { amount: amount(shown[day]) });
+            return { series: 0, at: range.start + day, text: text };
         });
     }
 
-    function linesFor(found, shown) {
+    function linesFor(found, shown, range) {
         const lines = [];
 
         /** Level with a top, from its day to another one. */
         function level(top, day, looks) {
             lines.push(Object.assign({
-                from: { at: top, value: shown[top] },
-                to: { at: day, value: shown[top] },
+                from: { at: range.start + top, value: shown[top] },
+                to: { at: range.start + day, value: shown[top] },
             }, looks));
         }
 
@@ -83,8 +93,8 @@
             // from the top over to the day of the lowest value, and there down to it
             level(top, bottom, { dashed: true });
             lines.push({
-                from: { at: bottom, value: shown[top] },
-                to: { at: bottom, value: shown[bottom] },
+                from: { at: range.start + bottom, value: shown[top] },
+                to: { at: range.start + bottom, value: shown[bottom] },
                 arrow: 'end',
                 text: filled(texts.inChart.drawdown, { share: fields.percent(-found.drawdown.share, SHARE_DECIMALS) }),
             });
@@ -186,14 +196,25 @@
 
         chart.update(Object.assign({}, made, {
             title: filled(texts.title, { from: days[0], to: days[days.length - 1] }),
-            categories: days,
-            series: seriesFor(shown, curve),
-            marks: marksFor(found, shown),
-            lines: linesFor(found, shown),
+            series: seriesFor(curve, range),
+            marks: marksFor(found, shown, range),
+            lines: linesFor(found, shown, range),
+            range: { from: range.start, to: range.end - 1 },
         }));
         describe(found, shown, curve, start, days);
     }
 
     filter.addEventListener('input', show);
+    chart.addEventListener('pp-range-shown', function (event) {
+        const range = event.detail.range || { from: 0, to: values.length - 1 };
+
+        filter.show(
+            window.progressionExtremes.dayAt(data.firstDay, range.from),
+            window.progressionExtremes.dayAt(data.firstDay, range.to)
+        );
+        if (!event.detail.isMoving) {
+            show();
+        }
+    });
     show();
 })();

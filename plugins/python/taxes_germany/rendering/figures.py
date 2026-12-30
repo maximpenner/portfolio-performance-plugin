@@ -2,11 +2,13 @@
 
 ``figures.js`` writes the figures of ``results.js``, the type of each security and
 the tax rate into the places made here, and ``tax_status.js`` says when the tax on a
-Vorabpauschale is paid and how it stands.
+Vorabpauschale is paid, and how it stands, also the one on a sale.
 """
 
 from parse import Security
 from render import Markup, element, markup, notice, paragraph
+
+from calculating.lump_sum import Year
 
 from . import labels
 
@@ -24,8 +26,9 @@ def figure(row_id: str, name: str) -> Markup:
         the end of a year (``Row.id``), or the total of a year (``year_id``), of a
         securities account in it (``account_id``) or of all accounts abroad
         (``abroad_id``); a position or a tranche (``page_data.py``), or ``HELD``;
-        a payment (the uuid of its transaction), or the loss pots of a year
-        (``pots_id``)
+        a sale, a dividend, interest or a payment (the uuid of its transaction);
+        all sales and income of a year (``events_id``), or those of the banks
+        abroad (``return_id``); or the loss pots of a year (``pots_id``)
     :param name: a field of its results, see ``results.js``
     """
     return element("span", labels.MISSING, data_tax_row=row_id, data_tax=name)
@@ -45,9 +48,22 @@ def abroad_id(year: int) -> str:
 
 def pots_id(name: str) -> str:
     """
-    :param name: of a securities account in a year, or of all accounts abroad: ``account_id`` or ``abroad_id``
+    :param name: of a securities account in a year: ``account_id``
     """
     return "pots/" + name
+
+
+def events_id(year: int) -> str:
+    """The sales of a year, and the dividends and the interest of the banks abroad."""
+    return "events/%d" % year
+
+
+def return_id(year: int) -> str:
+    """Those of the banks abroad.
+
+    :param year: the tax return is for it, and is made a year later
+    """
+    return "return/%d" % year
 
 
 def received_in(name: str) -> Markup:
@@ -73,12 +89,18 @@ def due(name: str) -> Markup:
 
 
 def to_check(name: str) -> Markup:
-    """How many securities of a year or of a securities account in it need attention; hidden if none does."""
+    """How many securities of a year or of a securities account in it need attention; hidden if none does.
+
+    :param name: ``year_id`` or ``account_id``; of the sales and the income of a year ``events_id``
+    """
     return element("span", "", class_="pp-chip tax-to-check", data_tax_attention=name, hidden=True)
 
 
 def status(row_id: str) -> Markup:
-    """How the tax on a Vorabpauschale stands, see ``checks.js``."""
+    """How the tax on a Vorabpauschale stands, see ``checks.js``, or on a sale or an income, see ``events.js``.
+
+    :param row_id: ``Row.id``, or the uuid of the transaction
+    """
     return element("span", "", class_="pp-chip", data_tax_status=row_id)
 
 
@@ -106,6 +128,18 @@ def with_tax_rate(text: str) -> Markup:
 def with_currency(label: str, currency: str) -> str:
     """The heading of a column of amounts."""
     return labels.IN_CURRENCY % (label, currency)
+
+
+def course_of(year: Year) -> str:
+    """The heading of a year in every tab: what follows from its base rate.
+
+    It stays the same whatever is entered: only the sums behind it change.
+    """
+    # what cannot be calculated may be there
+    is_without_gain = all(row.lump_sum == 0 for held in year.portfolios for row in held.rows)
+    text = labels.COURSE_WITHOUT_GAIN if is_without_gain else labels.COURSE_OF_YEAR
+
+    return text % {"year": year.year, "received": year.received_on.year, "return": year.return_paid_in}
 
 
 def sums(*parts: Markup) -> Markup:

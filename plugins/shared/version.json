@@ -1,13 +1,26 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "What plugins can use if they are not self-contained: parsing, calculating and rendering for Python and JavaScript, and the graphical elements.",
   "input_api_version": 3,
   "libraries": {
     "chart.js": "4.6.4",
+    "chartjs-plugin-zoom": "3.1.0",
     "fuse.js": "7.5.0",
     "vis-timeline": "8.8.0"
   },
   "history": [
+    {
+      "version": "0.2.0",
+      "date": "2026-12-30",
+      "changes": [
+        "Dragging with the left mouse button zooms in to a part of a line or bar chart, dragging with the middle one moves it, and a right click shows all again.",
+        "A slider below a chart fades the details that hovering shows.",
+        "A chart takes the part that is shown at first as \"range\", and sends \"pp-range-shown\" when the mouse has changed it.",
+        "The table of a chart has the figures of the part that is shown.",
+        "The time filter has show(), which puts other days into its fields.",
+        "The fields of a page round half of the last place up, as Python does."
+      ]
+    },
     {
       "version": "0.1.0",
       "date": "2026-12-30",

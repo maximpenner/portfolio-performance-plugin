@@ -285,7 +285,7 @@ import name.abuchen.portfolio.util.Interval;
 
     /**
      * Rate series from the base currency of the file to every other currency
-     * used in it; 1 base = value term.
+     * used in it that has a rate; 1 base = value term.
      */
     /* package */ static JsonArray exchangeRates(Client client, ExchangeRateProviderFactory factory)
     {
@@ -298,9 +298,11 @@ import name.abuchen.portfolio.util.Interval;
             if (term.equals(base))
                 continue;
 
-            ExchangeRateTimeSeries series = factory.getTimeSeries(base, term);
-            if (series == null)
+            // without a rate PP converts at 1:1, which is no rate to hand over
+            if (!factory.hasTimeSeries(base, term))
                 continue;
+
+            ExchangeRateTimeSeries series = factory.getTimeSeries(base, term);
 
             JsonObject json = new JsonObject();
             json.addProperty("base", base);

@@ -11,6 +11,10 @@
  * A year is one whole: a loss also lowers what was taxed before it in the same
  * year, and the tax on that comes back.
  *
+ * Accounts abroad are in one tax return: a loss at one of them also lowers the
+ * gains at the others. Each still has pots of its own, which are parts of those
+ * of the tax return.
+ *
  * Only figures in, figures out: nothing here knows the page. Nothing is
  * rounded either; that is done where a figure is written.
  */
@@ -86,10 +90,10 @@ window.ppTaxLossPots = (function () {
     }
 
     /** The events of a year in the order in which they are set off, with the losses from elsewhere. */
-    function inOrder(events, external, isAbroad) {
-        const all = external === 0 ? events : events.concat({
-            kind: 'external', isCompanyShare: false, taxable: -external,
-        });
+    function inOrder(events, accounts, isAbroad) {
+        const all = events.concat(accounts.filter((account) => account.external !== 0).map((account) => ({
+            kind: 'external', portfolio: account.portfolio, isCompanyShare: false, taxable: -account.external,
+        })));
         // They count at the end of the year. A tax return is made after it: all losses lower the gains from the first
         // one on, so no tax has to come back
         return !isAbroad ? all : all.filter((event) => event.taxable < 0).concat(
@@ -97,36 +101,108 @@ window.ppTaxLossPots = (function () {
         );
     }
 
+    function sumOf(items, amountOf) {
+        return items.reduce((sum, item) => sum + amountOf(item), 0);
+    }
+
     /**
-     * All years of a bank, or of the tax returns for all banks abroad, one after the other.
+     * Divides what is left in a pot that several accounts have together. Each uses its own losses first; what the
+     * others need besides, they take from what is left of all, in proportion.
      *
-     * @param {number} from - the first year
-     * @param {number} to - the last one
-     * @param {Array<{year: number}>} events - by day, see yearOf()
-     * @param {function(number): {company: (number|undefined), other: (number|undefined), external: number}} enteredOf
-     *        - what is entered for a year: the losses it starts with, undefined for those the year before left; and the
-     *        losses from elsewhere, which count at its end as other losses
-     * @param {boolean} isAbroad - set off with the tax return
-     * @returns {Array<object>} of yearOf() for each year, and besides: the "year", what the year before "left", what it
-     *        was "carried" into it, the "external" losses, and "isAbroad"
+     * @param {number} total - what is left of all together
+     * @param {Array<{alone: number, brought: number}>} accounts - alone: what the account would have left if there was
+     *        no other. brought: its losses before any was used, so never less
+     * @returns {Array<number>} together the total
      */
-    function yearsOf(from, to, events, enteredOf, isAbroad) {
+    function divided(total, accounts) {
+        const alone = sumOf(accounts, (account) => account.alone);
+        if (total <= alone) {
+            return accounts.map((account) => (alone === 0 ? 0 : account.alone * (total / alone)));
+        }
+        // A loss of another account took the place of losses in this pot: these are given back
+        const used = sumOf(accounts, (account) => account.brought) - alone;
+        const back = used > 0 ? Math.min(1, (total - alone) / used) : 0;
+        return accounts.map((account) => account.alone + (account.brought - account.alone) * back);
+    }
+
+    /**
+     * What each of the accounts has in a year they are taxed together.
+     *
+     * @param {Array<{portfolio: string, left: object, carried: object, external: number}>} accounts
+     * @param {object} whole - the year of all together, of yearOf()
+     */
+    function sharesOf(accounts, whole, isAbroad) {
+        const shares = accounts.map(function (account) {
+            const steps = whole.steps.filter((step) => step.portfolio === account.portfolio);
+            const gainsOf = (isCompanyShare) => sumOf(
+                steps.filter((step) => step.isCompanyShare === isCompanyShare), (step) => step.taxable || 0
+            );
+            return Object.assign({}, account, {
+                steps: steps,
+                gains: { company: gainsOf(true), other: gainsOf(false) },
+                taxed: sumOf(steps, (step) => step.taxed),
+            });
+        });
+        const alone = shares.map((share) => setOff(share.carried, share.gains, isAbroad));
+
+        ['company', 'other'].forEach(function (pot) {
+            divided(whole[pot], shares.map((share, place) => ({
+                alone: alone[place][pot],
+                brought: share.carried[pot] + Math.max(0, -share.gains[pot]),
+            }))).forEach((amount, place) => { shares[place][pot] = amount; });
+        });
+        return shares;
+    }
+
+    /**
+     * All years of a bank in Germany, or of the tax returns for all accounts abroad, one after the other.
+     *
+     * @param {Array<{portfolio: string, from: number, enteredOf: function(number): object}>} accounts - which are taxed
+     *        together: one in Germany, or all those abroad. from: the first year. enteredOf: what is entered for a
+     *        year: "company" and "other", the losses it starts with, undefined for those the year before left; and
+     *        "external", the losses from elsewhere, which count at its end as other losses
+     * @param {number} to - the last year
+     * @param {Array<{year: number, portfolio: string}>} events - by day, see yearOf()
+     * @param {boolean} isAbroad - set off with the tax return
+     * @returns {Array<object>} of yearOf() for each year, and besides: the "year", what was "carried" into it, the
+     *        "external" losses, "isAbroad", and the "shares": the same of each account, with its "portfolio" and what
+     *        its year before "left". They add up to the year
+     */
+    function yearsOf(accounts, to, events, isAbroad) {
         const years = [];
-        let left = { company: 0, other: 0 };
+        const left = {};
 
-        for (let year = from; year <= to; year++) {
-            const entered = enteredOf(year);
+        for (let year = Math.min(...accounts.map((account) => account.from)); year <= to; year++) {
+            const started = accounts.filter((account) => account.from <= year).map(function (account) {
+                const entered = account.enteredOf(year);
+                const before = left[account.portfolio] || { company: 0, other: 0 };
+                return {
+                    portfolio: account.portfolio,
+                    year: year,
+                    left: before,
+                    carried: {
+                        company: entered.company === undefined ? before.company : entered.company,
+                        other: entered.other === undefined ? before.other : entered.other,
+                    },
+                    external: entered.external,
+                };
+            });
             const carried = {
-                company: entered.company === undefined ? left.company : entered.company,
-                other: entered.other === undefined ? left.other : entered.other,
+                company: sumOf(started, (account) => account.carried.company),
+                other: sumOf(started, (account) => account.carried.other),
             };
-            const own = inOrder(events.filter((event) => event.year === year), entered.external, isAbroad);
-            const result = yearOf(carried, own, isAbroad);
+            const own = inOrder(events.filter((event) => event.year === year), started, isAbroad);
+            const whole = yearOf(carried, own, isAbroad);
+            const shares = sharesOf(started, whole, isAbroad);
 
-            years.push(Object.assign(result, {
-                year: year, left: left, carried: carried, external: entered.external, isAbroad: isAbroad,
+            years.push(Object.assign(whole, {
+                year: year,
+                carried: carried,
+                external: sumOf(started, (account) => account.external),
+                isAbroad: isAbroad,
+                shares: shares,
             }));
-            left = { company: result.company, other: result.other };
+            shares.forEach((share) => { left[share.portfolio] = { company: share.company, other: share.other }; });
         }
         return years;
     }

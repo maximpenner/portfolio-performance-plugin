@@ -97,6 +97,8 @@ window.ppTaxPage = (function () {
     }
 
     const rows = new Map(data.rows.map((row) => [row.id, row]));
+    // the sales, and the dividends and interest
+    const events = new Map(data.sales.concat(data.income).map((event) => [event.id, event]));
     const references = new Map(data.payments.map((payment) => [payment.reference, payment]));
 
     /** The payment a reference stands for, also if it was typed; undefined if it stands for none. */
@@ -104,12 +106,45 @@ window.ppTaxPage = (function () {
         return references.get(reference.trim().toLowerCase());
     }
 
-    /** The name of a Vorabpauschale: its year, its security and its securities account. */
+    /** What a payment can be for is a sale or an income, and no Vorabpauschale. */
+    function isEvent(id) {
+        return events.has(id);
+    }
+
+    /** What Python wrote about it: a Vorabpauschale, a sale or an income. */
+    function aboutOf(id) {
+        return rows.get(id) || events.get(id);
+    }
+
+    /** Its name: a Vorabpauschale has the year of its base rate, everything else its day and what it is. */
     function nameOf(id) {
-        const row = rows.get(id);
-        return joined([
-            fill(data.texts.ofYear, { year: row.year }), data.names[row.security], data.names[row.portfolio],
-        ]);
+        const one = aboutOf(id);
+        const when = isEvent(id) ? [one.date, one.kind] : [fill(data.texts.ofYear, { year: one.year })];
+
+        // interest has no security
+        return joined(when.concat(data.names[one.security] || '', data.names[one.portfolio]));
+    }
+
+    const places = new Map(data.accountOrder.map((account, place) => [account, place]));
+
+    /**
+     * Puts something into the order in which accounts are listed. What has the same account stays in its order.
+     *
+     * @param {function(object): (string|null)} accountOf - null: the file does not have it, so it is the last one
+     */
+    function byAccount(items, accountOf) {
+        const placeOf = (item) => (places.has(accountOf(item)) ? places.get(accountOf(item)) : places.size);
+        return items.slice().sort((one, other) => placeOf(one) - placeOf(other));
+    }
+
+    /** The securities account of a Vorabpauschale, a sale or an income. */
+    function portfolioOf(id) {
+        return aboutOf(id).portfolio;
+    }
+
+    /** Its year: of a Vorabpauschale the one of the base rate. */
+    function yearOf(id) {
+        return aboutOf(id).year;
     }
 
     // ------------------------------------------------------------ elements
@@ -192,7 +227,11 @@ window.ppTaxPage = (function () {
         fill: fill,
         amount: amount,
         joined: joined,
+        isEvent: isEvent,
         nameOf: nameOf,
+        byAccount: byAccount,
+        portfolioOf: portfolioOf,
+        yearOf: yearOf,
         paymentOf: paymentOf,
         say: say,
         button: button,

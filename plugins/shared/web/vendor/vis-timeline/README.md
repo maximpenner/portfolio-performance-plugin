@@ -32,5 +32,5 @@ places. Both were written for version 8.8.0 and can break with an update.
 
 | In `pp-timeline.js` | Relies on | To check after an update |
 |---|---|---|
-| `entriesOf()` | `timeline.itemSet.getItemById()` and the `data.uiItems` of a circle that stands for several entries; neither is documented | hovering over a circle with a number above 1 lists its entries |
-| `finishFirstDrawing()` | the first drawing shows the single entries together with the circles that stand for them, and the next drawing is right | a page with a timeline shows the final numbers at once, not after a second |
+| `this.timeline.initialRangeChangeDone = true` | the mark the library waits for before it shows itself; it is not documented | a page with a timeline shows it at once, not after a second |
+| `placeCircles()`, `showHovered()`, `deselectOnClickElsewhere()`, and `pp-timeline.css` | the names of the classes of what the library draws, such as `vis-panel`, `vis-center` and `vis-item` | the circles are shown, and hovering over one with a number above 1 lists its entries |

@@ -1,7 +1,7 @@
 /*
- * The tab "Loss Pots": the losses a bank starts a year with, those from
- * elsewhere, and only the banks and years that exist: a securities account abroad
- * has no pots of its own. The figures are written by figures.js.
+ * The tab "Loss Pots": the losses a securities account starts a year with, those
+ * from elsewhere, and which account is abroad. The figures are written by
+ * figures.js.
  */
 (function () {
     'use strict';
@@ -26,36 +26,29 @@
         return field;
     }
 
-    const lines = page.all('button[data-tax-pots]').map(function (button) {
+    const lines = new Map(page.all('button[data-tax-pots]').map(function (button) {
         const id = button.dataset.taxPots;
         const line = button.closest('tr');
 
         button.addEventListener('click', () => window.ppTaxWindows.pots(id));
-        return {
-            id: id,
-            element: line,
+        return [id, {
             // without an entry a year starts with what the one before left
             company: setUp(id, line, 'company', null),
             other: setUp(id, line, 'other', null),
             external: setUp(id, line, 'external', 0),
-        };
-    });
-    const banks = page.all('[data-tax-bank]');
+        }];
+    }));
+    const abroad = page.all('[data-tax-abroad]');
 
     page.show(function (results) {
-        const years = new Map([].concat(...results.banks.map((bank) => bank.years.map((year) => [year.id, year]))));
-
-        lines.forEach(function (line) {
-            const year = years.get(line.id);
-
-            line.element.hidden = !year;
-            if (year) {
-                line.company.placeholder = fields.format(year.left.company, 2);
-                line.other.placeholder = fields.format(year.left.other, 2);
+        results.banks.forEach((bank) => bank.years.forEach((year) => year.shares.forEach(function (share) {
+            const line = lines.get(share.id);
+            // the last tax return can be for a year that has not begun
+            if (line) {
+                line.company.placeholder = fields.format(share.left.company, 2);
+                line.other.placeholder = fields.format(share.left.other, 2);
             }
-        });
-        banks.forEach(function (bank) {
-            bank.hidden = lines.every((line) => line.element.hidden || !bank.contains(line.element));
-        });
+        })));
+        abroad.forEach((place) => { place.hidden = !entries.isAbroad(place.dataset.taxAbroad); });
     });
 })();

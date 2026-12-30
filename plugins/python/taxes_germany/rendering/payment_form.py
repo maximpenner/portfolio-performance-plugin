@@ -1,6 +1,8 @@
-"""The fields that assign a payment to a Vorabpauschale; ``payment_form.js`` connects them."""
+"""The fields that say what a payment was for; ``payment_form.js`` connects them."""
 
-from render import Markup, element, select, text_input
+from typing import Tuple
+
+from render import Markup, button, element, select, text_input
 
 from . import labels
 
@@ -9,9 +11,9 @@ def reference_field() -> Markup:
     return text_input(placeholder=labels.REFERENCE_FORM, data_part="reference", aria_label=labels.REFERENCE)
 
 
-def lump_sum_list() -> Markup:
-    """What a payment can have been for, by year and security: filled by the script that shows it."""
-    return select([], data_part="lump-sum", aria_label=labels.LUMP_SUM)
+def choice_list() -> Markup:
+    """What a payment can have been for: filled by the script that shows it."""
+    return select([], data_part="choice", aria_label=labels.ASSIGN_HEADING)
 
 
 def amount_field() -> Markup:
@@ -21,3 +23,12 @@ def amount_field() -> Markup:
 def message_place() -> Markup:
     """What is wrong with what was entered; empty if nothing is."""
     return element("span", class_="pp-negative tax-words", role="status", data_part="message")
+
+
+def payment_fields() -> Tuple[Markup, Markup, Markup]:
+    """Three cells of a line that add a payment to it: its reference, the amount, and the button."""
+    return (
+        reference_field(),
+        amount_field(),
+        element("div", button(labels.ADD, data_part="add"), message_place(), class_="tax-line"),
+    )

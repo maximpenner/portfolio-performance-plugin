@@ -17,7 +17,7 @@ TAB_SECURITY_TYPE = "Security Type"
 TAB_LOCATION = "Location"
 TAB_TAX_RATE = "Tax Rate"
 TAB_LOSS_POTS = "Loss Pots"
-TAB_OBLIGATIONS = "Tax Obligations"
+TAB_OBLIGATIONS = "Vorabpauschale"
 TAB_PAYMENTS = "Tax Payments"
 TAB_TRANCHES = "Tranches"
 TAB_OPTIMIZER = "Sale Optimizer"
@@ -147,7 +147,7 @@ BASE_RATE_HINT = (
 LOSS_POTS_INTRODUCTION = (
     "The losses each bank sets off against gains, so that no tax is due on these. Stock losses lower only gains on "
     "stocks. Other losses, for example on funds, lower every gain. What is left at the end of a year is carried into "
-    "the next one."
+    "the next one. Banks abroad are in one tax return, so a loss at one of them also lowers the gains at the others."
 )
 COMPANY_AT_START = "Stock losses at the start"
 OTHER_AT_START = "Other losses at the start"
@@ -158,16 +158,16 @@ EXTERNAL_LOSSES = "External losses"
 TAX_WITHOUT_ORDER = "Tax without exemption order"
 COMPANY_AT_END = "Stock losses at the end"
 OTHER_AT_END = "Other losses at the end"
-BANKS_ABROAD = "Banks abroad, tax return"
 
 # the fields of a year
 ENTRIES_HEADING = "What to enter"
 ENTRIES = (
     (
         "Losses at the start",
-        "First line: those from before the first transaction, which Portfolio Performance does not know. Later lines: "
+        "First year: those from before the first transaction, which Portfolio Performance does not know. Later years: "
         "only if they are not those carried over, for example 0 after the bank certified the losses for the tax "
-        "return.",
+        "return. If the tax office has one amount for several banks abroad: enter it at one of them, and 0 at the "
+        "others.",
     ),
     (
         EXTERNAL_LOSSES,
@@ -184,8 +184,13 @@ POTS_WINDOW_INTRODUCTION = (
     "were used, above zero if a loss was added. Tax: below zero if a loss brings back tax of the same year. In a tax "
     "return the losses of the year come first."
 )
+# the same for one of several banks abroad
+SHARE_WINDOW_INTRODUCTION = (
+    "Everything that was taxed in the year at this bank. Loss pots: below zero if losses were used, also those of "
+    "other banks abroad, above zero if a loss was added."
+)
 
-# -------------------------------------------------------------- tax obligations
+# ------------------------------------------------------------- vorabpauschale
 
 OBLIGATIONS_INTRODUCTION = (
     "The Vorabpauschale (section 18 of the Investment Tax Act) for the shares of a fund held at the end of a year. Per "
@@ -253,7 +258,7 @@ LUMP_SUM_PER_SHARE = "Vorabpauschale per share"
 
 # ----------------------------------------------------------------- tax payments
 
-OCCASIONS_HEADING = "Owed and paid"
+OCCASIONS_HEADING = "Owed and paid: Vorabpauschale"
 OCCASIONS_INTRODUCTION = (
     "The tax on the Vorabpauschale of every year: one line for each bank in Germany, which takes it in January, and "
     "one for the tax return with all banks abroad. A payment that was not assigned automatically is added here: enter "
@@ -268,6 +273,24 @@ TAX_RETURN_FOR = "Banks abroad, tax return for %d"
 # the cash accounts, with the payments booked in them
 PAID_FROM = "Paid from"
 
+SALES_HEADING = "Owed and paid: sales and income"
+SALES_INTRODUCTION = (
+    "Every sale, and each dividend and interest of a bank abroad. A bank in Germany takes the tax with the sale: what "
+    "is booked there counts as paid. With a bank abroad the tax is pending until your payment to the tax office is "
+    "added: in the last line of the year for all of them, or in the line of a single sale. Enter the reference of the "
+    "transaction. A sale can have several payments, and a payment can be for several sales. A tax refund is added the "
+    "same way."
+)
+# with the tax rate
+SALES_TAX_INTRODUCTION = (
+    "Tax owed: what the losses in the tab \u201c" + TAB_LOSS_POTS + "\u201d leave of the gain, x %s, without an "
+    "exemption order. If yours is different, enter it. It counts here, and changes nothing in the tab \u201c"
+    + TAB_LOSS_POTS + "\u201d."
+)
+NO_SALES = "Nothing was sold, and no bank abroad paid a dividend or interest."
+# the line of a year, as the one of a base rate
+SALES_OF_YEAR = "Sales and income of %(year)d \u2192 tax is paid at once (Germany), %(return)d (abroad)"
+
 SUGGESTIONS_HEADING = "Suggestions"
 SUGGESTIONS_INTRODUCTION = (
     "These payments do not mention a Vorabpauschale, but their security, date and amount fit one whose tax "
@@ -275,7 +298,7 @@ SUGGESTIONS_INTRODUCTION = (
 )
 ACCEPT_ALL = "Accept all"
 
-# of a payment that was for no Vorabpauschale so far, and of one that was
+# of a payment that was for nothing so far, and of one that was for something
 ASSIGN = "Assign"
 CHANGE = "Change"
 ALL_PAYMENTS_HEADING = "All tax payments"
@@ -286,7 +309,7 @@ ALL_PAYMENTS_INTRODUCTION = (
 )
 NO_PAYMENTS = "The file has no taxes and no tax refunds."
 BOOKED_FOR = "Booked for"
-PAID_FOR = "Was for the Vorabpauschale of"
+PAID_FOR = "Was for"
 OTHER_TAXES = "For other taxes"
 
 # the window of a payment
@@ -575,7 +598,10 @@ USE = (
         "\u201c%s\u201d only if another amount was taxed: enter it, or \u201c%s\u201d if the tax office forgot it."
         % (DETAILS, ZERO),
     ),
-    (TAB_PAYMENTS, "What was paid. Say what each payment was for, see below."),
+    (
+        TAB_PAYMENTS,
+        "What is owed and paid: for each Vorabpauschale and for each sale. Say what each payment was for, see below.",
+    ),
     (
         TAB_TRANCHES,
         "What is held, by purchase, and the tax that is still open for it. For shares that were delivered from "
@@ -600,9 +626,9 @@ ASSIGNING = (
     ),
     (
         "With the tax return",
-        "Book the payment to the tax office in Portfolio Performance. Then enter its reference, and the part that was "
-        "for the Vorabpauschale, in the line of the tax return under \u201c%s\u201d. The plugin \u201cAll "
-        "Transactions\u201d shows the reference." % OCCASIONS_HEADING,
+        "Book the payment to the tax office in Portfolio Performance. Then enter its reference in the line of the tax "
+        "return: under \u201c%s\u201d with the part that was for it, and under \u201c%s\u201d for the rest. The plugin "
+        "\u201cAll Transactions\u201d shows the reference." % (OCCASIONS_HEADING, SALES_HEADING),
     ),
 )
 
@@ -616,10 +642,12 @@ PAGE_TEXTS = {
     "assign": ASSIGN,
     "change": CHANGE,
     "amount": AMOUNT,
-    # what a payment can be assigned to: its security, or any other one
+    # what a payment can be assigned to: a Vorabpauschale, or one of these
     "choose": "please choose",
-    "otherSecurities": "Other securities",
-    # how a payment came to a Vorabpauschale
+    "events": "Sales and income",
+    # the tax a bank took with a sale itself
+    "booked": "with the sale",
+    # how a payment came to what it was for
     "automatic": "automatic",
     "byHand": "by hand",
     "taxReturn": "with the tax return",
@@ -627,13 +655,18 @@ PAGE_TEXTS = {
     "unknownReference": "No tax, tax refund, deposit or withdrawal of this file has this reference.",
     "addedTwice": "This payment was added already.",
     "noAmount": "This is no amount.",
+    "noRate": "There is no exchange rate for the currency of this payment.",
+    "nothingLeft": "Nothing is left of this payment: enter an amount.",
     "nothingOpen": "No open tax is known here: enter an amount.",
     "nothingChosen": "Choose what the payment was for.",
     # names a Vorabpauschale by its year, and several of a year together
     "ofYear": "base rate {year}",
     "securities": "{count} securities",
+    # the same for sales and income
+    "eventsOfYear": "{count} sales and income of {year}",
+    # behind a year: how many tax payments it has
+    "payments": {"one": "1 payment", "several": "{count} payments"},
     # the window with the loss pots of a year
-    "banksAbroad": BANKS_ABROAD,
     "atStart": "At the start",
     "lumpSum": LUMP_SUM,
     "externalLosses": EXTERNAL_LOSSES,
@@ -646,7 +679,7 @@ PAGE_TEXTS = {
         "one": "1 point needs attention: see the tab \u201c%s\u201d." % TAB_CHECKS,
         "several": "{count} points need attention: see the tab \u201c%s\u201d." % TAB_CHECKS,
     },
-    # how the tax on a Vorabpauschale stands, see checks.js
+    # how the tax on a Vorabpauschale stands, see checks.js, or on a sale, see events.js
     "status": {
         "running": NOT_OVER,
         "noFund": "no fund",
@@ -657,6 +690,9 @@ PAGE_TEXTS = {
         "open": "open",
         "paid": "paid",
         "differs": "another amount was paid",
+        # of a sale: with a bank abroad, and if a loss brings back tax
+        "pending": "pending: tax return",
+        "refund": "tax comes back",
     },
     # of a year or a securities account: how many of its securities need attention
     "toCheck": "{count} to check",
@@ -692,6 +728,12 @@ PAGE_TEXTS = {
         "suggested": [
             "Payments that may be for a Vorabpauschale: {count}",
             "Accept or ignore them in the tab \u201c%s\u201d." % TAB_PAYMENTS,
+        ],
+        "events": [
+            "Tax on sales and income of {year} to check: {count}",
+            "It is open, another amount was paid, or a dividend or interest cannot be calculated. "
+            "See \u201c%s\u201d in the tab \u201c%s\u201d."
+            % (SALES_HEADING, TAB_PAYMENTS),
         ],
         "gone": [
             "Entries that belong to nothing in the file any more: {count}",

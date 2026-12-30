@@ -84,11 +84,60 @@ class StoriesTest(unittest.TestCase):
             self.assertLess(max(booking.when for booking in story.bookings).year, 2027, story.file_name)
 
 
+class SaleTaxesTest(unittest.TestCase):
+    """What is told about the tax on the sales: nothing is forgotten, and it fits the bookings."""
+
+    def setUp(self):
+        self.stories = [story for story in all_stories() if story.sale_taxes]
+        self.assertTrue(self.stories)
+
+    def test_every_sale_is_told_once(self):
+        for story in self.stories:
+            booked = [
+                (booking.depot.name, booking.when.date()) for booking in story.bookings if booking.kind is Kind.SALE
+            ]
+            self.assertEqual(sorted((told.bank, told.sale) for told in story.sale_taxes), sorted(booked))
+
+    def test_what_is_paid_is_what_was_booked_and_entered(self):
+        for story in self.stories:
+            paid = {(told.bank, told.sale): Decimal(0) for told in story.sale_taxes}
+            for booking in story.bookings:
+                if booking.kind is Kind.SALE:
+                    paid[booking.depot.name, booking.when.date()] += booking.tax
+            for entered in story.entered_payments:
+                paid[entered.bank, entered.sale] += entered.part
+
+            for told in story.sale_taxes:
+                self.assertEqual(told.paid, paid[told.bank, told.sale], told)
+                self.assertEqual(told.open, 0 if told.status == "paid" else told.tax - told.paid, told)
+
+    def test_no_payment_is_used_up_twice(self):
+        for story in self.stories:
+            left = {}
+            for booking in story.bookings:
+                if booking.kind in (Kind.REMOVAL, Kind.TAX, Kind.TAX_REFUND):
+                    self.assertNotIn(booking.when.date(), left)
+                    left[booking.when.date()] = booking.amount * (-1 if booking.kind is Kind.TAX_REFUND else 1)
+            for entered in story.entered_payments:
+                before = left[entered.payment]
+                left[entered.payment] -= entered.part
+                self.assertGreaterEqual(left[entered.payment] * before, 0, entered)
+
+    def test_the_tax_of_the_sales_is_a_part_of_the_one_of_the_year(self):
+        """The rest is the one on dividends and on the Vorabpauschale, which is never below zero."""
+        for story in self.stories:
+            replaced = {(entered.bank, entered.sale) for entered in story.entered_taxes}
+            for year in story.loss_years:
+                told = [one for one in story.sale_taxes if (one.bank, one.sale.year) == (year.bank, year.year)]
+                if not any((one.bank, one.sale) in replaced for one in told):
+                    self.assertLessEqual(sum(one.tax for one in told), year.tax, year)
+
+
 class LossPotsTest(unittest.TestCase):
     """The example in the document about the loss pots is told twice: here, and for the tests of the plugin."""
 
     # the banks as the tests of the plugin name them
-    BANKS = {"First Bank": "FIRST", "Second Bank": "SECOND", "Bank Abroad": "ABROAD", None: None}
+    BANKS = {"First Bank": "FIRST", "Second Bank": "SECOND", "Bank Abroad": "ABROAD"}
 
     def setUp(self):
         self.story = loss_pots.story()
@@ -136,7 +185,7 @@ class LossPotsTest(unittest.TestCase):
 
         told = {}
         for losses in self.story.entered_losses:
-            of_year = "%d/%s" % (losses.year, self.BANKS[losses.bank]) if losses.bank else "abroad/%d" % losses.year
+            of_year = "%d/%s" % (losses.year, self.BANKS[losses.bank])
             fields = {
                 "company": losses.company_at_start, "other": losses.other_at_start, "external": losses.external
             }  # fmt: skip

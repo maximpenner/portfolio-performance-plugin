@@ -254,7 +254,7 @@ class WindowsTest(unittest.TestCase):
         self.assertIn('<dl class="pp-key-values" data-tax-part="payment-values"></dl>', window)
         # what it was for, and the fields to add something
         self.assertIn('<div data-tax-part="payment-parts"></div>', window)
-        self.assertEqual(re.findall(r'data-part="([\w-]+)"', window), ["lump-sum", "amount", "add", "message"])
+        self.assertEqual(re.findall(r'data-part="([\w-]+)"', window), ["choice", "amount", "add", "message"])
 
     def test_the_tables_have_no_line_until_then(self):
         windows = "".join(window_of(self.html, name) for name in ("tranche", "payment"))

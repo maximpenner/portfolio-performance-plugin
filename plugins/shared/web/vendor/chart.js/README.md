@@ -32,7 +32,9 @@ in the light and in the dark theme.
 
 `../../pp-chart.js` uses the documented interface of version 4 only: the
 global `Chart`, the chart types `line`, `bar`, `pie` and `doughnut`, the
-options of scales, legend and tooltip, and one inline plugin
-(`afterDatasetsDraw`) for the vertical line under the pointer. A time axis
+options of scales, legend and tooltip, and inline plugins (`afterDatasetsDraw`,
+`afterEvent`, `beforeTooltipDraw`) for the vertical line under the pointer, the
+marks and lines, the pointer itself and the opacity of the details. Zooming is
+done by the plugin in `../chartjs-plugin-zoom/`. A time axis
 would need a date adapter, which is not part of this folder; `<pp-chart>`
 therefore takes its categories as finished texts.

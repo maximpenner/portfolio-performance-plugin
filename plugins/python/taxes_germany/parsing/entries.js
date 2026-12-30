@@ -9,22 +9,25 @@
  *     abroad:          { <securities account>: true },
  *     taxRate:         percent,
  *     baseRates:       { <year>: percent },
- *     lossPots:        { <bank in a year>: { company: amount, other: amount, external: amount } },
+ *     lossPots:        { <account in a year>: { company: amount, other: amount, external: amount } },
  *     exemptionOrders: { <row or bank in a year>: amount },
  *     countedLumpSums: { <row>: amount },
- *     taxTransactions: { <row>: [<payment>, ...] },
- *     taxAmounts:      { <row>: { <payment>: amount } },
+ *     owedTaxes:       { <event>: amount },
+ *     taxTransactions: { <row or event>: [<payment>, ...] },
+ *     taxAmounts:      { <row or event>: { <payment>: amount } },
  *     removedTaxes:    { <row>: [<payment>, ...] },
  *     transfers:       { <transfer>: { <purchase>: shares } },
  *     deliveries:      { <delivery>: { from: <delivery> } or { on: day, cost: amount, lumpSums: amount } },
- *     remarks:         { <row, bank in a year or payment>: text }
+ *     remarks:         { <row, bank in a year, event, tax return for a year or payment>: text }
  *   }
  *
  * A row is a security in a securities account at the end of a year, "Row.id"
- * in lump_sum.py. A bank in a year is a securities account in Germany, or all
- * banks abroad, see potsId() below. Everything else is the uuid of Portfolio
- * Performance. Of an exemption order, a row has what was used for it, and a
- * bank the whole amount for the year, which only the Sale Optimizer takes.
+ * in lump_sum.py. An account in a year is a securities account, in Germany or
+ * abroad. A bank in a year is one in Germany, or all banks abroad; for both see
+ * potsId() below. An event is a sale, or a dividend or interest of a bank
+ * abroad, by the uuid of its transaction. Everything else is the uuid of
+ * Portfolio Performance. Of an exemption order, a row has what was used for it,
+ * and a bank the whole amount for the year, which only the Sale Optimizer takes.
  *
  * "transfers", "deliveries" and "baseRates" are read by arrangements.py too:
  * Python calculates with them. The Sale Optimizer adds entries of its own.
@@ -49,6 +52,7 @@ window.ppTaxEntries = function (data, entered) {
     const pots = under(entered, 'lossPots');
     const orders = under(entered, 'exemptionOrders');
     const counted = under(entered, 'countedLumpSums');
+    const owed = under(entered, 'owedTaxes');
     const byHand = under(entered, 'taxTransactions');
     const amounts = under(entered, 'taxAmounts');
     const removed = under(entered, 'removedTaxes');
@@ -57,6 +61,10 @@ window.ppTaxEntries = function (data, entered) {
     const remarks = under(entered, 'remarks');
 
     const rowsById = new Map(data.rows.map((row) => [row.id, row]));
+    const eventIds = new Set(data.sales.concat(data.income).map((event) => event.id));
+    const incomes = new Map(data.income.map((one) => [one.id, one.portfolio]));
+    /** A payment can be for it. */
+    const isPayable = (id) => rowsById.has(id) || eventIds.has(id);
     const payments = new Map(data.payments.map((payment) => [payment.id, payment]));
 
     /** An amount that can be kept; undefined for anything else. */
@@ -111,12 +119,18 @@ window.ppTaxEntries = function (data, entered) {
     }
 
     /**
-     * The name of a bank in a year, and so of its loss pots: account_id() and abroad_id() in figures.py.
+     * The name of a securities account in a year, and so of its loss pots: account_id() in figures.py.
      *
-     * @param {string|null} portfolio - null: the tax return, for all banks abroad
+     * @param {string|null} portfolio - null: the tax return, for all banks abroad, abroad_id() in figures.py. It has
+     *        an exemption order and remarks, but no entries for loss pots
      */
     function potsId(year, portfolio) {
         return portfolio === null ? 'abroad/' + year : year + '/' + portfolio;
+    }
+
+    /** The name of a tax return for its remark, by the year it is made for: return_id() in figures.py. */
+    function returnId(year) {
+        return 'return/' + year;
     }
 
     /**
@@ -191,6 +205,18 @@ window.ppTaxEntries = function (data, entered) {
         put(counted, row, amount);
     }
 
+    // --------------------------------------------------------- an event
+
+    /** The tax that is owed in place of the calculated one, below zero if it comes back; undefined for no entry. */
+    function owedOf(event) {
+        return amountIn(owed, event);
+    }
+
+    /** @param {number|null} amount - null: the calculated one counts */
+    function setOwed(event, amount) {
+        put(owed, event, amount);
+    }
+
     // -------------------------------------------------- exemption order
 
     /** @param {string} name - of a row, or of a bank in a year; 0 without an entry */
@@ -231,13 +257,40 @@ window.ppTaxEntries = function (data, entered) {
     }
     moveOrdersOfPots();
 
+    /**
+     * The losses of all banks abroad were entered in one place, the one of the tax return. The first of these accounts
+     * gets them, and the others start the year with none: together that is the same.
+     */
+    function moveLossesOfTaxReturn() {
+        const accounts = Object.keys(data.firstYears).filter(isAbroad);
+
+        for (let year = Math.min(...accounts.map((account) => data.firstYears[account])); year <= data.year; year++) {
+            const id = potsId(year, null);
+            const [first, ...others] = accounts.filter((account) => data.firstYears[account] <= year);
+
+            ['company', 'other', 'external'].forEach(function (name) {
+                const amount = amountIn(pots[id] || {}, name);
+                if (amount === undefined) {
+                    return;
+                }
+                setPot(potsId(year, first), name, amount);
+                others.forEach((other) => setPot(potsId(year, other), name, name === 'external' ? null : 0));
+            });
+            delete pots[id];
+        }
+    }
+    moveLossesOfTaxReturn();
+
     // --------------------------------------------------------- payments
 
-    /** The payments entered by hand, each with its rows: those that are in the file. */
+    /** A payment for it counts: not for the income of a bank in Germany, which is no event, see events.js. */
+    const canBePaid = (id) => isPayable(id) && (!incomes.has(id) || isAbroad(incomes.get(id)));
+
+    /** The payments entered by hand, each with its rows and events: those that are in the file. */
     function rowsByPayment() {
         const found = {};
 
-        Object.keys(byHand).filter((row) => rowsById.has(row)).forEach(function (row) {
+        Object.keys(byHand).filter(canBePaid).forEach(function (row) {
             listIn(byHand, row).forEach(function (payment) {
                 (found[payment] || (found[payment] = [])).push(row);
             });
@@ -262,6 +315,11 @@ window.ppTaxEntries = function (data, entered) {
 
         if (!withReturn) {
             return inGermany;
+        }
+        // what a bank in Germany takes at the start of a year is for the one before
+        const taken = inGermany.isInTime ? inGermany.rows.filter((row) => !isRowAbroad(row)) : [];
+        if (taken.length > 0) {
+            return Object.assign({}, inGermany, { rows: taken });
         }
         const isPaidAbroad = withReturn.rows.some(isRowAbroad)
             || (inGermany.rows.length > 0 && inGermany.rows.every(isRowAbroad));
@@ -379,30 +437,43 @@ window.ppTaxEntries = function (data, entered) {
     function gone() {
         const sources = new Map(data.arrivals.map((arrival) => [arrival.id, arrival.sources]));
         const choices = new Map(data.departures.map((departure) => [departure.id, departure.choices]));
+        const accounts = new Set();
         const known = new Set();
+        const returns = new Set();
         Object.keys(data.firstYears).forEach(function (portfolio) {
             for (let year = data.firstYears[portfolio]; year <= data.year; year++) {
+                accounts.add(potsId(year, portfolio));
                 known.add(potsId(year, portfolio)).add(potsId(year, null));
+                returns.add(returnId(year));
             }
         });
+        // a sale can be dated later than today
+        data.sales.concat(data.income).forEach((event) => returns.add(returnId(event.year)));
         const found = [];
 
-        Object.keys(pots).filter((id) => !known.has(id)).forEach(function (id) {
+        Object.keys(pots).filter((id) => !accounts.has(id)).forEach(function (id) {
             found.push({ entries: pots, name: id });
         });
 
-        Object.keys(remarks).filter((line) => !known.has(line) && !rowsById.has(line) && !payments.has(line))
+        const isLine = (line) => known.has(line) || returns.has(line) || isPayable(line) || payments.has(line);
+        Object.keys(remarks).filter((line) => !isLine(line))
             .forEach((line) => found.push({ entries: remarks, name: line }));
 
         Object.keys(orders).filter((name) => !known.has(name) && !rowsById.has(name))
             .forEach((name) => found.push({ entries: orders, name: name }));
 
-        [counted, byHand, amounts, removed].forEach(function (entries) {
-            Object.keys(entries).filter((row) => !rowsById.has(row)).forEach(function (row) {
+        Object.keys(counted).filter((row) => !rowsById.has(row))
+            .forEach((row) => found.push({ entries: counted, name: row }));
+
+        Object.keys(owed).filter((event) => !eventIds.has(event))
+            .forEach((event) => found.push({ entries: owed, name: event }));
+
+        [byHand, amounts, removed].forEach(function (entries) {
+            Object.keys(entries).filter((row) => !isPayable(row)).forEach(function (row) {
                 found.push({ entries: entries, name: row });
             });
         });
-        Object.keys(byHand).filter((row) => rowsById.has(row)).forEach(function (row) {
+        Object.keys(byHand).filter(isPayable).forEach(function (row) {
             listIn(byHand, row).filter((payment) => !payments.has(payment)).forEach(function (payment) {
                 found.push({ entries: byHand, name: row, payment: payment });
             });
@@ -445,6 +516,7 @@ window.ppTaxEntries = function (data, entered) {
         isAbroad: isAbroad,
         setAbroad: setAbroad,
         potsId: potsId,
+        returnId: returnId,
         potsOf: potsOf,
         setPot: setPot,
         isTaxPercent: isTaxPercent,
@@ -455,6 +527,8 @@ window.ppTaxEntries = function (data, entered) {
         setBaseRate: setBaseRate,
         countedOf: countedOf,
         setCounted: setCounted,
+        owedOf: owedOf,
+        setOwed: setOwed,
         orderOf: orderOf,
         setOrder: setOrder,
         rowsByPayment: rowsByPayment,

@@ -233,6 +233,8 @@
         return [
             example('Line', draw('line', 'Value during the year', months, [portfolio, benchmark], byMonth),
                 'Hover over the chart for the values. The button below it shows the same figures as a table. '
+                + 'Dragging with the left mouse button zooms in, with the middle one it moves, and a right click shows '
+                + 'all again. '
                 + 'The colors of the series are picked by the element, in a fixed order. '
                 + 'Each axis says what it shows, and in which unit.'),
             example('Line with a wash of color',

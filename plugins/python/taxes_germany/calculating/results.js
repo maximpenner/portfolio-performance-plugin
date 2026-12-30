@@ -4,7 +4,8 @@
  *   lump_sum/lump_sum.js     what counts of each Vorabpauschale, what an exemption order covers of it, and the tax
  *   sales.js                 what counts of the gain of each past sale
  *   banks.js, loss_pots.js   what each bank taxes, and which losses lower it
- *   payments/assignment.js   which tax was paid for which Vorabpauschale
+ *   events.js                what is owed for each sale, and for the income at a bank abroad
+ *   payments/assignment.js   which tax was paid for what
  *   tranches/tranches.js     what each tranche carries of both, and what it is worth
  *   checks.js                what needs attention
  *
@@ -18,6 +19,7 @@ window.ppTaxResults = (function () {
     const assignment = window.ppTaxAssignment;
     const tranches = window.ppTaxTranches;
     const sales = window.ppTaxSales;
+    const events = window.ppTaxEvents;
     const checks = window.ppTaxChecks;
 
     /** The total of all entries that have something in common, by its name. */
@@ -36,8 +38,16 @@ window.ppTaxResults = (function () {
 
     function totalOfRows(rows) {
         return Object.assign(lumpSum.totalOf(rows), {
-            attention: rows.filter(checks.needsAttention).length,
+            attention: rows.filter((row) => row.needsAttention).length,
             paidFrom: assignment.sourcesOf([].concat(...rows.map((row) => row.payments))),
+        });
+    }
+
+    /** Of the sales and the income of a year. */
+    function totalOfEvents(some) {
+        return Object.assign(events.totalOf(some), {
+            attention: some.filter((event) => event.needsAttention).length,
+            paidFrom: assignment.sourcesOf([].concat(...some.map((event) => event.payments))),
         });
     }
 
@@ -57,15 +67,19 @@ window.ppTaxResults = (function () {
      * @returns {{rows: Array<object>, years: Object<string, object>, accounts: Object<string, object>,
      *        abroad: Object<string, object>, payments: Object<string, object>, suggestions: Array<object>,
      *        positions: Array<object>, held: object, sales: Array<(number|null)>, banks: Array<object>,
+     *        events: Array<object>, eventYears: Object<string, object>, returns: Object<string, object>,
      *        findings: Array<object>}}
-     *        rows, positions and sales are in the order of the data. "payments" of a row are the parts of payments
-     *        that were for it, see assign() in assignment.js. Its years: "year" is the one of the base rate,
-     *        "receivedIn" the one of the virtual gain, if it "hasGain", and "returnPaidIn" the one in which the tax is
-     *        paid with the tax return. Totals: years, accounts ("<year>/<securities account>") and abroad
-     *        ("abroad/<year>", only the securities accounts there) of the rows, held of what is held now. Those of the
-     *        rows say how many need "attention"; for "paidFrom" see sourcesOf() in assignment.js. For "sales" see
-     *        taxableOf() in sales.js, for "banks" banksOf() in banks.js. The "order" of one of their years is its
-     *        exemption order as a whole, for a sale in this year
+     *        rows, positions and sales are in the order of the data. "payments" of a row are the parts of payments that
+     *        were for it, see assign() in assignment.js. Its years: "year" is the one of the base rate, "receivedIn"
+     *        the one of the virtual gain, if it "hasGain", and "returnPaidIn" the one in which the tax is paid with the
+     *        tax return. Totals: years, accounts ("<year>/<securities account>") and abroad ("abroad/<year>", only the
+     *        securities accounts there) of the rows, held of what is held now. Those of the rows and events say how
+     *        many need "attention"; for "paidFrom" see sourcesOf() in assignment.js. For "sales" see taxableOf() in
+     *        sales.js, for "banks" banksOf() in banks.js. The "order" of one of their years is its exemption order as a
+     *        whole, for a sale in this year. "events" are the sales and the income abroad, see eventsOf() in events.js,
+     *        each with its "payments", what was "paid" and "paidFrom" where, the "status", whether that
+     *        "needsAttention", and what is "open". Totals of a year: "eventYears" ("events/<year>") of all, "returns"
+     *        ("return/<year>") of those abroad, which are in one tax return
      */
     function calculate(data, entered) {
         const entries = window.ppTaxEntries(data, entered);
@@ -131,17 +145,34 @@ window.ppTaxResults = (function () {
 
         // ------------------------------------------------------ who paid what
 
-        const byId = new Map(rows.map((row) => [row.id, row]));
+        const taxedEvents = events.eventsOf(data, entries, banks);
+        const byId = new Map(rows.concat(taxedEvents).map((one) => [one.id, one]));
         const assigned = assignment.assign(data.payments, byId, entries);
 
-        const parts = [].concat(...Object.keys(assigned.payments).map((id) => assigned.payments[id].parts));
+        const partsOf = new Map();
+        Object.keys(assigned.payments).forEach((id) => assigned.payments[id].parts.forEach(function (part) {
+            partsOf.set(part.row, (partsOf.get(part.row) || []).concat(part));
+        }));
+
+        /** What was paid for it, and how it stands. */
+        function settle(one, booked) {
+            one.payments = partsOf.get(one.id) || [];
+            one.paid = one.payments.reduce((sum, part) => sum + part.amount, booked);
+        }
 
         rows.forEach(function (row) {
-            row.payments = parts.filter((part) => part.row === row.id);
-            row.paid = row.payments.reduce((sum, part) => sum + part.amount, 0);
+            settle(row, 0);
             row.status = checks.statusOf(row, data.day);
             // a bank calculates with other prices: what it took is all of it, also if a few cents are missing
+            row.needsAttention = checks.needsAttention(row);
             row.open = row.status === 'paid' ? 0 : lumpSum.openOf(row.tax, row.paid);
+        });
+        taxedEvents.forEach(function (event) {
+            settle(event, event.booked);
+            event.status = events.statusOf(event);
+            event.needsAttention = events.needsAttention(event, data.day);
+            event.open = events.openOf(event);
+            event.paidFrom = assignment.sourcesOf(event.payments);
         });
 
         // ------------------------------------------------- what is held now
@@ -170,6 +201,11 @@ window.ppTaxResults = (function () {
             held: tranches.totalOf([].concat(...positions.map((position) => position.lots))),
             sales: sold,
             banks: banks,
+            events: taxedEvents,
+            eventYears: totals(taxedEvents, (event) => 'events/' + event.year, totalOfEvents),
+            returns: totals(
+                taxedEvents.filter((event) => event.isAbroad), (event) => entries.returnId(event.year), totalOfEvents
+            ),
         };
 
         results.findings = checks.findingsOf(data, entries, results);

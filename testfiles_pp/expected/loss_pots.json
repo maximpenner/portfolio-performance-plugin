@@ -280,12 +280,12 @@
         "company_at_start": "0.00"
       },
       {
-        "bank": null,
+        "bank": "Bank Abroad",
         "year": 2023,
         "external": "120.00"
       },
       {
-        "bank": null,
+        "bank": "Bank Abroad",
         "year": 2025,
         "external": "200.00"
       }
@@ -364,7 +364,7 @@
         "other_at_end": "0.00"
       },
       {
-        "bank": null,
+        "bank": "Bank Abroad",
         "year": 2023,
         "company_at_start": "0.00",
         "other_at_start": "0.00",
@@ -376,7 +376,7 @@
         "other_at_end": "0.00"
       },
       {
-        "bank": null,
+        "bank": "Bank Abroad",
         "year": 2024,
         "company_at_start": "0.00",
         "other_at_start": "0.00",
@@ -388,7 +388,7 @@
         "other_at_end": "0.00"
       },
       {
-        "bank": null,
+        "bank": "Bank Abroad",
         "year": 2025,
         "company_at_start": "100.00",
         "other_at_start": "0.00",

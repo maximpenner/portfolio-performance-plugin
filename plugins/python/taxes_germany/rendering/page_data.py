@@ -10,12 +10,13 @@ from decimal import Decimal
 from typing import Any, Dict, List, Mapping, Optional
 
 from calculate import Currencies
-from parse import FileInfo, Gui, Portfolio, Security, Transaction
+from parse import Account, FileInfo, Gui, Portfolio, Security, Transaction
 from render import Formatter
 from render import transaction_cells as cells
 
 from calculating import HeldPosition, Results
 from calculating.income import Income
+from calculating.listing import accounts_by_name
 from calculating.lots import Lot, YearHeld
 from calculating.lump_sum import Row, row_id, rules
 from calculating.payments import Assignment, Payment
@@ -60,6 +61,8 @@ def page_data(results: Results, file: FileInfo, gui: Gui) -> Dict[str, Any]:
         # of a security for which none was chosen
         "defaultType": rules.DEFAULT_FUND_TYPE.value,
         "names": _names(results),
+        # the uuids of all accounts in the order in which they are listed: "rows" are in the one of the file
+        "accountOrder": [account.uuid for account in accounts_by_name([*results.accounts, *_cash_accounts(results)])],
         "rows": [_row(row, formatter) for row in rows],
         "payments": [_payment(payment, formatter) for payment in results.payments],
         "positions": [_position(position, places, results.currencies, formatter) for position in results.positions],
@@ -88,9 +91,14 @@ def lot_id(position: HeldPosition, number: int) -> str:
 
 def _names(results: Results) -> Dict[str, str]:
     """Of the securities accounts, the securities and the cash accounts with payments, by their uuid."""
-    named: List[Any] = [*results.accounts, *results.securities]
-    named += [payment.transaction.account for payment in results.payments if payment.transaction.account]
+    named: List[Any] = [*results.accounts, *results.securities, *_cash_accounts(results)]
     return {entry.uuid: entry.name for entry in named}
+
+
+def _cash_accounts(results: Results) -> List[Account]:
+    """Those with payments, each one once."""
+    accounts = [payment.transaction.account for payment in results.payments if payment.transaction.account]
+    return list({account.uuid: account for account in accounts}.values())
 
 
 def _row(row: Row, formatter: Formatter) -> Dict[str, Any]:
@@ -213,6 +221,7 @@ def _sale(sale: PastSale, places: Mapping[str, int], formatter: Formatter) -> Di
     transaction = sale.transaction
 
     return {
+        "id": transaction.uuid,
         "year": transaction.date.year,
         "day": transaction.date.isoformat(),
         "date": formatter.date(transaction.date),
@@ -221,6 +230,8 @@ def _sale(sale: PastSale, places: Mapping[str, int], formatter: Formatter) -> Di
         "security": transaction.security.uuid,
         # of one share, in the currency of the file
         "proceeds": _number(sale.proceeds),
+        # the tax the bank took with it, in the currency of the file
+        "booked": _number(sale.taxes),
         "isCovered": sale.is_covered,
         "lots": [_lot(lot, transaction.security, places) for lot in sale.lots],
     }
@@ -230,6 +241,7 @@ def _income(income: Income, formatter: Formatter) -> Dict[str, Any]:
     transaction = income.transaction
 
     return {
+        "id": transaction.uuid,
         "year": transaction.date.year,
         "day": transaction.date.isoformat(),
         "date": formatter.date(transaction.date),

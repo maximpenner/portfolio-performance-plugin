@@ -8,7 +8,18 @@ import unittest
 from dataclasses import replace
 
 from example import ETF, P, example
-from page_parts import columns_of, figures_of, lines_of, render, tab_of, table_after, text_lines_of, text_of, window_of
+from page_parts import (
+    columns_of,
+    figures_of,
+    lines_of,
+    render,
+    summaries_of,
+    tab_of,
+    table_after,
+    text_lines_of,
+    text_of,
+    window_of,
+)
 from support import BUY, PLUGIN, booking, document, load_document
 
 
@@ -20,8 +31,8 @@ def _script() -> str:
     return (PLUGIN / "rendering" / "loss_pots_tab.js").read_text(encoding="utf-8")
 
 
-def bank(shown: str, key: str) -> str:
-    start = shown.index('data-tax-bank="%s"' % key)
+def account(shown: str, name: str) -> str:
+    start = shown.index("<summary>" + name)
     return shown[start : shown.index("</details>", start)]
 
 
@@ -29,47 +40,41 @@ class LossPotsTabTest(unittest.TestCase):
     def setUp(self):
         self.tab = tab(example())
 
-    def test_a_section_for_each_bank_and_one_for_the_tax_return(self):
-        self.assertEqual(re.findall(r'data-tax-bank="([^"]*)"', self.tab), ["P", "Q", "abroad"])
-        names = [text_of(summary) for summary in re.findall(r"<summary>(.*?)</summary>", self.tab)]
-        self.assertEqual(
-            names,
-            [
-                "%s Stock losses \u2013 EUR \u00b7 Other losses \u2013 EUR" % name
-                for name in ("Depot P", "Depot Q", "Banks abroad, tax return")
-            ],
-        )
+    def test_a_section_for_each_account_and_none_for_all_banks_abroad(self):
+        now = "%s Stock losses \u2013 EUR \u00b7 Other losses \u2013 EUR \u00b7 abroad"
+        self.assertEqual(summaries_of(self.tab), [now % "Depot P", now % "Depot Q"])
 
-    def test_the_line_of_a_bank_has_what_is_left_now(self):
-        summary = bank(self.tab, "Q").split("</summary>")[0]
+    def test_the_script_says_which_one_is_abroad(self):
+        places = re.findall(r'<span data-tax-abroad="(\w+)" hidden>([^<]*)</span>', self.tab)
+        self.assertEqual(places, [("P", " \u00b7 abroad"), ("Q", " \u00b7 abroad")])
+        self.assertIn("[data-tax-abroad]", _script())
+
+    def test_the_line_of_an_account_has_what_is_left_now(self):
+        summary = account(self.tab, "Depot Q").split("</summary>")[0]
         self.assertEqual(figures_of(summary), [("pots/2025/Q", "company"), ("pots/2025/Q", "other")])
-        summary = bank(self.tab, "abroad").split("</summary>")[0]
-        self.assertEqual(figures_of(summary), [("pots/abroad/2025", "company"), ("pots/abroad/2025", "other")])
 
-    def test_a_line_for_each_year_since_the_first_transaction(self):
-        def years(key):
-            return [line[0] for line in text_lines_of(table_after(bank(self.tab, key), "</summary>"))]
+    def test_a_line_for_each_year_since_the_first_transaction_the_latest_on_top(self):
+        def years(name):
+            return [line[0] for line in text_lines_of(account(self.tab, name))]
 
-        self.assertEqual((years("P"), years("Q")), (["2023", "2024", "2025"], ["2024", "2025"]))
-        # any of them can be abroad
-        self.assertEqual(years("abroad"), ["2023", "2024", "2025"])
+        self.assertEqual((years("Depot P"), years("Depot Q")), (["2025", "2024", "2023"], ["2025", "2024"]))
 
         def years_since(bought):
             only = booking(BUY, bought, "1", ETF, P, amount="100")
             return [line[0] for line in text_lines_of(table_after(tab(document([only], "2025-06-01")), "</summary>"))]
 
-        self.assertEqual(years_since("2006-03-10")[0], "2009")
+        self.assertEqual(years_since("2006-03-10")[-1], "2009")
         # later than today
         self.assertEqual(years_since("2026-03-10"), ["2025"])
 
     def test_the_columns(self):
-        table = table_after(bank(self.tab, "P"), "</summary>")
+        table = account(self.tab, "Depot P")
         euro = ["Stock losses at the start", "Other losses at the start", "Gains on stocks", "Other gains and income"]
         euro += ["External losses", "Tax without exemption order", "Stock losses at the end", "Other losses at the end"]
         self.assertEqual(columns_of(table), ["Year"] + [name + " (EUR)" for name in euro] + [""])
 
     def test_what_can_be_entered_for_a_year(self):
-        line = lines_of(table_after(bank(self.tab, "Q"), "</summary>"))[0]
+        line = lines_of(account(self.tab, "Depot Q"))[1]
         fields = re.findall(r'data-part="(\w+)" aria-label="([^"]*)"', "".join(line))
         self.assertEqual(
             fields,
@@ -80,7 +85,8 @@ class LossPotsTabTest(unittest.TestCase):
             ],
         )
         # the script connects each of them
-        self.assertEqual(re.findall(r"setUp\(id, line, '(\w+)'", _script()), [name for name, _ in fields])
+        set_up = re.findall(r"setUp\(id, line, '(\w+)'", _script())
+        self.assertEqual(set_up, [name for name, _ in fields])
 
         with_a_field = [place for place, cell in enumerate(line) if "<input" in cell]
         self.assertEqual((len(line), with_a_field), (10, [1, 2, 5]))
@@ -89,10 +95,10 @@ class LossPotsTabTest(unittest.TestCase):
                          [("", "0.00")] * 3)
 
     def test_the_figures_of_a_year_and_the_button_for_its_window(self):
-        line = "".join(lines_of(table_after(bank(self.tab, "abroad"), "</summary>"))[1])
+        line = "".join(lines_of(account(self.tab, "Depot P"))[1])
         names = ("companyGains", "otherGains", "tax", "company", "other")
-        self.assertEqual(figures_of(line), [("pots/abroad/2024", name) for name in names])
-        self.assertIn('data-tax-pots="abroad/2024">Details</button>', line)
+        self.assertEqual(figures_of(line), [("pots/2024/P", name) for name in names])
+        self.assertIn('data-tax-pots="2024/P">Details</button>', line)
 
     def test_says_what_is_entered(self):
         # above the sections: it is there without a click
@@ -105,11 +111,13 @@ class LossPotsTabTest(unittest.TestCase):
 
     def test_the_window_of_a_year(self):
         window = window_of(render(example()), "pots")
+        columns = ["Date", "Type", "Security", "Taxable (EUR)", "Loss pots (EUR)", "Tax without exemption order (EUR)"]
         self.assertEqual(
             columns_of(table_after(window, 'data-tax-part="pots-steps"')),
-            ["Date", "Type", "Security", "Taxable (EUR)", "Loss pots (EUR)", "Tax without exemption order (EUR)"]
-            + ["Stock losses (EUR)", "Other losses (EUR)"],
+            columns + ["Stock losses (EUR)", "Other losses (EUR)"],
         )
+        # several banks abroad use their losses together
+        self.assertEqual(columns_of(table_after(window, 'data-tax-part="pots-share"')), columns)
         self.assertEqual(re.findall(r'data-part="(\w+)"', window), ["bank", "year"])
 
     def test_without_transactions(self):

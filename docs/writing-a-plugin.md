@@ -67,7 +67,7 @@ smallest self-contained plugins.
 
 The shared files are a part of the plugin system with a version of their own,
 beside [the one of the whole repository](patching-and-building.md#the-version-of-the-repository):
-`plugins/shared/version.json` has it, `0.1.0` at present. A plugin that uses them
+`plugins/shared/version.json` has it, `0.2.0` at present. A plugin that uses them
 says in `shared_version` for which version it was written. If it were 1.2.0 in
 `version.json`:
 
@@ -341,7 +341,7 @@ the folders, the README and the list of the documents agree.
 
 A calculation that runs in the page can be tested as well, if its script uses
 nothing of a browser: `run_scripts` of `plugins/shared/testing/page_scripts.py`
-runs the scripts of `calculating/` with `node` or `gjs`. Without either these
+runs such scripts with `node` or `gjs`. Without either these
 tests are skipped, and `check.py` says so. `taxes_germany`, `nw_in_fiat_and_assets`,
 `progression`, `box_spread` and `leverage_key_figures` have such tests.
 `box_spread` also tests the script that writes
@@ -441,8 +441,8 @@ follows what is typed: it searches the transactions on every key,
 which only a script inside the page can do. The search itself is done by the
 library Fuse.js, see "Graphical elements" below.
 
-There are no tests for the JavaScript plugins, and they cannot be run without
-PP.
+There are no tests for the JavaScript plugins, and nothing here runs them
+without PP.
 
 ## Graphical elements
 

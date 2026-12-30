@@ -1,5 +1,5 @@
 /*
- * The fields of payment_form.py that assign a payment to a Vorabpauschale:
+ * The fields of payment_form.py that say what a payment was for:
  *
  *   window.ppTaxPaymentForm(place, 'reference', function (text, amount) { ... });
  */

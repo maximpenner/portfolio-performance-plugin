@@ -1,7 +1,8 @@
 """Dividends, distributions of funds and interest: what a bank taxes besides the sales and the Vorabpauschale.
 
-They matter for the losses only: a bank sets them off against every gain of the
-year, see ``loss_pots.js``.
+They matter for the losses: a bank sets them off against every gain of the year,
+see ``loss_pots.js``. At a bank abroad the tax on them is listed too, see
+``events.js``.
 """
 
 from collections import defaultdict

@@ -10,11 +10,9 @@
 window.ppTaxLumpSum = (function () {
     'use strict';
 
-    const FIGURES = ['lumpSum', 'taxable', 'losses', 'exempted', 'tax', 'paid', 'open'];
+    const cents = window.ppTaxCents;
 
-    function roundToCents(value) {
-        return Math.round((value + Number.EPSILON) * 100) / 100;
-    }
+    const FIGURES = ['lumpSum', 'taxable', 'losses', 'exempted', 'tax', 'paid', 'open'];
 
     /**
      * What counts of one Vorabpauschale.
@@ -32,7 +30,7 @@ window.ppTaxLumpSum = (function () {
         if (counted === null || taxFree === null) {
             return { counted: 0, lumpSum: null, taxable: null };
         }
-        return { counted: counted, lumpSum: roundToCents(counted), taxable: roundToCents(counted * (1 - taxFree)) };
+        return { counted: counted, lumpSum: cents.round(counted), taxable: cents.round(counted * (1 - taxFree)) };
     }
 
     /**
@@ -52,15 +50,15 @@ window.ppTaxLumpSum = (function () {
         const exempted = Math.min(order, step.taxed);
 
         return {
-            losses: roundToCents(-step.change),
-            exempted: roundToCents(exempted),
-            tax: roundToCents((step.taxed - exempted) * taxRate),
+            losses: cents.round(-step.change),
+            exempted: cents.round(exempted),
+            tax: cents.round((step.taxed - exempted) * taxRate),
         };
     }
 
     /** What is not paid yet of a tax; null if it is not known. */
     function openOf(tax, paid) {
-        return tax === null ? null : Math.max(0, roundToCents(tax - paid));
+        return tax === null ? null : Math.max(0, cents.round(tax - paid));
     }
 
     /**
@@ -75,8 +73,7 @@ window.ppTaxLumpSum = (function () {
         const total = {};
 
         FIGURES.forEach(function (figure) {
-            const known = rows.map((row) => row[figure]).filter((amount) => amount !== null);
-            total[figure] = known.length === 0 ? null : known.reduce((sum, amount) => roundToCents(sum + amount), 0);
+            total[figure] = cents.sumOf(rows.map((row) => row[figure]));
         });
         return total;
     }

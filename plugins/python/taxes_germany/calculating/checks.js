@@ -1,15 +1,12 @@
 /*
- * What needs attention: a Vorabpauschale without a payment, a payment without its
- * Vorabpauschale, entries that contradict each other, and figures that are missing.
+ * What needs attention: a Vorabpauschale or a sale without a payment, a payment without
+ * its Vorabpauschale, entries that contradict each other, and figures that are missing.
  * Whether the tranches add up is checked in Python, see booking.py.
  *
  * Only figures in, findings out: nothing here knows the page or has a text.
  */
 window.ppTaxChecks = (function () {
     'use strict';
-
-    /** Less than this is written as nothing: half a cent. */
-    const NOTHING = 0.005;
 
     /**
      * How the tax on a Vorabpauschale stands.
@@ -35,7 +32,7 @@ window.ppTaxChecks = (function () {
         if (!row.isFund) {
             return 'noFund';
         }
-        if (row.tax < NOTHING) {
+        if (row.tax < window.ppTaxCents.NOTHING) {
             return row.isEntered && row.counted === 0 ? 'zero' : 'nothing';
         }
         return day < row.openFrom ? 'later' : 'open';
@@ -67,7 +64,7 @@ window.ppTaxChecks = (function () {
         results.rows.forEach(function (row, index) {
             const isZero = row.isEntered && row.counted === 0;
 
-            if (needsAttention(row)) {
+            if (row.needsAttention) {
                 const isContradiction = row.status === 'differs' && (!row.isFund || isZero);
                 find(!isContradiction ? row.status : isZero ? 'zeroPaid' : 'noFundPaid', { row: index });
             }
@@ -89,6 +86,15 @@ window.ppTaxChecks = (function () {
         if (results.suggestions.length > 0) {
             find('suggested', { count: results.suggestions.length });
         }
+
+        // one for each year: they are paid together, and there can be many
+        const toCheck = new Map();
+        results.events.filter((event) => event.needsAttention).forEach(function (event) {
+            toCheck.set(event.year, (toCheck.get(event.year) || 0) + 1);
+        });
+        Array.from(toCheck).sort((one, other) => one[0] - other[0]).forEach(
+            ([year, count]) => find('events', { year: year, count: count })
+        );
 
         const gone = entries.gone().length;
         if (gone > 0) {

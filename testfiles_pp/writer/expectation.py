@@ -1,14 +1,15 @@
-"""Writes what must come out of a story: the bookings a plugin must be handed, the tranches left, and the losses.
+"""Writes what must come out of a story: the bookings a plugin must be handed, the tranches left, losses and taxes.
 
 ``verify.py`` compares this with what Portfolio Performance hands to a plugin
 after it has read the file, and with what the plugin calculates from it.
 """
 
 from dataclasses import asdict
+from datetime import date
 from decimal import Decimal
-from typing import Any, Dict, Union
+from typing import Any, Dict
 
-from .story import Booking, EnteredLosses, LossYear, Story
+from .story import Booking, Story
 
 # the decimals of a price; a price can be a division that never ends
 PRICE_DECIMALS = Decimal("0.00000001")
@@ -44,19 +45,26 @@ def to_expectation(story: Story) -> Dict[str, Any]:
         expectation["losses"] = {
             "company_shares": story.company_shares,
             "abroad": story.abroad,
-            "entered": [_losses(entered) for entered in story.entered_losses],
-            "years": [_losses(year) for year in story.loss_years],
+            "entered": [_fields(entered) for entered in story.entered_losses],
+            "years": [_fields(year) for year in story.loss_years],
+        }
+    if story.sale_taxes:
+        # besides what is entered for the losses
+        expectation["taxes"] = {
+            "payments": [_fields(entered) for entered in story.entered_payments],
+            "entered": [_fields(entered) for entered in story.entered_taxes],
+            "sales": [_fields(sale) for sale in story.sale_taxes],
         }
     return expectation
 
 
-def _losses(losses: Union[EnteredLosses, LossYear]) -> Dict[str, Any]:
-    """An amount that is not entered is left out. A bank that is null is the tax return."""
-    return {
-        name: "%.2f" % value if isinstance(value, Decimal) else value
-        for name, value in asdict(losses).items()
-        if value is not None or name == "bank"
-    }
+def _fields(entry: Any) -> Dict[str, Any]:
+    """Of a dataclass of the story. An amount that is not entered is left out."""
+
+    def written(value: Any) -> Any:
+        return "%.2f" % value if isinstance(value, Decimal) else str(value) if isinstance(value, date) else value
+
+    return {name: written(value) for name, value in asdict(entry).items() if value is not None}
 
 
 def _booking(booking: Booking) -> Dict[str, Any]:

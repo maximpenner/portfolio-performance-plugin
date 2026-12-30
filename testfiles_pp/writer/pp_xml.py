@@ -34,10 +34,15 @@ _SETTINGS = (Path(__file__).parent / "settings.xml").read_text(encoding="utf-8")
 
 _ACCOUNT_TYPES = {
     Kind.DEPOSIT: "DEPOSIT",
+    Kind.REMOVAL: "REMOVAL",
+    Kind.TAX: "TAXES",
+    Kind.TAX_REFUND: "TAX_REFUND",
     Kind.DIVIDEND: "DIVIDENDS",
     Kind.PURCHASE: "BUY",
     Kind.SALE: "SELL",
 }
+# only in the cash account
+_CASH_ONLY = (Kind.DEPOSIT, Kind.REMOVAL, Kind.TAX, Kind.TAX_REFUND, Kind.DIVIDEND)
 _PORTFOLIO_TYPES = {
     Kind.PURCHASE: "BUY",
     Kind.SALE: "SELL",
@@ -109,7 +114,7 @@ def _client(story: Story) -> Node:
     for booking in story.bookings:
         security = securities[booking.security.name] if booking.security else None
 
-        if booking.kind in (Kind.DEPOSIT, Kind.DIVIDEND):
+        if booking.kind in _CASH_ONLY:
             account_transactions.append(
                 _transaction("account-transaction", booking, ids, security, None, _ACCOUNT_TYPES[booking.kind])
             )
@@ -198,8 +203,6 @@ def _transaction(
     kind: str,
     cash_side: bool = False,
 ) -> Node:
-    with_shares = not cash_side and booking.kind is not Kind.DEPOSIT
-
     node = Node(alias)
     node.add("uuid", ids.next())
     node.add("date", _date_time(booking.when))
@@ -209,7 +212,7 @@ def _transaction(
         node.add("security", security)
     if entry is not None:
         node.add("crossEntry", entry)
-    node.add("shares", str(_units(booking.shares, 8) if with_shares else 0))
+    node.add("shares", str(0 if cash_side else _units(booking.shares, 8)))
     if not cash_side:
         units = _units_of(booking)
         if units:

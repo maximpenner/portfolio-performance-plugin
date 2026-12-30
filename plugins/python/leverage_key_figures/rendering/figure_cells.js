@@ -97,7 +97,7 @@
 
     all('input[data-margin-figure]').forEach(function (field) {
         const name = field.dataset.marginFigure;
-        entries[name] = fields.figure(field, name, data.example[name].text, IS_VALID[name]);
+        entries[name] = fields.figure(field, name, data.example[name], IS_VALID[name]);
     });
 
     all('input[data-margin-text]').forEach(function (field) {

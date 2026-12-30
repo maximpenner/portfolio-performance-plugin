@@ -35,6 +35,17 @@ def days_in(*periods):
 
 @needs_engine
 class PeriodTest(unittest.TestCase):
+    def test_the_day_after_a_number_of_days(self):
+        # with the 29th of February and the end of a year
+        calls = [("progressionExtremes", "dayAt", ("2024-02-27", days)) for days in (0, 2, 3, 308, 309)]
+
+        self.assertEqual(
+            run_scripts(SCRIPTS, calls), ["2024-02-27", "2024-02-29", "2024-03-01", "2024-12-31", "2025-01-01"]
+        )
+
+    def test_a_day_that_is_shown_is_in_the_period_with_it(self):
+        self.assertEqual(days_in(("2024-02-29T00:00", "2024-02-29T23:59")), [(2, 3)])
+
     def test_from_the_first_to_the_last_day(self):
         # with the 29th of February, and beyond both ends
         self.assertEqual(

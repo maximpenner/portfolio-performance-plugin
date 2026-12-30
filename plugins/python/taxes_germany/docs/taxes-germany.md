@@ -5,6 +5,8 @@ The plugin calculates the German taxes on the securities of a file:
 - the **Vorabpauschale** of each year, the yearly tax on funds that keep their
   income: the tax that is owed after losses and an **exemption order**, and the tax that
   was **paid** for it, by the bank or with the tax return;
+- the **tax on every sale**: what is owed, what the bank took or was paid with the tax
+  return, and what is still open;
 - the **loss pots** of every bank: the losses it sets off against gains;
 - the **tranches** that are held: which shares were bought when and for how much, in
   the order in which they are sold, the Vorabpauschale each of them carries, and the
@@ -26,11 +28,13 @@ not tax advice.
 | **Location** | where the bank of each securities account is: in Germany or abroad | [vorabpauschale.md](vorabpauschale.md#the-tab-location) |
 | **Tax Rate** | the tax rate, and a base rate that is still missing | [vorabpauschale.md](vorabpauschale.md#the-tab-tax-rate) |
 | **Loss Pots** | the losses of every bank, year by year, and everything that was taxed | [loss-pots.md](loss-pots.md) |
-| **Tax Obligations** | what is owed for the Vorabpauschale of each year, securities account and security, how it was calculated, what counts of it, and how much of the exemption order was used for it | [vorabpauschale.md](vorabpauschale.md#the-tab-tax-obligations) |
-| **Tax Payments** | what was paid of it, and what every tax transaction was for | [tax-payments.md](tax-payments.md) |
+| **Vorabpauschale** | what is owed for the Vorabpauschale of each year, securities account and security, how it was calculated, what counts of it, and how much of the exemption order was used for it | [vorabpauschale.md](vorabpauschale.md#the-tab-vorabpauschale) |
+| **Tax Payments** | what was paid of it; the tax that is owed and paid for every sale, and for the dividends and interest of banks abroad; and what every tax transaction was for | [tax-payments.md](tax-payments.md) |
 | **Tranches** | what every securities account holds, tranche by tranche: cost, value, Vorabpauschale, gain, tax if sold now, and the tax on the Vorabpauschale: paid, still open, and expected for this year. Below that the deliveries and transfers for which something can be entered | [tranches.md](tranches.md) |
 | **Sale Optimizer** | which shares to sell for an amount of cash with the least tax | [sale-optimizer.md](sale-optimizer.md) |
 | **Checks** | what needs attention, and whether the tranches add up | [below](#what-needs-attention), [tranches.md](tranches.md#the-checks) |
+
+Every tab lists the accounts by name.
 
 ## Where to start
 
@@ -42,10 +46,10 @@ not tax advice.
 3. Tab **Tax Rate**: with church tax, choose another tax rate.
 4. Tab **Loss Pots**: enter the losses each bank had before the first transaction, and
    the losses of a year that are not in the file.
-5. Tab **Tax Obligations**: enter for each security how much of the exemption order was
+5. Tab **Vorabpauschale**: enter for each security how much of the exemption order was
    used.
 6. Tab **Tax Payments**: accept the suggestions, and add the payments that are
-   still missing.
+   still missing: for the Vorabpauschale, and for the sales at banks abroad.
 7. Tab **Tranches**, **Deliveries and transfers**: for shares that were delivered
    from elsewhere, enter when they were bought.
 8. Tab **Checks**: see what needs attention.
@@ -58,11 +62,12 @@ not tax advice.
 | bank in Germany or abroad | a securities account | **Location** |
 | the tax rate | the file | **Tax Rate** |
 | a base rate that the plugin does not know yet | a year | **Tax Rate** |
-| the losses at the start of a year, and external losses, for example from box spreads | a securities account in Germany, or all those abroad, and a year | **Loss Pots** |
-| how much of the exemption order was used | a security in a securities account and a year | **Tax Obligations** |
-| what counts of a Vorabpauschale: zero, or another amount than the calculated one | the same | **Tax Obligations**, **Details** |
-| which payment was for it, and how much of it | the same | **Tax Payments** |
-| a [remark](tax-payments.md#remarks) | a line of the tables: a securities account in a year, one of its securities, the tax return for a year, or a payment | **Tax Obligations**, **Tax Payments** |
+| the losses at the start of a year, and external losses, for example from box spreads | a securities account and a year | **Loss Pots** |
+| how much of the exemption order was used | a security in a securities account and a year | **Vorabpauschale** |
+| what counts of a Vorabpauschale: zero, or another amount than the calculated one | the same | **Vorabpauschale**, **Details** |
+| the tax that is owed, if it is not the calculated one | a sale, or a dividend or interest of a bank abroad | **Tax Payments** |
+| which payment was for it, and how much of it | a Vorabpauschale, or one of these | **Tax Payments** |
+| a [remark](tax-payments.md#remarks) | a line of the tables: a securities account in a year, one of its securities, a sale, a dividend or interest, the tax return for a year, or a payment | **Vorabpauschale**, **Tax Payments** |
 | where delivered shares came from, or when they were bought | an inbound delivery | **Tranches** |
 | which shares were moved, if not the oldest | a transfer or an outbound delivery | **Tranches** |
 | the whole exemption order for this year | a securities account in Germany, or all those abroad, and a year | **Sale Optimizer** |
@@ -83,13 +88,14 @@ not tax advice.
   entered or imported again is another one for PP.
 - Not counted there, and kept until they are changed or **Reset state** deletes them,
   are the type of a security, the location of a bank, a base rate, what is entered in
-  the **Sale Optimizer** except the exemption order, and what was changed about a
-  payment that was assigned [automatically](tax-payments.md#automatic).
+  the **Sale Optimizer** except the exemption order, and that a payment assigned
+  [automatically](tax-payments.md#automatic) was removed. A payment that was added to a
+  dividend or interest does nothing while its bank is in Germany.
 
 ## What needs attention
 
 The first part of the tab **Checks** lists what the plugin finds. The number of
-findings also stands in the tab **Tax Obligations**.
+findings also stands in the tab **Vorabpauschale**.
 
 | Finding | When |
 |---|---|
@@ -99,6 +105,7 @@ findings also stands in the tab **Tax Obligations**.
 | Set to zero, but tax was paid; Tax was paid, but the security is no fund | an entry contradicts a payment |
 | A payment names no security; A payment cannot be assigned; A payment cannot be counted | it says that it was for a Vorabpauschale, but not for which one, see [tax-payments.md](tax-payments.md#automatic), or its currency has no exchange rate |
 | More was assigned than was paid | the parts entered for a payment are more than the payment |
+| Tax on sales and income to check | it is open, another amount was paid, it is still pending once the year is over, or a dividend or interest cannot be calculated, see [tax-payments.md](tax-payments.md#sales-and-income) |
 | Payments that may be for a Vorabpauschale | there are [suggestions](tax-payments.md#suggested) |
 | Entries that belong to nothing in the file any more | see [above](#what-is-entered) |
 | The cost of some shares is unknown | they came from a securities account that did not hold them, or their currency has no exchange rate |
@@ -126,7 +133,8 @@ What concerns only one of the tabs is said in its document.
 - Gains that are free of tax after a year, for example of cryptocurrencies or gold
   ([section 23 of the Income Tax Act](https://www.gesetze-im-internet.de/estg/__23.html)):
   every gain counts with the same tax rate.
-- Taxes paid abroad. They can lower the German tax on a dividend.
+- Taxes paid abroad. They can lower the German tax on a dividend. The tax that is owed then
+  can be [entered](tax-payments.md#sales-and-income).
 - A tax rate that is not the same for all years, because of the church tax or of a personal
   tax rate below 25 %. The one in the tab **Tax Rate** counts for all of them.
 - The tables cannot be sorted: their order is part of what they say.
@@ -146,9 +154,11 @@ Python before the page is made, the rest in the page by the scripts (`.js`).
 
 | Stage | Files | Do |
 |---|---|---|
+| | `taxes_germany.py` | the stages below, one after the other |
 | Parsing | `parsing/arrangements.py` | what is entered for deliveries and transfers, and the base rates, as objects |
 | | `parsing/entries.js` | everything that is entered: reads and changes it, and finds what belongs to nothing any more |
 | Calculating | `calculating/__init__.py`, `results.js` | the steps below, one after the other, in Python and in the page |
+| | `calculating/cents.js` | how amounts are rounded and added up |
 | | `calculating/tranches/` | the tranches and their history (`tranche.py`), the booking with its checks (`booking.py`), the comparison with PP (`comparison.py`), what can be entered for deliveries and transfers (`moves.py`), what a tranche carries and is worth (`tranches.js`) |
 | | `calculating/lump_sum/` | the figures of the law (`rules.py`), prices and distributions of a year (`prices.py`, `distributions.py`), the Vorabpauschale (`lump_sum.py`), what counts, what an exemption order covers of it, and the tax (`lump_sum.js`) |
 | | `calculating/lots.py` | what the shares of a tranche cost, and which years count for them |
@@ -158,6 +168,7 @@ Python before the page is made, the rest in the page by the scripts (`.js`).
 | | `calculating/accounts.py` | which securities account a cash account belongs to |
 | | `calculating/loss_pots.js` | which losses lower which gains, year by year |
 | | `calculating/banks.js` | everything a bank taxes, in its order, and the tax on it |
+| | `calculating/events.js` | the tax on each sale, and on the income of banks abroad: what is owed, and how it stands |
 | | `calculating/checks.js` | what needs attention |
 | | `calculating/optimizer/` | a sale (`sale.js`), the best one (`best_sale.js`, `curves.js`, `solving.js`), the best one in whole shares (`whole_shares.js`) |
 | | `calculating/listing.py` | the order in which securities accounts and securities are listed |
@@ -169,12 +180,13 @@ Python before the page is made, the rest in the page by the scripts (`.js`).
 | | `rendering/location_tab.py`, `.js` | the tab **Location** |
 | | `rendering/tax_rate_tab.py`, `.js` | the tab **Tax Rate** |
 | | `rendering/loss_pots_tab.py`, `.js` | the tab **Loss Pots** |
-| | `rendering/obligations_tab.py`, `.js`, `obligation_window.py`, `lump_sum_math.py` | the tab **Tax Obligations**, the window of a security in a year, and the calculation step by step |
-| | `rendering/payments_tab.py`, `.js` | the tab **Tax Payments** |
+| | `rendering/obligations_tab.py`, `.js`, `obligation_window.py`, `lump_sum_math.py` | the tab **Vorabpauschale**, the window of a security in a year, and the calculation step by step |
+| | `rendering/payments_tab.py`, `.js`, `sales_section.py`, `.js` | the tab **Tax Payments**, and its part for sales and income |
+| | `rendering/paid_lines.js` | what both lists **Owed and paid** share: their years, adding a payment to a line, and what it was paid from |
 | | `rendering/tranches_tab.py`, `.js`, `moves_section.py`, `.js`, `history.py` | the tab **Tranches** with its deliveries and transfers, and the history of a tranche |
 | | `rendering/instructions_tab.py`, `optimizer_tab.py`, `.js`, `checks_tab.py`, `.js` | the other tabs |
 | | `rendering/windows.py`, `.js`, `payment_window.js` | the windows of a tranche, a payment and the losses of a year |
 | | `rendering/payment_form.py`, `.js` | the fields that assign a payment, in the tab **Tax Payments** and in the window of a payment |
-| | `rendering/remarks.py`, `.js` | the fields for the remarks, in the tabs **Tax Obligations** and **Tax Payments** |
+| | `rendering/remarks.py`, `.js` | the fields for the remarks, in the tabs **Vorabpauschale** and **Tax Payments** |
 | | `rendering/reference_hint.js` | the box that shows a transaction while the pointer is on its reference |
 | | `rendering/labels.py` | every text of the page |

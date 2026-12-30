@@ -4,7 +4,7 @@ The *Vorabpauschale* is a yearly German tax on investment funds that keep
 their income instead of distributing it. When the shares are sold, the gain is
 smaller by what was taxed before. This document says how the plugin calculates
 both, which years belong to it, and what the tabs **Security Type**, **Location**,
-**Tax Rate** and **Tax Obligations** show.
+**Tax Rate** and **Vorabpauschale** show.
 
 The figures are an approximation from the data in Portfolio Performance (PP),
 not tax advice. The overview of the plugin is [taxes-germany.md](taxes-germany.md).
@@ -105,7 +105,7 @@ tax     = (taxable - losses - exemption order) x tax rate
 ## What counts
 
 A sale deducts a Vorabpauschale only as far as it was taxed before. Its window in
-the tab [Tax Obligations](#the-tab-tax-obligations) therefore has a field with what
+the tab [Vorabpauschale](#the-tab-vorabpauschale) therefore has a field with what
 counts. It is the calculated amount until another one is entered:
 
 | What happened | What to enter | What the sale deducts |
@@ -147,7 +147,7 @@ With an exemption order a customer tells a bank in Germany how much of it to use
 everything it taxes, until nothing is left: a Vorabpauschale, dividends, interest, sales.
 
 How much of it was used for a Vorabpauschale says the statement of the bank. It is entered
-in the tab [Tax Obligations](#the-tab-tax-obligations), for each security in each
+in the tab [Vorabpauschale](#the-tab-vorabpauschale), for each security in each
 securities account and year:
 
 - It covers what the losses leave of this one Vorabpauschale, and no tax is due on that
@@ -278,7 +278,7 @@ with 5.5 % and the church tax   24.5098 % x 1.135       24.4499 % x 1.145
 not know. Without it nothing can be calculated for this year. It can be entered as soon as
 the ministry has published it, and counts when the plugin is opened the next time.
 
-## The tab Tax Obligations
+## The tab Vorabpauschale
 
 What is owed on the Vorabpauschale: for each year, each securities account and each
 security. What was paid of it is in the tab **Tax Payments**.

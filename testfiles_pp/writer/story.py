@@ -49,6 +49,9 @@ class Depot:
 class Kind(Enum):
     # the values are the names of the kinds in the input of a plugin
     DEPOSIT = "DEPOSIT"
+    REMOVAL = "REMOVAL"
+    TAX = "TAX"
+    TAX_REFUND = "TAX_REFUND"
     DIVIDEND = "DIVIDEND"
     PURCHASE = "PURCHASE"
     SALE = "SALE"
@@ -98,8 +101,8 @@ class Tranche:
 class EnteredLosses:
     """What is entered for a year in the tab "Loss Pots" of the plugin ``taxes_germany``; None for an empty field."""
 
-    # the securities account; None for the tax return with all banks abroad
-    bank: Optional[str]
+    # the securities account
+    bank: str
     year: int
     company_at_start: Optional[Decimal] = None
     other_at_start: Optional[Decimal] = None
@@ -111,7 +114,7 @@ class LossYear:
     """What this tab must show for a year. "company" is what it calls stock losses, "other" are all others."""
 
     # as in EnteredLosses
-    bank: Optional[str]
+    bank: str
     year: int
     company_at_start: Decimal
     other_at_start: Decimal
@@ -121,6 +124,41 @@ class LossYear:
     tax: Decimal
     company_at_end: Decimal
     other_at_end: Decimal
+
+
+@dataclass(frozen=True)
+class EnteredPayment:
+    """What is entered for a payment in the tab "Tax Payments" of this plugin: how much of it was for a sale."""
+
+    # its day; no other payment has the same
+    payment: date
+    # as in EnteredLosses, and the day of the sale; it is the only one of this day there
+    bank: str
+    sale: date
+    # below zero: a part of a refund
+    part: Decimal
+
+
+@dataclass(frozen=True)
+class EnteredTax:
+    """The tax that is entered there for a sale in place of the calculated one."""
+
+    bank: str
+    sale: date
+    tax: Decimal
+
+
+@dataclass(frozen=True)
+class SaleTax:
+    """What this tab must show for a sale."""
+
+    bank: str
+    sale: date
+    tax: Decimal
+    paid: Decimal
+    open: Decimal
+    # as events.js of the plugin calls it
+    status: str
 
 
 @dataclass
@@ -148,6 +186,10 @@ class Story:
     abroad: List[str] = field(default_factory=list)
     entered_losses: List[EnteredLosses] = field(default_factory=list)
     loss_years: List[LossYear] = field(default_factory=list)
+    # what is entered about the tax on the sales, and what the plugin must show for each of them then
+    entered_payments: List[EnteredPayment] = field(default_factory=list)
+    entered_taxes: List[EnteredTax] = field(default_factory=list)
+    sale_taxes: List[SaleTax] = field(default_factory=list)
 
     # -------------------------------------------------------------- cast
 
@@ -166,6 +208,20 @@ class Story:
 
     def deposit(self, day: str, amount: Number) -> None:
         self.bookings.append(Booking(Kind.DEPOSIT, moment(day), cents(decimal(amount)), self.currency))
+
+    def withdraw(self, day: str, amount: Number) -> None:
+        self.bookings.append(Booking(Kind.REMOVAL, moment(day), cents(decimal(amount)), self.currency))
+
+    def pay_tax(self, day: str, amount: Number, security: Optional[Security] = None) -> None:
+        """
+        :param security: the one it is booked with, if there is one
+        """
+        self.bookings.append(
+            Booking(Kind.TAX, moment(day), cents(decimal(amount)), self.currency, security=security)
+        )
+
+    def refund_tax(self, day: str, amount: Number) -> None:
+        self.bookings.append(Booking(Kind.TAX_REFUND, moment(day), cents(decimal(amount)), self.currency))
 
     def buy(
         self,
@@ -297,20 +353,42 @@ class Story:
     def enter_abroad(self, *depots: Depot) -> None:
         self.abroad += [depot.name for depot in depots]
 
-    def enter_losses(self, bank: Optional[Depot], year: int, **amounts: Number) -> None:
+    def enter_losses(self, bank: Depot, year: int, **amounts: Number) -> None:
         """
-        :param bank: None for the tax return with all banks abroad
         :param amounts: the fields of EnteredLosses that are not empty
         """
         known = {name: decimal(amount) for name, amount in amounts.items()}
-        self.entered_losses.append(EnteredLosses(bank.name if bank else None, year, **known))
+        self.entered_losses.append(EnteredLosses(bank.name, year, **known))
 
-    def expect_losses(self, bank: Optional[Depot], *years: Sequence[Number]) -> None:
+    def expect_losses(self, bank: Depot, *years: Sequence[Number]) -> None:
         """
         :param years: of each the year itself and then its figures, in the order of LossYear
         """
-        name = bank.name if bank else None
-        self.loss_years += [LossYear(name, year, *map(decimal, figures)) for year, *figures in years]
+        self.loss_years += [LossYear(bank.name, year, *map(decimal, figures)) for year, *figures in years]
+
+    # ---------------------------- tax on the sales, plugin "taxes_germany"
+
+    def enter_payment(self, day: str, *parts: Tuple[Depot, str, Number]) -> None:
+        """
+        :param day: of the payment
+        :param parts: the bank and the day of each sale it was for, and how much of it; below zero for a refund
+        """
+        self.entered_payments += [
+            EnteredPayment(date.fromisoformat(day), bank.name, date.fromisoformat(sale), decimal(part))
+            for bank, sale, part in parts
+        ]
+
+    def enter_tax(self, bank: Depot, sale: str, tax: Number) -> None:
+        self.entered_taxes.append(EnteredTax(bank.name, date.fromisoformat(sale), decimal(tax)))
+
+    def expect_taxes(self, bank: Depot, *sales: Tuple[str, Number, Number, Number, str]) -> None:
+        """
+        :param sales: of each its day and then its figures, in the order of SaleTax
+        """
+        self.sale_taxes += [
+            SaleTax(bank.name, date.fromisoformat(sale), *map(decimal, figures), status)
+            for sale, *figures, status in sales
+        ]
 
     # ------------------------------------------------------------ helpers
 

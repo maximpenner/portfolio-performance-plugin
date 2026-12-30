@@ -130,6 +130,10 @@ A click on a plugin runs it and shows its page. From top to bottom:
   the dark theme.
 - Ctrl+A selects the content of the field that is in use, otherwise the whole
   page.
+- Dragging with the left mouse button zooms in to a part of a line or bar chart,
+  dragging with the middle one moves this part to the left or the right, and a
+  right click shows all of the chart again. The slider below a chart fades the
+  details that hovering shows; at 0 % they are not visible.
 - A link to a web page opens in the browser of the system, not inside PP. PP
   shows the address and asks before: an address can carry data to its server.
 

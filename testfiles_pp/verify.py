@@ -15,7 +15,9 @@ the file which test file the input belongs to, and checks:
 - The plugin "taxes_germany" calculates the tranches the story says are left.
 - The checks of that plugin fail exactly where the story says they must.
 - Its loss pots are those of the story, if everything is entered that the
-  story says. Only for loss_pots.xml, and only with "node" or "gjs".
+  story says. Only for loss_pots.xml and sales.xml, and only with "node" or "gjs".
+- So is the tax on each sale, what was paid of it and how it stands. Only for
+  sales.xml, and only with one of both.
 - The plugins "taxes_germany" and "sanity_check" turn the input into a page
   that says whether something is wrong.
 
@@ -56,12 +58,12 @@ for folder in (PLUGINS / "shared" / "python", PLUGINS / "shared" / "testing", TA
     sys.path.insert(0, str(folder))
 
 from page_scripts import ENGINE, run_scripts  # noqa: E402
-from parse import Document, read_document  # noqa: E402
+from parse import Document, TransactionKind, read_document  # noqa: E402
 
 from calculating import Results, calculate  # noqa: E402
 from calculating.lump_sum.rules import FundType  # noqa: E402
 from rendering import labels  # noqa: E402
-from rendering.figures import abroad_id, account_id  # noqa: E402
+from rendering.figures import account_id  # noqa: E402
 from rendering.page import CALCULATION  # noqa: E402
 from rendering.page_data import page_data  # noqa: E402
 
@@ -218,19 +220,28 @@ LOSS_FIGURES: List[Tuple[str, str, Callable[[Dict[str, Any]], float]]] = [
 ]
 
 
+def _calculated(document: Document, results: Results, entered: Dict[str, Any]) -> Dict[str, Any]:
+    """What the page of the plugin calculates with these entries."""
+    data = page_data(results, document.file, document.gui)
+    calls = [["ppTaxResults", "calculate", [data, entered]]]
+    (calculated,) = run_scripts([TAXES / name for name in CALCULATION], calls)
+    return calculated
+
+
 def check_losses(document: Document, results: Results, expectation: Expectation) -> Optional[Problems]:
     """The losses and the tax of each year, after everything was entered. None if this computer cannot run it."""
     if ENGINE is None:
         return None
 
     told = expectation["losses"]
-    data = page_data(results, document.file, document.gui)
-    calls = [["ppTaxResults", "calculate", [data, _entered(document, told)]]]
-    (calculated,) = run_scripts([TAXES / name for name in CALCULATION], calls)
+    calculated = _calculated(document, results, _entered(document, told))
 
     names = {portfolio.uuid: portfolio.name for portfolio in document.portfolios}
     years = {
-        (names.get(bank["portfolio"]), year["year"]): year for bank in calculated["banks"] for year in bank["years"]
+        (names[share["portfolio"]], share["year"]): share
+        for bank in calculated["banks"]
+        for year in bank["years"]
+        for share in year["shares"]
     }
     problems: Problems = []
     for must in told["years"]:
@@ -253,8 +264,7 @@ def _entered(document: Document, told: Dict[str, Any]) -> Dict[str, Any]:
     pots: Dict[str, Dict[str, float]] = {}
 
     for entry in told["entered"]:
-        year, bank = entry["year"], entry["bank"]
-        pots[abroad_id(year) if bank is None else account_id(year, portfolios.get(bank, ""))] = {
+        pots[account_id(entry["year"], portfolios.get(entry["bank"], ""))] = {
             name: float(entry[key])
             for key, name in (("company_at_start", "company"), ("other_at_start", "other"), ("external", "external"))
             if key in entry
@@ -267,7 +277,62 @@ def _entered(document: Document, told: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _bank_and_year(entry: Dict[str, Any]) -> str:
-    return "%s, %d" % (entry["bank"] or labels.BANKS_ABROAD, entry["year"])
+    return "%s, %d" % (entry["bank"], entry["year"])
+
+
+# --------------------------------------------------------- tax on the sales
+
+# the figures of a sale in the tab: the name in the expectation and in the calculation, and the title of the column
+TAX_FIGURES = [("tax", labels.TAX_OWED), ("paid", labels.TAX_PAID), ("open", labels.OPEN)]
+
+
+def check_taxes(document: Document, results: Results, expectation: Expectation) -> Optional[Problems]:
+    """The tax on each sale, what was paid of it and how it stands. None if this computer cannot run it."""
+    if ENGINE is None:
+        return None
+
+    told = expectation["taxes"]
+    # a sale by its bank and its day, a payment by its day
+    sales = {
+        (transaction.portfolio.name, transaction.date.isoformat()): transaction.uuid
+        for transaction in document.transactions
+        if transaction.kind is TransactionKind.SALE and transaction.portfolio
+    }
+    payments = {
+        transaction.date.isoformat(): transaction.uuid
+        for transaction in document.transactions
+        if transaction.kind in (TransactionKind.TAX, TransactionKind.TAX_REFUND, TransactionKind.REMOVAL)
+    }
+
+    transactions: Dict[str, List[str]] = {}
+    amounts: Dict[str, Dict[str, float]] = {}
+    for entry in told["payments"]:
+        sale, payment = sales.get((entry["bank"], entry["sale"]), ""), payments.get(entry["payment"], "")
+        transactions.setdefault(sale, []).append(payment)
+        amounts.setdefault(sale, {})[payment] = float(entry["part"])
+    entered = {
+        **_entered(document, expectation["losses"]),
+        "taxTransactions": transactions,
+        "taxAmounts": amounts,
+        "owedTaxes": {sales.get((entry["bank"], entry["sale"]), ""): float(entry["tax"]) for entry in told["entered"]},
+    }
+    events = {event["id"]: event for event in _calculated(document, results, entered)["events"]}
+
+    problems: Problems = []
+    for must in told["sales"]:
+        name = "%s, sale of %s" % (must["bank"], must["sale"])
+        event = events.pop(sales.get((must["bank"], must["sale"]), ""), None)
+        if event is None or event["tax"] is None:
+            problems.append("%s: not calculated" % name)
+            continue
+        problems += [
+            "%s: %s %.2f, expected is %s" % (name, title, event[figure], must[figure])
+            for figure, title in TAX_FIGURES
+            if abs(event[figure] - float(must[figure])) >= HALF_A_CENT
+        ]
+        if event["status"] != must["status"]:
+            problems.append('%s: "%s", expected is "%s"' % (name, event["status"], must["status"]))
+    return problems + ["not in the story: a sale of %d" % event["year"] for event in events.values()]
 
 
 # ------------------------------------------------------------------- pages
@@ -314,6 +379,8 @@ def checks_of(
     yield "checks of the plugin", check_checks(results, expectation)
     if "losses" in expectation:
         yield "loss pots", check_losses(document, results, expectation)
+    if "taxes" in expectation:
+        yield "tax on the sales", check_taxes(document, results, expectation)
     yield "pages of the plugins", check_pages(input_file, expectation)
 
 
@@ -378,6 +445,8 @@ def show(only: Optional[str] = None) -> bool:
                 entry["securities_account"], entry["security"]))
         if "losses" in expectation:
             _show_losses(expectation["losses"])
+        if "taxes" in expectation:
+            _show_taxes(expectation["taxes"])
         print()
     return True
 
@@ -397,6 +466,23 @@ def _show_losses(losses: Dict[str, Any]) -> None:
         print("    %s" % _bank_and_year(year))
         for name, title, _ in LOSS_FIGURES:
             print("      %-26s %12s" % (title, year[name]))
+
+
+def _show_taxes(taxes: Dict[str, Any]) -> None:
+    print("\n  To enter in the tab %s, under %s:" % (labels.TAB_PAYMENTS, labels.SALES_HEADING))
+    for entry in taxes["payments"]:
+        print("    %s, sale of %s: %s of the payment of %s" % (
+            entry["bank"], entry["sale"], entry["part"], entry["payment"]))
+    for entry in taxes["entered"]:
+        print("    %s, sale of %s: %s %s" % (entry["bank"], entry["sale"], labels.TAX_OWED, entry["tax"]))
+
+    print("\n  What it must show then:")
+    print("    %-16s %-12s %10s %10s %10s  %s" % (
+        labels.BANK, "Sale", *(title for _, title in TAX_FIGURES), labels.STATUS))
+    for sale in taxes["sales"]:
+        print("    %-16s %-12s %10s %10s %10s  %s" % (
+            sale["bank"], sale["sale"], *(sale[name] for name, _ in TAX_FIGURES),
+            labels.PAGE_TEXTS["status"][sale["status"]]))
 
 
 def _number(value: Decimal) -> str:

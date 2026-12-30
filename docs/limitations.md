@@ -31,8 +31,8 @@ The plugin system is a draft.
 - Which plugins are in the sidebar holds for every file.
 - What a plugin that was removed kept stays in its folder in `local/`, and a
   plugin that is renamed starts without its state.
-- A group in the sidebar cannot be closed: all groups and their plugins are
-  always listed.
+- A group in the sidebar cannot be closed: its plugins that are checked in the
+  overview are always listed below it.
 - The check of a returned page finds broken HTML, not a page that looks
   wrong, and not errors of JavaScript inside the page. Its messages come from
   the HTML parser and are technical.
@@ -115,7 +115,7 @@ The plugin system is a draft.
   happens in an element the plugin defines itself (`customElements.define`).
 - The input is part of the page, so the page is at least as large as the
   input.
-- There are no tests, and no way to run a plugin without PP.
+- There are no tests, and the repository has nothing to run a plugin without PP.
 
 ## Graphical elements and shared code
 
@@ -140,7 +140,8 @@ The plugin system is a draft.
 - A chart has eight colors: a pie or doughnut sums up further slices as
   "Other", and further lines or groups of bars are not drawn. Its axis of
   categories is not a time axis. Only a line chart can have a second axis of
-  values.
+  values. The part that was zoomed in to and the opacity of the details are not
+  kept when the page is left.
 
 ## The plugins
 
@@ -170,6 +171,13 @@ What a single plugin does not cover is said in its own document, in the folder
   because these run without `testfiles_pp/`. A test there compares both.
 - `pp-chart.js`, `pp-timeline.js` and `pp-period.js` each have the few lines
   that create an element with a class and a text.
+- `box_spread` and `leverage_key_figures` connect their fields with their
+  calculation in nearly the same way: `rendering/loan_cells.py` and `.js`, and
+  `rendering/figure_cells.py` and `.js`. Both collect the cells of a row
+  themselves, which `cells` of `pp-fields.js` does too.
+- The Python plugins whose page uses `pp-fields.js` each hand it the two
+  separators of a figure with the same few lines. `render/elements.py` has them
+  as well, for charts.
 
 ## Tests
 
@@ -185,8 +193,10 @@ What a single plugin does not cover is said in its own document, in the folder
   into its cells: these tests need `node` or `gjs`, and `check.py` says how many
   were skipped without them.
 - The scripts of the graphical elements (`plugins/shared/web/`) have none
-  either, `pp-fields.js` included. The exception is `pp-period-times.js`, which
-  reads what is typed into the time filter.
+  either. The exceptions are how `pp-fields.js` writes a figure,
+  `pp-period-times.js`, which reads what is typed into the time filter, and
+  `pp-chart-range.js`, which finds the part of a chart that is shown after
+  zooming in.
 - What the test files do not check is said in
   [testfiles.md](testfiles.md#what-is-not-covered).
 

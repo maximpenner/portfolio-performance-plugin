@@ -55,8 +55,8 @@ page starts as it is written. See "Keeping how a page looks" in
 | `pp-elements.js` | `<pp-tabs>`, `<pp-dialog>`, a table that can be sorted, a text to copy; the names of the [colors](#colors) for the timeline and the chart |
 | `pp-timeline.css`, `pp-timeline.js` | `<pp-timeline>` |
 | `vendor/vis-timeline/` | `<pp-timeline>`; third-party, see its `README.md` |
-| `pp-chart.css`, `pp-chart.js` | `<pp-chart>` |
-| `vendor/chart.js/` | `<pp-chart>`; third-party, see its `README.md` |
+| `pp-chart.css`, `pp-chart.js`, `pp-chart-range.js` | `<pp-chart>` |
+| `vendor/chart.js/`, `vendor/chartjs-plugin-zoom/` | `<pp-chart>`; third-party, see the `README.md` in each |
 | `pp-period.css`, `pp-period.js`, `pp-period-times.js` | `<pp-period>` |
 | `pp-fields.js` | no element: fields whose figures the page follows while they are typed, see [Input, select and slider](#input-select-and-slider) |
 | `vendor/fuse.js/` | no element: a search for text that is nearly what was typed, called by the script of a JavaScript plugin; third-party, see its `README.md` |
@@ -68,15 +68,17 @@ Order in the page:
    `pp-chart.css`, `pp-period.css`.
 2. Scripts at the end of `<body>`, after the elements they act on:
    `pp-elements.js`, `vendor/vis-timeline/vis-timeline-graph2d.min.js`,
-   `pp-timeline.js`, `vendor/chart.js/chart.umd.min.js`, `pp-chart.js`,
-   `pp-period-times.js`, `pp-period.js`.
+   `pp-timeline.js`, `vendor/chart.js/chart.umd.min.js`,
+   `vendor/chartjs-plugin-zoom/chartjs-plugin-zoom.min.js`,
+   `pp-chart-range.js`, `pp-chart.js`, `pp-period-times.js`, `pp-period.js`.
 
 `pp-timeline.css` must come after the style of vis-timeline, whose colors it
 replaces. `pp-timeline.js` and `pp-chart.js` must come after the script of
-their library, and `pp-period.js` after `pp-period-times.js`.
+their library, `pp-chart.js` also after `pp-chart-range.js`, and `pp-period.js`
+after `pp-period-times.js`. The plugin for zooming must come after Chart.js.
 
 Leave out the files of an element the page does not have: the vis-timeline
-script alone is about 530 kB, the one of Chart.js about 230 kB.
+script alone is about 530 kB, the ones for the chart about 250 kB.
 
 A page that calls Fuse.js needs `vendor/fuse.js/fuse.global.js` as well,
 before the script that calls it, and a page that calls `ppFields`
@@ -396,6 +398,8 @@ filter.addEventListener('input', function () {
   that cannot be read, all of the day is included.
 - `isBackwards` says that the period ends before it begins. The fields are red
   then, and so is a time that cannot be read.
+- `filter.show('2020-01-01', '2020-12-31')` puts other days into the fields, all of
+  both included. No `input` is sent for it.
 
 The plugins `search_transactions` and `progression` use it.
 
@@ -443,6 +447,7 @@ Entries on a time axis, one row per group.
 |---|---|
 | `locale` | language of the axis; English if the language is not available |
 | `groups[].color` | color of the row and its entries: a name of the [palette](#colors), or `#rrggbb` |
+| `items[].id` | a name for the entry in the data; the element does not use it |
 | `items[].start` | date and time, ISO format |
 | `items[].label` | name of the entry, in the list while hovering and in the list after a click |
 | `items[].when` | the date as text, shown in the list behind a number |
@@ -467,7 +472,17 @@ A line, bar, pie or doughnut chart.
 
 - Hovering shows the values: of all series at that place for lines and bars,
   of the slice for a pie or doughnut.
-- **Show as table** replaces the drawing by a table of the same figures.
+- Dragging with the left mouse button zooms in to a part of a line or bar
+  chart: from where the button is pressed to where it is released, in either
+  direction and however high in the chart. Dragging with the middle mouse button
+  moves this part to the left or the right, and a right click shows all again.
+  The axes of values follow what is shown, and a remark below the chart says that
+  it is only a part.
+- **Opacity of the details**, a slider below the chart, fades what hovering
+  shows, so that it does not cover the chart. At 0 % it is not visible. Each chart
+  has its own, and it is back at 100 % when the page is opened again.
+- **Show as table** replaces the drawing by a table of the figures that are drawn:
+  after zooming in, of this part only.
 - The colors are chosen by the element: those of the [palette](#colors) without
   `gray`, in their order. There are eight. A pie or doughnut with more
   slices sums up the rest as "Other"; of more than eight series only the first
@@ -518,12 +533,29 @@ A line, bar, pie or doughnut chart.
 | `lines` | optional; straight lines between two places, see [Distances](#distances). Lines only. |
 | `rightAxis` | optional; an axis on the right side with `label`, `unit` and `decimals` of its own, see [Axes](#axes). Lines only. |
 | `startAtZero` | optional; `true` for axes of values that start at zero, see [Axes](#axes). Bars always do. |
+| `range` | optional; the part that is shown at first, `{ "from": 3, "to": 9 }`: the first and the last category of it, counted from 0. Lines and bars only. |
 | `labels` | optional; replaces the English texts, see `DEFAULT_LABELS` in `pp-chart.js` |
 
 A script of the page can have a chart draw other figures, for example after
 something was entered: `element.update(data)`, with what the JSON block
-holds. The view chosen with the button, drawing or table, stays. The plugin
-`box_spread` does this.
+holds. The view chosen with the button, drawing or table, stays, and so do the
+opacity of the details and the lines that were hidden with the legend. The part
+that was zoomed in to stays if the `categories` are the same and there is no
+`range`, otherwise all is shown. The plugin `box_spread` does this.
+
+A script is told when another part of the chart is shown because of the mouse:
+
+```js
+element.addEventListener('pp-range-shown', function (event) {
+    // event.detail: { range: { from: 3, to: 9 }, isMoving: false }
+});
+```
+
+`range` is counted like the field of this name, and `null` stands for all of the
+chart. While the part is moved, the event comes again and again with `isMoving:
+true`, and once more at the end. `element.update(data)` must wait for that one:
+it would end the movement. The plugin `progression` enters the period into its
+time filter this way.
 
 #### Marks
 
@@ -597,4 +629,6 @@ The axis of the categories is not a time axis, so the categories are spaced
 evenly, whatever dates they stand for.
 
 The chart is drawn by [Chart.js](https://www.chartjs.org/docs/latest/), whose
-file is in `vendor/chart.js/`. Nothing is loaded from the internet.
+file is in `vendor/chart.js/`, and zoomed in to by
+[chartjs-plugin-zoom](https://www.chartjs.org/chartjs-plugin-zoom/) of the same
+project, in `vendor/chartjs-plugin-zoom/`. Nothing is loaded from the internet.

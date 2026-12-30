@@ -1,0 +1,911 @@
+{
+  "file": "sales.xml",
+  "title": "Sales in Germany and abroad",
+  "purpose": "Two banks in Germany and two abroad, three stocks and two equity funds, 2023 to 2026: a gain before a loss and a loss before a gain, losses that are carried over, fees, a stock in US dollars, sales around the end of a year, and losses at one bank with gains at another. With the payments for them: tax that comes back, instalments, an advance payment, and a tax return with other taxes in it.",
+  "bookings": [
+    {
+      "date": "2023-01-02T00:00",
+      "kind": "DEPOSIT",
+      "amount": "50000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-01-10T00:00",
+      "kind": "PURCHASE",
+      "security": "Alpha AG",
+      "securities_account": "German Bank A",
+      "shares": "100",
+      "amount": "5100.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-03-15T00:00",
+      "kind": "SALE",
+      "security": "Alpha AG",
+      "securities_account": "German Bank A",
+      "shares": "40",
+      "amount": "2584.82",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-05-02T00:00",
+      "kind": "PURCHASE",
+      "security": "Epsilon Equity Fund",
+      "securities_account": "German Bank A",
+      "shares": "50",
+      "amount": "5000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-06-20T00:00",
+      "kind": "SALE",
+      "security": "Alpha AG",
+      "securities_account": "German Bank A",
+      "shares": "20",
+      "amount": "840.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-09-01T00:00",
+      "kind": "SALE",
+      "security": "Epsilon Equity Fund",
+      "securities_account": "German Bank A",
+      "shares": "50",
+      "amount": "4600.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-02-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Beta AG",
+      "securities_account": "German Bank A",
+      "shares": "30",
+      "amount": "3000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-03-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Epsilon Equity Fund",
+      "securities_account": "German Bank A",
+      "shares": "20",
+      "amount": "2000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-04-10T00:00",
+      "kind": "SALE",
+      "security": "Beta AG",
+      "securities_account": "German Bank A",
+      "shares": "30",
+      "amount": "2400.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-08-01T00:00",
+      "kind": "SALE",
+      "security": "Epsilon Equity Fund",
+      "securities_account": "German Bank A",
+      "shares": "20",
+      "amount": "2652.30",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-01-15T00:00",
+      "kind": "PURCHASE",
+      "security": "Alpha AG",
+      "securities_account": "German Bank A",
+      "shares": "40",
+      "amount": "3600.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-03-10T00:00",
+      "kind": "SALE",
+      "security": "Alpha AG",
+      "securities_account": "German Bank A",
+      "shares": "60",
+      "amount": "5588.55",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-05-02T00:00",
+      "kind": "DIVIDEND",
+      "security": "Alpha AG",
+      "shares": "20",
+      "amount": "29.45",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-06-01T00:00",
+      "kind": "SALE",
+      "security": "Alpha AG",
+      "securities_account": "German Bank A",
+      "shares": "20",
+      "amount": "1200.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-07-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Alpha AG",
+      "securities_account": "German Bank A",
+      "shares": "10",
+      "amount": "620.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-08-03T00:00",
+      "kind": "PURCHASE",
+      "security": "Alpha AG",
+      "securities_account": "German Bank A",
+      "shares": "5",
+      "amount": "325.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-02-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Alpha AG",
+      "securities_account": "German Bank B",
+      "shares": "10",
+      "amount": "600.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-04-03T00:00",
+      "kind": "SALE",
+      "security": "Alpha AG",
+      "securities_account": "German Bank B",
+      "shares": "10",
+      "amount": "400.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-05-02T00:00",
+      "kind": "PURCHASE",
+      "security": "Alpha AG",
+      "securities_account": "German Bank B",
+      "shares": "10",
+      "amount": "450.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-08-01T00:00",
+      "kind": "SALE",
+      "security": "Alpha AG",
+      "securities_account": "German Bank B",
+      "shares": "10",
+      "amount": "767.80",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-01-15T00:00",
+      "kind": "PURCHASE",
+      "security": "Delta Equity Fund",
+      "securities_account": "German Bank B",
+      "shares": "50",
+      "amount": "5000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-02-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Beta AG",
+      "securities_account": "German Bank B",
+      "shares": "10",
+      "amount": "1000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-05-15T00:00",
+      "kind": "SALE",
+      "security": "Beta AG",
+      "securities_account": "German Bank B",
+      "shares": "10",
+      "amount": "1589.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-09-01T00:00",
+      "kind": "SALE",
+      "security": "Delta Equity Fund",
+      "securities_account": "German Bank B",
+      "shares": "50",
+      "amount": "6237.86",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-02-02T00:00",
+      "kind": "PURCHASE",
+      "security": "Beta AG",
+      "securities_account": "German Bank B",
+      "shares": "10",
+      "amount": "1000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-03-02T00:00",
+      "kind": "PURCHASE",
+      "security": "Epsilon Equity Fund",
+      "securities_account": "German Bank B",
+      "shares": "10",
+      "amount": "1000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-04-01T00:00",
+      "kind": "SALE",
+      "security": "Epsilon Equity Fund",
+      "securities_account": "German Bank B",
+      "shares": "10",
+      "amount": "600.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-12-28T00:00",
+      "kind": "SALE",
+      "security": "Beta AG",
+      "securities_account": "German Bank B",
+      "shares": "10",
+      "amount": "1368.35",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-02-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Gamma Corp",
+      "securities_account": "Foreign Bank A",
+      "shares": "20",
+      "amount": "1800.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-10-02T00:00",
+      "kind": "SALE",
+      "security": "Gamma Corp",
+      "securities_account": "Foreign Bank A",
+      "shares": "20",
+      "amount": "1760.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-03-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Epsilon Equity Fund",
+      "securities_account": "Foreign Bank A",
+      "shares": "10",
+      "amount": "1000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-12-29T00:00",
+      "kind": "SALE",
+      "security": "Epsilon Equity Fund",
+      "securities_account": "Foreign Bank A",
+      "shares": "10",
+      "amount": "1400.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-11-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Alpha AG",
+      "securities_account": "Foreign Bank A",
+      "shares": "10",
+      "amount": "600.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-01-02T00:00",
+      "kind": "SALE",
+      "security": "Alpha AG",
+      "securities_account": "Foreign Bank A",
+      "shares": "10",
+      "amount": "840.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-02-03T00:00",
+      "kind": "PURCHASE",
+      "security": "Alpha AG",
+      "securities_account": "Foreign Bank A",
+      "shares": "10",
+      "amount": "950.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-07-01T00:00",
+      "kind": "SALE",
+      "security": "Alpha AG",
+      "securities_account": "Foreign Bank A",
+      "shares": "10",
+      "amount": "1570.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-02-16T00:00",
+      "kind": "PURCHASE",
+      "security": "Beta AG",
+      "securities_account": "Foreign Bank A",
+      "shares": "10",
+      "amount": "1300.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-03-16T00:00",
+      "kind": "SALE",
+      "security": "Beta AG",
+      "securities_account": "Foreign Bank A",
+      "shares": "10",
+      "amount": "960.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-03-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Beta AG",
+      "securities_account": "Foreign Bank B",
+      "shares": "20",
+      "amount": "2400.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-11-15T00:00",
+      "kind": "SALE",
+      "security": "Beta AG",
+      "securities_account": "Foreign Bank B",
+      "shares": "20",
+      "amount": "2000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-01-15T00:00",
+      "kind": "PURCHASE",
+      "security": "Delta Equity Fund",
+      "securities_account": "Foreign Bank B",
+      "shares": "20",
+      "amount": "2400.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-03-03T00:00",
+      "kind": "PURCHASE",
+      "security": "Epsilon Equity Fund",
+      "securities_account": "Foreign Bank B",
+      "shares": "10",
+      "amount": "1100.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-10-01T00:00",
+      "kind": "SALE",
+      "security": "Epsilon Equity Fund",
+      "securities_account": "Foreign Bank B",
+      "shares": "10",
+      "amount": "900.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-01-15T00:00",
+      "kind": "PURCHASE",
+      "security": "Gamma Corp",
+      "securities_account": "Foreign Bank B",
+      "shares": "10",
+      "amount": "1700.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-09-01T00:00",
+      "kind": "SALE",
+      "security": "Gamma Corp",
+      "securities_account": "Foreign Bank B",
+      "shares": "10",
+      "amount": "2200.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-10-01T00:00",
+      "kind": "SALE",
+      "security": "Delta Equity Fund",
+      "securities_account": "Foreign Bank B",
+      "shares": "20",
+      "amount": "2960.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-09-04T00:00",
+      "kind": "TAX_REFUND",
+      "amount": "121.33",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-07-01T00:00",
+      "kind": "TAX",
+      "amount": "40.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-08-01T00:00",
+      "kind": "TAX",
+      "amount": "33.85",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-01-15T00:00",
+      "kind": "TAX",
+      "security": "Delta Equity Fund",
+      "amount": "14.80",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-08-03T00:00",
+      "kind": "REMOVAL",
+      "amount": "500.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-08-20T00:00",
+      "kind": "TAX_REFUND",
+      "amount": "61.45",
+      "currency": "EUR"
+    },
+    {
+      "date": "2026-12-10T00:00",
+      "kind": "TAX",
+      "amount": "60.00",
+      "currency": "EUR"
+    }
+  ],
+  "failing_steps": [],
+  "failing_comparisons": [],
+  "tranches": [
+    {
+      "securities_account": "German Bank A",
+      "security": "Alpha AG",
+      "tranches": [
+        {
+          "acquired": "2026-07-01",
+          "shares": "10",
+          "price": "62"
+        },
+        {
+          "acquired": "2026-08-03",
+          "shares": "5",
+          "price": "65"
+        }
+      ]
+    }
+  ],
+  "losses": {
+    "company_shares": [
+      "Alpha AG",
+      "Beta AG",
+      "Gamma Corp"
+    ],
+    "abroad": [
+      "Foreign Bank A",
+      "Foreign Bank B"
+    ],
+    "entered": [],
+    "years": [
+      {
+        "bank": "German Bank A",
+        "year": 2023,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "560.00",
+        "other_gains": "-280.00",
+        "external": "0.00",
+        "tax": "73.85",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "German Bank A",
+        "year": 2024,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "-600.00",
+        "other_gains": "560.00",
+        "external": "0.00",
+        "tax": "147.70",
+        "company_at_end": "600.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "German Bank A",
+        "year": 2025,
+        "company_at_start": "600.00",
+        "other_at_start": "0.00",
+        "company_gains": "2160.00",
+        "other_gains": "40.00",
+        "external": "0.00",
+        "tax": "422.00",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "German Bank A",
+        "year": 2026,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "-600.00",
+        "other_gains": "0.00",
+        "external": "0.00",
+        "tax": "0.00",
+        "company_at_end": "600.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "German Bank B",
+        "year": 2023,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "160.00",
+        "other_gains": "0.00",
+        "external": "0.00",
+        "tax": "42.20",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "German Bank B",
+        "year": 2024,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "800.00",
+        "other_gains": "0.00",
+        "external": "0.00",
+        "tax": "211.00",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "German Bank B",
+        "year": 2025,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "0.00",
+        "other_gains": "1050.00",
+        "external": "0.00",
+        "tax": "276.94",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "German Bank B",
+        "year": 2026,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "400.00",
+        "other_gains": "-280.00",
+        "external": "0.00",
+        "tax": "31.65",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "Foreign Bank A",
+        "year": 2023,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "-40.00",
+        "other_gains": "280.00",
+        "external": "0.00",
+        "tax": "73.85",
+        "company_at_end": "40.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "Foreign Bank A",
+        "year": 2024,
+        "company_at_start": "40.00",
+        "other_at_start": "0.00",
+        "company_gains": "240.00",
+        "other_gains": "0.00",
+        "external": "0.00",
+        "tax": "0.00",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "Foreign Bank A",
+        "year": 2025,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "620.00",
+        "other_gains": "0.00",
+        "external": "0.00",
+        "tax": "73.85",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "Foreign Bank A",
+        "year": 2026,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "-340.00",
+        "other_gains": "0.00",
+        "external": "0.00",
+        "tax": "0.00",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "Foreign Bank B",
+        "year": 2024,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "-400.00",
+        "other_gains": "0.00",
+        "external": "0.00",
+        "tax": "0.00",
+        "company_at_end": "200.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "Foreign Bank B",
+        "year": 2025,
+        "company_at_start": "200.00",
+        "other_at_start": "0.00",
+        "company_gains": "0.00",
+        "other_gains": "-140.00",
+        "external": "0.00",
+        "tax": "0.00",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "Foreign Bank B",
+        "year": 2026,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "500.00",
+        "other_gains": "392.00",
+        "external": "0.00",
+        "tax": "145.59",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      }
+    ]
+  },
+  "taxes": {
+    "payments": [
+      {
+        "payment": "2023-09-04",
+        "bank": "German Bank A",
+        "sale": "2023-06-20",
+        "part": "-47.48"
+      },
+      {
+        "payment": "2023-09-04",
+        "bank": "German Bank A",
+        "sale": "2023-09-01",
+        "part": "-73.85"
+      },
+      {
+        "payment": "2024-07-01",
+        "bank": "Foreign Bank A",
+        "sale": "2023-12-29",
+        "part": "40.00"
+      },
+      {
+        "payment": "2024-08-01",
+        "bank": "Foreign Bank A",
+        "sale": "2023-12-29",
+        "part": "33.85"
+      },
+      {
+        "payment": "2026-08-03",
+        "bank": "Foreign Bank A",
+        "sale": "2025-07-01",
+        "part": "73.85"
+      },
+      {
+        "payment": "2026-08-20",
+        "bank": "German Bank A",
+        "sale": "2025-03-10",
+        "part": "-61.45"
+      },
+      {
+        "payment": "2026-12-10",
+        "bank": "Foreign Bank B",
+        "sale": "2026-09-01",
+        "part": "18.38"
+      },
+      {
+        "payment": "2026-12-10",
+        "bank": "Foreign Bank B",
+        "sale": "2026-10-01",
+        "part": "41.62"
+      }
+    ],
+    "entered": [
+      {
+        "bank": "German Bank A",
+        "sale": "2025-03-10",
+        "tax": "350.00"
+      }
+    ],
+    "sales": [
+      {
+        "bank": "German Bank A",
+        "sale": "2023-03-15",
+        "tax": "195.18",
+        "paid": "195.18",
+        "open": "0.00",
+        "status": "paid"
+      },
+      {
+        "bank": "German Bank A",
+        "sale": "2023-06-20",
+        "tax": "-47.48",
+        "paid": "-47.48",
+        "open": "0.00",
+        "status": "paid"
+      },
+      {
+        "bank": "German Bank A",
+        "sale": "2023-09-01",
+        "tax": "-73.85",
+        "paid": "-73.85",
+        "open": "0.00",
+        "status": "paid"
+      },
+      {
+        "bank": "German Bank A",
+        "sale": "2024-04-10",
+        "tax": "0.00",
+        "paid": "0.00",
+        "open": "0.00",
+        "status": "nothing"
+      },
+      {
+        "bank": "German Bank A",
+        "sale": "2024-08-01",
+        "tax": "147.70",
+        "paid": "147.70",
+        "open": "0.00",
+        "status": "paid"
+      },
+      {
+        "bank": "German Bank A",
+        "sale": "2025-03-10",
+        "tax": "350.00",
+        "paid": "350.00",
+        "open": "0.00",
+        "status": "paid"
+      },
+      {
+        "bank": "German Bank A",
+        "sale": "2026-06-01",
+        "tax": "0.00",
+        "paid": "0.00",
+        "open": "0.00",
+        "status": "nothing"
+      },
+      {
+        "bank": "German Bank B",
+        "sale": "2023-04-03",
+        "tax": "0.00",
+        "paid": "0.00",
+        "open": "0.00",
+        "status": "nothing"
+      },
+      {
+        "bank": "German Bank B",
+        "sale": "2023-08-01",
+        "tax": "42.20",
+        "paid": "42.20",
+        "open": "0.00",
+        "status": "paid"
+      },
+      {
+        "bank": "German Bank B",
+        "sale": "2024-05-15",
+        "tax": "211.00",
+        "paid": "211.00",
+        "open": "0.00",
+        "status": "paid"
+      },
+      {
+        "bank": "German Bank B",
+        "sale": "2025-09-01",
+        "tax": "262.14",
+        "paid": "262.14",
+        "open": "0.00",
+        "status": "paid"
+      },
+      {
+        "bank": "German Bank B",
+        "sale": "2026-04-01",
+        "tax": "0.00",
+        "paid": "0.00",
+        "open": "0.00",
+        "status": "nothing"
+      },
+      {
+        "bank": "German Bank B",
+        "sale": "2026-12-28",
+        "tax": "31.65",
+        "paid": "31.65",
+        "open": "0.00",
+        "status": "paid"
+      },
+      {
+        "bank": "Foreign Bank A",
+        "sale": "2023-10-02",
+        "tax": "0.00",
+        "paid": "0.00",
+        "open": "0.00",
+        "status": "nothing"
+      },
+      {
+        "bank": "Foreign Bank A",
+        "sale": "2023-12-29",
+        "tax": "73.85",
+        "paid": "73.85",
+        "open": "0.00",
+        "status": "paid"
+      },
+      {
+        "bank": "Foreign Bank A",
+        "sale": "2024-01-02",
+        "tax": "0.00",
+        "paid": "0.00",
+        "open": "0.00",
+        "status": "nothing"
+      },
+      {
+        "bank": "Foreign Bank A",
+        "sale": "2025-07-01",
+        "tax": "73.85",
+        "paid": "73.85",
+        "open": "0.00",
+        "status": "paid"
+      },
+      {
+        "bank": "Foreign Bank A",
+        "sale": "2026-03-16",
+        "tax": "0.00",
+        "paid": "0.00",
+        "open": "0.00",
+        "status": "nothing"
+      },
+      {
+        "bank": "Foreign Bank B",
+        "sale": "2024-11-15",
+        "tax": "0.00",
+        "paid": "0.00",
+        "open": "0.00",
+        "status": "nothing"
+      },
+      {
+        "bank": "Foreign Bank B",
+        "sale": "2025-10-01",
+        "tax": "0.00",
+        "paid": "0.00",
+        "open": "0.00",
+        "status": "nothing"
+      },
+      {
+        "bank": "Foreign Bank B",
+        "sale": "2026-09-01",
+        "tax": "42.20",
+        "paid": "18.38",
+        "open": "23.82",
+        "status": "pending"
+      },
+      {
+        "bank": "Foreign Bank B",
+        "sale": "2026-10-01",
+        "tax": "95.54",
+        "paid": "41.62",
+        "open": "53.92",
+        "status": "pending"
+      }
+    ]
+  }
+}

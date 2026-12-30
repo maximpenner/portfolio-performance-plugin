@@ -50,12 +50,22 @@
         };
     }
 
+    /** Those about a Vorabpauschale come first: by year, and in a year in the order of the accounts. */
+    function inOrder(findings) {
+        const rowOf = (finding) => data.rows[finding.row];
+        const ofRows = findings.filter((finding) => finding.row !== undefined);
+
+        return page.byAccount(ofRows, (finding) => rowOf(finding).portfolio)
+            .sort((one, other) => rowOf(one).year - rowOf(other).year)
+            .concat(findings.filter((finding) => finding.row === undefined));
+    }
+
     page.show(function (results) {
         page.list('findings', results.findings.length > 0);
         forget.hidden = !results.findings.some((finding) => finding.kind === 'gone');
 
         lines.clear();
-        results.findings.forEach(function (finding) {
+        inOrder(results.findings).forEach(function (finding) {
             const values = valuesOf(finding, results);
             const written = texts.findings[finding.kind].map((text) => page.fill(text, values));
 

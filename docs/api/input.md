@@ -45,7 +45,7 @@ break a script. A field that is added does not raise it.
 | `watchlists`, `investmentPlans`, `taxonomies`, `dashboards` | As stored in the file. Taxonomies contain the full classification tree with assignments and weights. |
 | `settings` | `bookmarks`, `attributeTypes`, `configurationSets` (saved view settings). |
 | `atOpening` | The transactions as they were when the file was opened, see [below](#atopening). |
-| `exchangeRates` | For each foreign currency in use: `base` (the base currency of the file), `term` (the foreign currency) and all `rates` as `[date, value]` pairs. One unit of `base` costs `value` units of `term`. |
+| `exchangeRates` | For each foreign currency in use: `base` (the base currency of the file), `term` (the foreign currency) and all `rates` as `[date, value]` pairs. One unit of `base` costs `value` units of `term`. A currency without an exchange rate in PP is missing. |
 | `statementOfAssets` | Calculated for today: `date`, `currency`, `totalAssets`, the `positions` of the whole file, the value of each account in `accounts`, and in `portfolios` each securities account with its value and its own `positions`: `security`, `name`, `shares`, `price` and `localValue`. |
 | `performance` | Calculated for the selected reporting period, see below. |
 | `errors` | Sections PP could not build, each with `section` and `message`. Normally empty. |

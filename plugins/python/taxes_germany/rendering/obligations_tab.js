@@ -1,5 +1,5 @@
 /*
- * The tab "Tax Obligations": what is entered for a security in a year, which is
+ * The tab "Vorabpauschale": what is entered for a security in a year, which is
  * what counts and what was used of an exemption order, and only the lines that
  * say something. The figures are written by figures.js, and when a tax is paid and
  * how it stands by tax_status.js.

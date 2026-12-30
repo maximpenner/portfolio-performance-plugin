@@ -11,9 +11,9 @@ checkout before building:
 - `overlay/` contains new files in the folder structure of PP. They are copied
   into the checkout.
 - `patches/` contains changes to existing PP files. They are applied with
-  `git apply`. The first adds the **Plugins** section to the sidebar and has
-  Python started when a file is opened, the second lets the plugin code use
-  the HTML parser that PP already ships. Both only add lines. The third
+  `git apply`. The first adds the **Plugins** section to the sidebar and, when a
+  file is opened, has its transactions remembered and Python started. The second
+  lets the plugin code use the HTML parser that PP already ships. Both only add lines. The third
   corrects how PP draws the sidebar: an entry that is cut by the upper edge
   of the scrolled sidebar drew its label over the tabs of the files. That is
   an error of PP itself, seen on Linux, which shows more often with the
@@ -66,7 +66,7 @@ part of the repository, are in the folder `local/` beside it, see
 ## The version of the repository
 
 `VERSION` has the version of the plugin system, which is this repository as a
-whole: `0.1.0` at present. A commit that changes what PP or a plugin does raises
+whole: `0.2.0` at present. A commit that changes what PP or a plugin does raises
 the second number by one, `0.2.0` after `0.1.0`; one that changes only documents
 or tests leaves it. It is there for people, nothing is compared with it. The
 shared files, a part of the repository, have

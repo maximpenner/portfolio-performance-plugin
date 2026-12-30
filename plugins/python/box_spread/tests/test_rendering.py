@@ -107,11 +107,11 @@ class ConditionsTest(unittest.TestCase):
 
 
 class DataTest(unittest.TestCase):
-    def test_script_gets_the_example_as_figures_and_as_text(self):
+    def test_script_gets_the_example_as_it_stands_in_the_fields(self):
         data = data_of(render(number_format=GERMAN))
 
-        self.assertEqual(data["example"]["upperStrike"], {"value": "5200", "text": "5.200,00"})
-        self.assertEqual(data["example"]["fillPrice"], {"value": "987.5", "text": "987,50"})
+        self.assertEqual(data["example"]["upperStrike"], "5.200,00")
+        self.assertEqual(data["example"]["fillPrice"], "987,50")
         self.assertEqual(data["example"]["currency"], "EUR")
         self.assertEqual(data["example"]["start"], "2027-01-15")
         self.assertEqual(data["example"]["expiry"], "2027-06-18")
@@ -122,10 +122,9 @@ class DataTest(unittest.TestCase):
         html = render(number_format=GERMAN)
         example = data_of(html)["example"]
 
-        for name in ("upperStrike", "lowerStrike", "multiplier", "fees", "fillPrice", "priceStep"):
-            self.assertIn('value="%s"' % example[name]["text"], field_of(html, name), name)
-        for name in ("currency", "start", "expiry"):
-            self.assertIn('value="%s"' % example[name], field_of(html, name), name)
+        self.assertEqual(len(example), 9)
+        for name, text in example.items():
+            self.assertIn('value="%s"' % text, field_of(html, name), name)
 
     def test_other_conditions_reach_the_script(self):
         example = replace(EXAMPLE, start=date(2027, 1, 4), fees=D("12.5"), currency="USD")
@@ -133,7 +132,7 @@ class DataTest(unittest.TestCase):
 
         self.assertEqual(data["example"]["currency"], "USD")
         self.assertEqual(data["example"]["start"], "2027-01-04")
-        self.assertEqual(data["example"]["fees"], {"value": "12.5", "text": "12.50"})
+        self.assertEqual(data["example"]["fees"], "12.50")
 
 
 class LoanTest(unittest.TestCase):

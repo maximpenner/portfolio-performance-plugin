@@ -45,7 +45,7 @@ rule, at the latest until 31 December 2027.
   and interest to the first one.
 - What cannot be calculated does not count, for example a dividend in a currency without
   exchange rate. **Details** in the tab shows it without an amount. A Vorabpauschale that
-  cannot be calculated is not listed there: the tab **Tax Obligations** says so.
+  cannot be calculated is not listed there: the tab **Vorabpauschale** says so.
 
 ### A bank in Germany
 
@@ -60,12 +60,18 @@ Each securities account in Germany counts as a bank of its own, with its own pot
 ### Banks abroad
 
 A bank abroad takes no German tax. The losses are set off with the tax return, which is
-one for all of these banks, so they share one pair of pots. All losses of the year come
-first, whatever their day, so no tax has to come back. The order is
+one for all of these banks: a loss at one of them also lowers the gains at the others.
+All losses of the year come first, whatever their day, so no tax has to come back. The
+order is
 
 1. the losses of the year, those on stocks first;
 2. **Stock losses** carried over from the years before;
 3. **Other losses** carried over.
+
+What is left at the end of a year is divided among the securities accounts abroad, so
+that each has pots of its own. Each uses its own losses first, and what the others need
+besides comes from what is left of all, in proportion. Together this is always what the
+tax return leaves.
 
 ## What is entered
 
@@ -83,6 +89,9 @@ Another amount than the one carried over is right in these cases:
 - **After a move of all securities to another bank**, if the losses were taken along: 0
   at the old bank, and at the new one what was taken along.
 
+The tax office states the losses that are carried over in one amount for all banks abroad.
+With several of them, it is entered at one, and 0 at the others.
+
 **External losses** count at the end of the year, as **Other losses**. They first bring
 back the tax of the year, on funds as on stocks, and what is left of them is carried
 over.
@@ -97,9 +106,10 @@ over.
 
 ## The tab Loss Pots
 
-**What to enter**, on top, explains the fields. Below it each bank has a section, and all
-banks abroad together have one. Its line says what is left in both pots now. Open, it has
-a line for each year, from the first booking on:
+**What to enter**, on top, explains the fields. Below it each securities account has a
+section, by name as in every tab. Its line says what is left in both pots now, and whether
+the bank is abroad. Open, it has a line for each year since the first booking, the latest
+on top:
 
 | Column | Shows |
 |---|---|
@@ -110,8 +120,16 @@ a line for each year, from the first booking on:
 | **Tax without exemption order** | the tax on what the losses leave of all gains and income |
 | **Stock losses at the end**, **Other losses at the end** | the losses that are carried into the next year |
 
+With several [banks abroad](#banks-abroad), the tax of the tax return is the sum of theirs.
+The losses of a year lower its gains in the order of their days, so an early gain has less
+tax than a later one, whichever bank made the loss. On the same day the Vorabpauschale
+comes first, in the order of the accounts in the file; then dividends and interest, then
+the sales, both by their time and then in the order of the file. So another name changes
+no tax.
+
 **Details** lists everything that was taxed in the year, in the order in which it is set
-off, with both pots after each step:
+off, with both pots after each step. With several banks abroad it leaves out the pots,
+because a step can use the losses of another bank:
 
 | Column | Above zero | Below zero |
 |---|---|---|
@@ -122,7 +140,8 @@ The losses also count in other tabs:
 
 | Tab | Where |
 |---|---|
-| **Tax Obligations** | what they cover of a Vorabpauschale is in the column **Losses**: no tax is owed on it |
+| **Tax Payments** | the tax owed for each [sale](tax-payments.md#sales-and-income) is the one of **Details**, and whether it was paid is said there |
+| **Vorabpauschale** | what they cover of a Vorabpauschale is in the column **Losses**: no tax is owed on it |
 | **Sale Optimizer** | the best sale uses what is left of them, and can bring back what was taxed in this year |
 | **Tranches** | nowhere: **Tax if sold now** is the tax on the gain of the shares alone |
 
@@ -175,7 +194,8 @@ are equity funds.
 own. This is what the certificate is for. With it, the tax return for 2024 sets off
 both, and the 52.75 come back.
 
-**Bank Abroad, with the tax return.** The losses of the year come first:
+**Bank Abroad, with the tax return.** The box spreads, 120 and 200, were entered. The
+losses of the year come first:
 
 ```
                                       taxable    stocks     other       tax
@@ -201,7 +221,8 @@ What concerns the whole plugin is in
 
 - The tax in this tab is higher than what the bank took if the customer gave it an
   exemption order. How much of it was used for a dividend, for interest or for a sale is
-  not entered anywhere.
+  not entered anywhere. For a sale the tax that is owed with it can be entered in the tab
+  [Tax Payments](tax-payments.md#sales-and-income).
 - A bank has one pair of pots for all securities accounts of a person, and one for both
   spouses if they gave it a joint exemption order. The plugin has one for each securities
   account. What one of two such accounts has left in its pots at the end of a year can be

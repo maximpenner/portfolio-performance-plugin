@@ -3,9 +3,13 @@
  *
  * - hovering shows the values: of all series at that place for lines and
  *   bars, of the slice for pie and doughnut
+ * - dragging with the left mouse button zooms in to a part of a line or bar
+ *   chart, dragging with the middle one moves that part to the left or the
+ *   right, and a right click shows all of the chart again
+ * - the slider below the chart fades what hovering shows, down to nothing
  * - drawn when it becomes visible, so it can be inside a tab or a section
  *   that is closed at first
- * - the button below the chart shows the same figures as a table
+ * - the button below the chart shows the figures that are drawn as a table
  * - the colors are those of the palette in pp-elements.css; font and grid
  *   follow the theme of Portfolio Performance
  *
@@ -31,6 +35,7 @@
  *                  "text": "Two years", "arrow": "both" } ],
  *     "rightAxis": { "label": "Dividends", "unit": "USD", "decimals": 2 },
  *     "startAtZero": false,
+ *     "range": { "from": 0, "to": 1 },
  *     "labels": { "showTable": "Show as table" }
  *   }
  *   </script>
@@ -63,10 +68,20 @@
  * right one, start exactly at zero. Only an axis with a negative value reaches
  * further down. Bars always start at zero.
  *
+ * "range" is the part of a line or bar chart that is shown at first: the first
+ * and the last category of it, counted from 0. Without it all are shown.
+ *
  * A script of the page can have other figures drawn: element.update(config),
  * with what the JSON block holds.
  *
- * Needs vendor/chart.js, pp-elements (script and style) and pp-chart.css.
+ * When another part of the chart is shown because of the mouse, the element
+ * sends "pp-range-shown", with event.detail: { range: { from: 3, to: 9 },
+ * isMoving: false }. "range" is null for all of the chart. While it is moved,
+ * the event comes again and again with isMoving: true, and once more at the
+ * end; element.update() must wait for that one.
+ *
+ * Needs vendor/chart.js, vendor/chartjs-plugin-zoom, pp-elements (script and
+ * style), pp-chart-range.js and pp-chart.css.
  * Include this file at the end of <body>.
  */
 (function () {
@@ -79,12 +94,16 @@
         other: 'Other',
         share: 'Share',
         tooManySeries: 'Only the first {count} series are shown.',
+        part: 'Only a part is shown.',
+        usage: 'Drag with the middle mouse button to move it, right-click to show all.',
+        opacity: 'Opacity of the details',
         missingLibrary: 'The chart cannot be shown: Chart.js is not part of this page.',
     };
 
     const TYPES = ['line', 'bar', 'pie', 'doughnut'];
     const ROUND = ['pie', 'doughnut'];
     const TAB_SHOWN = 'pp-tab-shown';
+    const RANGE_SHOWN = 'pp-range-shown';
 
     /*
      * The colors of the series, in this order and never repeated: more
@@ -98,6 +117,10 @@
     const MAX_BAR = 24;
     /** with more points than this, a line is drawn without markers */
     const MAX_MARKERS = 24;
+    const MARKER_RADIUS = 4;
+    const MARKER_RING = 2;
+    /** a shorter way with the button held is a click with an unsteady hand, in pixels */
+    const SHORTEST_DRAG = 5;
 
     // of a mark, in pixels
     const MARK_RADIUS = 5;
@@ -184,6 +207,8 @@
             grid: rgb(mix(foreground, background, 0.1)),
             axis: rgb(mix(foreground, background, 0.3)),
             tooltip: rgb(mix(foreground, background, 0.9)),
+            // lies above the background and lets the grid through
+            marked: rgb(foreground, 0.1),
             // by the name or the "#rrggbb" a series gives
             colors: colors,
             series: SERIES.map((name) => colors[name]),
@@ -319,7 +344,7 @@
      * @param {boolean} startAtZero - from zero on, or below it if there is a negative value
      * @returns {{min: number, max: number}|null} null if they have no value
      */
-    function rangeOf(series, startAtZero) {
+    function reachOf(series, startAtZero) {
         let lowest = Infinity;
         let highest = -Infinity;
         series.forEach((entry) => entry.values.filter((value) => value !== null).forEach((value) => {
@@ -337,6 +362,20 @@
         // a level line has nothing between its lowest and its highest value
         const margin = (highest - lowest || Math.abs(highest) || 1) * RIGHT_MARGIN;
         return { min: startAtZero && lowest === 0 ? 0 : lowest - margin, max: highest + margin };
+    }
+
+    /**
+     * What changes in the options of the right axis with the part of the chart that is shown.
+     *
+     * @param {{from: number, to: number}|null} range - the categories that are shown
+     */
+    function reachOnRight(config, data, range) {
+        const reach = reachOf(data.series.filter((entry) => entry.isRight).map((entry) => ({
+            values: window.ppChartRange.shown(entry.values, range),
+        })), Boolean(config.startAtZero));
+
+        // an axis is hidden together with its lines, and without a value
+        return reach === null ? { display: false } : Object.assign(reach, { display: 'auto' });
     }
 
     // ---------------------------------------------------------------- chart
@@ -490,6 +529,9 @@
         function drawLine(context, line) {
             // there is no room for a head on a line that is hardly longer
             const hasRoom = Math.hypot(line.to.x - line.from.x, line.to.y - line.from.y) > 2 * ARROW_HEAD;
+            // the head belongs to the end of the line, not to where the chart ends
+            const hasHeadAtEnd = (line.arrow === 'end' || line.arrow === 'both') && !line.isToCut;
+            const hasHeadAtStart = line.arrow === 'both' && !line.isFromCut;
 
             context.strokeStyle = line.isDashed ? theme.muted : theme.text;
             context.lineWidth = line.isDashed ? 1 : 1.5;
@@ -497,10 +539,10 @@
             context.beginPath();
             context.moveTo(line.from.x, line.from.y);
             context.lineTo(line.to.x, line.to.y);
-            if (hasRoom && (line.arrow === 'end' || line.arrow === 'both')) {
+            if (hasRoom && hasHeadAtEnd) {
                 addHead(context, line.from, line.to);
             }
-            if (hasRoom && line.arrow === 'both') {
+            if (hasRoom && hasHeadAtStart) {
                 addHead(context, line.to, line.from);
             }
             context.stroke();
@@ -536,23 +578,27 @@
             context.stroke();
         }
 
-        /** The lines whose series is shown, with their ends in pixels. */
+        /** The lines whose series is shown, with their ends in pixels; of each what is inside the chart. */
         function linesIn(chart) {
             return lines.filter((line) => chart.data.datasets[line.series || 0]
-                && chart.isDatasetVisible(line.series || 0)).map((line) => {
+                && chart.isDatasetVisible(line.series || 0)).flatMap((line) => {
                 const values = chart.scales[chart.data.datasets[line.series || 0].yAxisID];
                 const placeOf = (end) => ({
                     x: chart.scales.x.getPixelForValue(end.at),
                     y: values.getPixelForValue(end.value),
                 });
-                return {
-                    from: placeOf(line.from),
-                    to: placeOf(line.to),
+                const part = window.ppChartRange.inside(placeOf(line.from), placeOf(line.to), chart.chartArea);
+                return part === null ? [] : [Object.assign(part, {
                     text: line.text ? String(line.text) : '',
                     arrow: line.arrow,
                     isDashed: Boolean(line.dashed),
-                };
+                })];
             });
+        }
+
+        /** Whether a point is among the categories that are shown. */
+        function isShown(chart, place) {
+            return place !== null && window.ppChartRange.inside(place, place, chart.chartArea) !== null;
         }
 
         return {
@@ -566,7 +612,7 @@
                 const drawn = chart.data.datasets.map((_, index) => pointsOf(chart, index));
                 const shown = marks
                     .map((entry) => ({ text: String(entry.text), place: placeOn(drawn[entry.series] || [], entry.at) }))
-                    .filter((mark) => mark.place !== null);
+                    .filter((mark) => isShown(chart, mark.place));
                 const between = linesIn(chart);
 
                 const traces = tracesOf(drawn.concat(between.map((line) => [line.from, line.to])));
@@ -635,6 +681,38 @@
     }
 
     /**
+     * Shows that the chart can be zoomed in to, but not where the names of its
+     * lines can be clicked.
+     */
+    const zoomPointer = {
+        id: 'ppZoomPointer',
+        afterEvent: function (chart, args) {
+            chart.canvas.style.cursor = args.inChartArea ? 'crosshair' : '';
+        },
+    };
+
+    /** The details of the place the pointer is at, drawn as strongly as the slider of the element says. */
+    function fadingDetails(host) {
+        return {
+            id: 'ppFadingDetails',
+            beforeTooltipDraw: function (chart, args) {
+                if (host.opacity === 0) {
+                    return false;
+                }
+                args.tooltip.opacity = host.opacity;
+                return true;
+            },
+        };
+    }
+
+    /** The categories that are shown after zooming in; null for all of them. */
+    function rangeIn(chart) {
+        const scale = chart.scales.x;
+        const isAll = !scale || (scale.min <= 0 && scale.max >= chart.data.labels.length - 1);
+        return isAll ? null : { from: scale.min, to: scale.max };
+    }
+
+    /**
      * What an axis shows, written along it.
      *
      * @param {string} [label]
@@ -647,7 +725,16 @@
         return { display: text !== '', text: text, color: theme.muted };
     }
 
-    function datasetsOf(config, data, theme) {
+    /** Object.assign() that returns whether anything is different now. */
+    function assignChanges(target, source) {
+        const isChanged = Object.keys(source).some((key) => target[key] !== source[key]);
+
+        Object.assign(target, source);
+        return isChanged;
+    }
+
+    /** @param {{from: number, to: number}|null} range - the categories that are shown */
+    function datasetsOf(config, data, theme, range) {
         // under the mouse the library would make every color stronger: it is given the same one again
         if (data.isRound) {
             const colors = data.categories.map((_, index) => theme.series[index]);
@@ -682,7 +769,7 @@
             }));
         }
 
-        const hasMarkers = data.categories.length <= MAX_MARKERS;
+        const hasMarkers = window.ppChartRange.shown(data.categories, range).length <= MAX_MARKERS;
 
         return data.series.map((entry) => ({
             label: entry.label,
@@ -695,13 +782,15 @@
             // a wash below the line, never a block of color
             backgroundColor: rgb(channels(entry.color), 0.1),
             fill: config.filled ? 'origin' : false,
-            pointRadius: hasMarkers ? 4 : 0,
+            pointRadius: hasMarkers ? MARKER_RADIUS : 0,
             pointHoverRadius: 5,
             pointBackgroundColor: entry.color,
             pointHoverBackgroundColor: entry.color,
             // a ring in the color of the page keeps a marker readable on a line
             pointBorderColor: theme.surface,
-            pointBorderWidth: 2,
+            pointBorderWidth: MARKER_RING,
+            // the library cuts off at the ends of a range, which would halve the markers there
+            clip: range && hasMarkers ? MARKER_RADIUS + MARKER_RING / 2 : undefined,
             pointHoverBorderColor: theme.surface,
             pointHoverBorderWidth: 2,
             spanGaps: false,
@@ -734,8 +823,10 @@
 
     /**
      * @param {{left: object, right: object}} formats - of the figures of the two axes
+     * @param {{zoomed: function(), moved: function(), ended: function()}} calls - "zoomed" and "moved" when
+     *        another part of the chart is shown, "ended" when the mouse is done with it
      */
-    function optionsOf(config, data, theme, formats) {
+    function optionsOf(config, data, theme, formats, calls) {
         const total = data.isRound && data.series.length
             ? data.series[0].values.reduce((sum, value) => sum + (value || 0), 0)
             : 0;
@@ -833,24 +924,47 @@
             }),
         };
 
-        const onRight = data.series.filter((entry) => entry.isRight);
-        if (onRight.length) {
-            const range = rangeOf(onRight, Boolean(config.startAtZero));
+        options.plugins.zoom = {
+            zoom: {
+                mode: 'x',
+                drag: {
+                    enabled: true,
+                    threshold: SHORTEST_DRAG,
+                    backgroundColor: theme.marked,
+                    borderColor: theme.text,
+                    borderWidth: 1,
+                },
+                onZoom: calls.zoomed,
+                onZoomComplete: calls.ended,
+            },
+            // as long as all of the chart is shown there is nowhere to move to
+            pan: {
+                enabled: true,
+                mode: 'x',
+                button: 'middle',
+                threshold: SHORTEST_DRAG,
+                onPan: calls.moved,
+                onPanComplete: calls.ended,
+            },
+            // a line needs two points; a single group of bars can be looked at
+            limits: isLine ? { x: { min: 'original', max: 'original', minRange: 1 } } : {},
+        };
+
+        if (data.series.some((entry) => entry.isRight)) {
             const right = valueAxis(config.rightAxis.label, config.rightAxis.unit, theme, formats.right);
             // no mark at the two ends, which are no round figures
             right.ticks.includeBounds = false;
 
             // an axis is hidden together with its lines
             options.scales.y.display = 'auto';
-            options.scales.right = Object.assign(right, range, {
+            options.scales.right = Object.assign(right, reachOnRight(config, data, null), {
                 axis: 'y',
                 position: 'right',
-                display: range === null ? false : 'auto',
                 // one grid, that of the left axis
                 grid: { display: false },
                 // the library ends an axis at its first and its last mark, which would cut off the lines
                 afterBuildTicks: function (axis) {
-                    Object.assign(axis, range);
+                    Object.assign(axis, { min: axis.options.min, max: axis.options.max });
                 },
             });
         }
@@ -862,8 +976,9 @@
 
     /**
      * @param {{left: object, right: object}} formats - of the figures of the two axes
+     * @param {{from: number, to: number}|null} range - the categories that are shown
      */
-    function tableOf(data, formats, labels) {
+    function tableOf(data, formats, labels, range) {
         const table = create('table', 'pp-table');
         const head = table.appendChild(create('thead')).appendChild(create('tr'));
         const body = table.appendChild(create('tbody'));
@@ -878,7 +993,9 @@
             head.appendChild(create('th', 'pp-number', labels.share));
         }
 
-        data.categories.forEach((category, index) => {
+        const first = range ? range.from : 0;
+        window.ppChartRange.shown(data.categories, range).forEach((category, place) => {
+            const index = first + place;
             const row = body.appendChild(create('tr'));
             row.appendChild(create('td', '', category));
             data.series.forEach((entry) => {
@@ -947,8 +1064,17 @@
             const bar = this.appendChild(create('div', 'pp-chart-bar'));
             this.toggle = bar.appendChild(create('button', 'pp-button', this.labels.showTable));
             this.toggle.type = 'button';
-            this.toggle.addEventListener('click', () => this.showTable(Boolean(this.table) && this.table.hidden));
+            this.toggle.addEventListener('click', () => this.showTable(!this.table));
+            this.fader = bar.appendChild(this.makeFader());
             this.note = bar.appendChild(create('span', 'pp-chart-note'));
+
+            if (!ROUND.includes(config.type)) {
+                this.canvas.addEventListener('contextmenu', (event) => {
+                    // the menu of the browser would cover the chart
+                    event.preventDefault();
+                    this.showAll();
+                });
+            }
 
             // inside a tab that is not shown or a section that is closed, the
             // element has no size and no colors to read yet
@@ -957,6 +1083,27 @@
             } else {
                 this.drawWhenShown();
             }
+        }
+
+        /** The slider for how strongly the details are drawn; it stays as it is when other figures are drawn. */
+        makeFader() {
+            const fader = create('label', 'pp-chart-fader', this.labels.opacity);
+            const slider = fader.appendChild(create('input', 'pp-slider'));
+            const figure = fader.appendChild(create('span', 'pp-chart-opacity'));
+
+            if (this.opacity === undefined) {
+                this.opacity = 1;
+            }
+            Object.assign(slider, { type: 'range', min: 0, max: 100, step: 5 });
+            slider.value = Math.round(this.opacity * 100);
+
+            const follow = () => {
+                this.opacity = Number(slider.value) / 100;
+                figure.textContent = slider.value + ' %';
+            };
+            slider.addEventListener('input', follow);
+            follow();
+            return fader;
         }
 
         drawWhenShown() {
@@ -987,12 +1134,23 @@
         /**
          * Draws other figures in place of the present ones, for a script of
          * the page whose figures follow what is entered. The view chosen
-         * with the button, drawing or table, stays.
+         * with the button, drawing or table, stays, and so do the lines that
+         * are hidden. Without a "range" the part that is shown stays as well if
+         * the categories are the same.
          *
          * @param {object} config - what the JSON block holds
          */
         update(config) {
-            const isTable = Boolean(this.table) && !this.table.hidden;
+            const isTable = Boolean(this.table);
+            const hidden = this.chart
+                ? this.chart.data.datasets.map((_, index) => !this.chart.isDatasetVisible(index))
+                : [];
+
+            const isSameAxis = Boolean(this.config)
+                && JSON.stringify(config.categories) === JSON.stringify(this.config.categories);
+            if (config.range === undefined && this.chart && isSameAxis) {
+                config = Object.assign({}, config, { range: rangeIn(this.chart) });
+            }
 
             // not drawn yet because not shown yet: only the new figures are drawn
             if (this.stopWaiting) {
@@ -1021,6 +1179,10 @@
             this.table = null;
             this.connectedCallback();
 
+            if (this.chart && hidden.includes(true)) {
+                this.chart.data.datasets.forEach((_, index) => this.chart.setDatasetVisibility(index, !hidden[index]));
+                this.chart.update('none');
+            }
             if (isTable) {
                 this.showTable(true);
             }
@@ -1035,10 +1197,9 @@
             };
             const data = dataOf(config, this.labels, theme);
 
-            this.note.textContent = data.note;
-
-            this.table = this.insertBefore(tableOf(data, formats, this.labels), this.toggle.parentNode);
-            this.table.hidden = true;
+            this.data = data;
+            this.theme = theme;
+            this.formats = formats;
 
             const defaults = window.Chart.defaults;
             defaults.font.family = theme.fontFamily;
@@ -1047,21 +1208,93 @@
 
             this.chart = new window.Chart(this.canvas, {
                 type: config.type,
-                data: { labels: data.categories, datasets: datasetsOf(config, data, theme) },
-                options: optionsOf(config, data, theme, formats),
-                plugins: config.type === 'line'
+                data: { labels: data.categories, datasets: datasetsOf(config, data, theme, null) },
+                options: optionsOf(config, data, theme, formats, {
+                    zoomed: () => this.followZoom(),
+                    moved: () => {
+                        this.followZoom();
+                        this.tellRange(true);
+                    },
+                    // later: the library is still busy with the chart, which the page may replace
+                    ended: () => window.setTimeout(() => this.tellRange(false)),
+                }),
+                plugins: [fadingDetails(this)].concat(data.isRound ? [] : [zoomPointer], config.type === 'line'
                     ? [crosshair(theme), notes(config.marks || [], config.lines || [], theme)]
-                    : [],
+                    : []),
             });
+            if (config.range && !data.isRound) {
+                // not among the options: these stand for all of the chart
+                this.chart.zoomScale('x', { min: config.range.from, max: config.range.to }, 'none');
+            }
+            this.writeNote();
+        }
+
+        // ------------------------------------------------------------ zoom
+
+        tellRange(isMoving) {
+            if (this.chart) {
+                this.dispatchEvent(new CustomEvent(RANGE_SHOWN, {
+                    bubbles: true,
+                    detail: { range: rangeIn(this.chart), isMoving: isMoving },
+                }));
+            }
+        }
+
+        showAll() {
+            if (this.chart && rangeIn(this.chart)) {
+                this.chart.resetZoom('none');
+                this.followZoom();
+            }
+        }
+
+        /** After the part that is shown has changed: fits what the library leaves as it is. */
+        followZoom() {
+            const range = rangeIn(this.chart);
+
+            // the same objects, as the library keeps with them which ones are hidden
+            const changes = datasetsOf(this.config, this.data, this.theme, range)
+                .map((dataset, index) => assignChanges(this.chart.data.datasets[index], dataset));
+            if (this.chart.options.scales.right) {
+                changes.push(assignChanges(
+                    this.chart.options.scales.right,
+                    reachOnRight(this.config, this.data, range)
+                ));
+            }
+            // the library has drawn this part already; a second time takes as long again with many days
+            if (changes.includes(true)) {
+                this.chart.update('none');
+            }
+            this.writeNote();
+        }
+
+        writeNote() {
+            const isPart = rangeIn(this.chart) !== null;
+
+            this.note.textContent = [
+                isPart ? this.labels.part : '',
+                isPart && !this.table ? this.labels.usage : '',
+                this.data.note,
+            ].filter(Boolean).join(' ');
         }
 
         showTable(isShown) {
-            if (!this.table) {
+            if (!this.chart) {
                 return;
             }
 
-            this.table.hidden = !isShown;
+            if (this.table) {
+                this.table.remove();
+                this.table = null;
+            }
+            if (isShown) {
+                this.table = this.insertBefore(
+                    tableOf(this.data, this.formats, this.labels, rangeIn(this.chart)),
+                    this.toggle.parentNode
+                );
+            }
             this.plot.hidden = isShown;
+            this.fader.hidden = isShown;
+            this.writeNote();
             this.toggle.textContent = isShown ? this.labels.showChart : this.labels.showTable;
         }
     }

@@ -1,6 +1,7 @@
 /*
- * The tab "Tax Payments": what was owed and paid, the payments that are only
- * suggested, and what every payment was for.
+ * The tab "Tax Payments": what was owed and paid for the Vorabpauschale, the
+ * payments that are only suggested, and what every payment was for. The sales
+ * have a script of their own, sales_section.js.
  */
 (function () {
     'use strict';
@@ -8,29 +9,10 @@
     const page = window.ppTaxPage;
     const data = page.data;
     const texts = page.texts;
-    const fields = page.fields;
     const entries = page.entries;
-    const assignment = window.ppTaxAssignment;
+    const paidLines = window.ppTaxPaidLines;
 
     const payments = new Map(data.payments.map((payment) => [payment.id, payment]));
-    const places = new Map(data.rows.map((row) => [row.id, row]));
-
-    /**
-     * Shows the lines of a table that have something to say.
-     *
-     * @param {string} name - of the table, see listed() in figures.py
-     * @param {Array<{element: Element, write: function(object): boolean}>} lines - "write" gets the results, fills the
-     *        line and returns whether it is shown
-     */
-    function showLines(name, lines) {
-        // without transactions there is no table either
-        if (page.part(name)) {
-            page.show(function (results) {
-                lines.forEach((line) => { line.element.hidden = !line.write(results); });
-                page.list(name, lines.some((line) => !line.element.hidden));
-            });
-        }
-    }
 
     // ------------------------------------------------------- owed and paid
 
@@ -44,52 +26,14 @@
         return results.abroad[name] || results.accounts[name];
     }
 
-    /** What was paid from one cash account, and the reference of each payment. */
-    function sourceLine(source) {
-        return page.line([
-            page.words(page.joined([data.names[source.account] || '', fields.format(source.amount, 2)])),
-            ...source.payments.map((id) => page.copyable(payments.get(id).reference)),
-        ]);
-    }
-
-    /** Adds a payment to the rows of a line. Returns what is wrong, see payment_form.js. */
-    function addTo(name, reference, amount) {
-        const payment = page.paymentOf(reference);
-        const results = page.results();
-        const rows = rowsOf(name, results);
-
-        if (!payment) {
-            return texts.unknownReference;
-        }
-        if (rows.some((row) => row.payments.some((part) => part.payment === payment.id))) {
-            return texts.addedTwice;
-        }
-
-        // of a tax that is not known nothing is open
-        const open = totalOf(name, results).open || 0;
-        const paid = amount === null ? assignment.likelyPart(payment.amount, open) : amount;
-        if (paid === 0) {
-            return texts.nothingOpen;
-        }
-
-        assignment.splitByOpen(paid, rows).forEach(function (part, index) {
-            if (part !== 0) {
-                entries.add(rows[index].id, payment.id, part);
-            }
-        });
-        return '';
-    }
-
-    showLines('occasions', page.all('[data-tax-occasion]').map(function (place) {
+    paidLines.showLines('occasions', page.all('[data-tax-occasion]').map(function (place) {
         const name = place.dataset.taxOccasion;
         const line = place.closest('tr');
-        const sources = page.inside(line, 'paid-from');
-        // the year that is not over has no fields
-        const field = page.inside(line, 'amount');
 
-        if (field) {
-            window.ppTaxPaymentForm(line, 'reference', (reference, amount) => addTo(name, reference, amount));
-        }
+        paidLines.connect(line, function (results) {
+            const total = totalOf(name, results);
+            return { rows: rowsOf(name, results), open: total ? total.open : null };
+        });
 
         return {
             element: line,
@@ -98,11 +42,7 @@
                 const isShown = rowsOf(name, results).length > 0;
 
                 if (isShown) {
-                    const total = totalOf(name, results);
-                    sources.replaceChildren(...total.paidFrom.map(sourceLine));
-                    if (field) {
-                        field.placeholder = total.open === null ? data.missing : fields.format(total.open, 2);
-                    }
+                    paidLines.writeSources(line, totalOf(name, results).paidFrom);
                 }
                 return isShown;
             },
@@ -130,7 +70,7 @@
     const suggestions = page.part('suggestions');
 
     if (suggestions) {
-        const lines = fields.rows(suggestions.querySelector('table'));
+        const lines = page.fields.rows(suggestions.querySelector('table'));
 
         page.part('accept-all').addEventListener('click', function () {
             page.results().suggestions.forEach(accept);
@@ -162,20 +102,33 @@
 
     // -------------------------------------------------------- all payments
 
-    /** What a payment was for, in a few words: the only one of a year by its name, several of them by their number. */
+    /**
+     * What a payment was for, in a few words: the only one of a year by its name, several of them by their number. The
+     * Vorabpauschalen of a year are one group, its sales and its income another one.
+     */
     function partsText(parts) {
-        const years = new Map();
+        const groups = new Map();
         parts.forEach(function (part) {
-            const year = places.get(part.row).year;
-            years.set(year, (years.get(year) || []).concat(part));
+            const name = page.isEvent(part.row) + ' ' + page.yearOf(part.row);
+            groups.set(name, (groups.get(name) || []).concat(part.row));
         });
 
-        return Array.from(years, ([year, ofYear]) => (ofYear.length === 1 ? page.nameOf(ofYear[0].row) : page.joined([
-            page.fill(texts.ofYear, { year: year }), page.fill(texts.securities, { count: ofYear.length }),
-        ]))).join('; ');
+        return Array.from(groups.values(), function (ids) {
+            const year = page.yearOf(ids[0]);
+
+            if (ids.length === 1) {
+                return page.nameOf(ids[0]);
+            }
+            if (page.isEvent(ids[0])) {
+                return page.fill(texts.eventsOfYear, { year: year, count: ids.length });
+            }
+            return page.joined([
+                page.fill(texts.ofYear, { year: year }), page.fill(texts.securities, { count: ids.length }),
+            ]);
+        }).join('; ');
     }
 
-    showLines('payments', page.all('[data-tax-payment]').map(function (place) {
+    paidLines.showLines('payments', page.all('[data-tax-payment]').map(function (place) {
         const payment = payments.get(place.dataset.taxPayment);
         const line = place.closest('tr');
         const button = line.querySelector('button[data-tax-assign]');
@@ -187,9 +140,10 @@
             write: function (results) {
                 const assigned = results.payments[payment.id];
                 const parts = assigned ? assigned.parts : [];
+                const ways = Array.from(new Set(parts.map((part) => texts[part.how])));
 
                 button.textContent = parts.length > 0 ? texts.change : texts.assign;
-                place.textContent = parts.length > 0 ? page.joined([partsText(parts), texts[parts[0].how]]) : '';
+                place.textContent = parts.length > 0 ? page.joined([partsText(parts)].concat(ways)) : '';
                 // a deposit or a withdrawal is a payment of tax only if it was added as one
                 return payment.isTax || assigned !== undefined;
             },

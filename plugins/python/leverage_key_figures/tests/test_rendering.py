@@ -137,11 +137,11 @@ class AccountTest(unittest.TestCase):
 
 
 class DataTest(unittest.TestCase):
-    def test_script_gets_the_example_as_figures_and_as_text(self):
+    def test_script_gets_the_example_as_it_stands_in_the_fields(self):
         data = data_of(render(number_format=GERMAN))
 
-        self.assertEqual(data["example"]["securities"], {"value": "100000", "text": "100.000,00"})
-        self.assertEqual(data["example"]["initialRate"], {"value": "50", "text": "50,00"})
+        self.assertEqual(data["example"]["securities"], "100.000,00")
+        self.assertEqual(data["example"]["initialRate"], "50,00")
         self.assertEqual(data["example"]["currency"], "EUR")
         self.assertEqual(sorted(data["example"]), sorted(FIELDS))
         self.assertEqual(data["format"], {"decimalSeparator": ",", "groupingSeparator": "."})
@@ -160,16 +160,15 @@ class DataTest(unittest.TestCase):
         example = data_of(html)["example"]
 
         for name in FIELDS:
-            text = example[name] if name == "currency" else example[name]["text"]
-            self.assertIn('value="%s"' % text, field_of(html, name), name)
+            self.assertIn('value="%s"' % example[name], field_of(html, name), name)
 
     def test_another_account_reaches_the_script(self):
         example = replace(EXAMPLE, securities=D("2500.5"), currency="USD", fall=D("35"))
         data = data_of(render(example))
 
         self.assertEqual(data["example"]["currency"], "USD")
-        self.assertEqual(data["example"]["securities"], {"value": "2500.5", "text": "2,500.50"})
-        self.assertEqual(data["example"]["fall"], {"value": "35", "text": "35.00"})
+        self.assertEqual(data["example"]["securities"], "2,500.50")
+        self.assertEqual(data["example"]["fall"], "35.00")
 
 
 class FiguresTest(unittest.TestCase):

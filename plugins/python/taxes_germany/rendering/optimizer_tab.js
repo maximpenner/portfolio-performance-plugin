@@ -45,8 +45,7 @@
     const GAIN = { decimals: 2, isAmount: true, withPlus: true, isColored: true };
 
     const PERCENT = 100;
-    /** Less than this is written as nothing: half a cent. */
-    const NOTHING = 0.005;
+    const NOTHING = window.ppTaxCents.NOTHING;
 
     // ------------------------------------------------------------ writing
 
