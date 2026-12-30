@@ -1,0 +1,9 @@
+/* names of securities are longer than what other fields hold */
+#nw-in-fiat-and-assets-choice {
+    width: 24em;
+}
+
+#nw-in-fiat-and-assets-zero {
+    justify-self: start;
+    margin: 0;
+}

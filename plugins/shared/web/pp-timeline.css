@@ -1,0 +1,132 @@
+/*
+ * Look of <pp-timeline>. Loaded after the style of vis-timeline, whose colors
+ * it replaces with the ones of Portfolio Performance (see pp-elements.css).
+ */
+
+pp-timeline {
+    display: block;
+}
+
+.pp-timeline {
+    /* the color of a row; pp-timeline.js sets it per group */
+    --ppe-timeline-color: var(--ppe-muted);
+}
+
+.pp-timeline-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.pp-timeline-toolbar span {
+    margin-left: 8px;
+}
+
+.pp-timeline-details .pp-button {
+    margin-bottom: 6px;
+}
+
+/* ------------------------------------------------------- frame and axis */
+
+/*
+ * Not drawn completely yet, see onDrawn() in pp-timeline.js. The library
+ * makes itself visible with a style on its element, which only an important
+ * rule overrules.
+ */
+.pp-timeline-drawing .vis-timeline {
+    visibility: hidden !important;
+}
+
+.pp-timeline .vis-timeline {
+    border-color: var(--ppe-line);
+    border-radius: 6px;
+}
+
+.pp-timeline .vis-panel.vis-bottom,
+.pp-timeline .vis-panel.vis-center,
+.pp-timeline .vis-panel.vis-left,
+.pp-timeline .vis-panel.vis-right,
+.pp-timeline .vis-panel.vis-top,
+.pp-timeline .vis-foreground .vis-group,
+.pp-timeline .vis-labelset .vis-label {
+    border-color: var(--ppe-line);
+}
+
+.pp-timeline .vis-time-axis .vis-text,
+.pp-timeline .vis-labelset .vis-label {
+    color: var(--ppe-muted);
+}
+
+.pp-timeline .vis-time-axis .vis-grid.vis-minor {
+    border-color: var(--ppe-surface);
+}
+
+.pp-timeline .vis-time-axis .vis-grid.vis-major {
+    border-color: var(--ppe-line);
+}
+
+.pp-timeline .vis-labelset .vis-label {
+    background: var(--ppe-surface);
+    border-left: 3px solid var(--ppe-timeline-color);
+}
+
+.pp-timeline .vis-labelset .vis-label .vis-inner {
+    padding: 5px 10px;
+}
+
+/* -------------------------------------------------------------- entries */
+
+/*
+ * A circle with the number of entries. Dark text is readable on every row
+ * color. The selectors are this long because the library adds its own style
+ * to the page last, so an equally specific rule here would lose.
+ */
+.pp-timeline .vis-item.vis-box {
+    color: #1a1a1a;
+    background: var(--ppe-timeline-color);
+    border-color: var(--ppe-timeline-color);
+    border-radius: 999px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.pp-timeline .vis-item.vis-box .vis-item-content {
+    padding: 2px 10px;
+    min-width: 1.2em;
+}
+
+.pp-timeline .vis-item.vis-box.vis-selected {
+    border-color: var(--ppe-foreground);
+}
+
+/* no lines from the boxes to the axis: they would cross the rows above */
+.pp-timeline .vis-item.vis-dot,
+.pp-timeline .vis-item.vis-line {
+    display: none;
+}
+
+/*
+ * The entries of the circle under the mouse: date and name, one per line.
+ * Placed by pp-timeline.js relative to the window, so that the frame of the
+ * timeline does not cut it off.
+ */
+.pp-timeline-hovered {
+    position: fixed;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 2px 12px;
+    white-space: nowrap;
+    pointer-events: none;
+    color: var(--ppe-foreground);
+    background: var(--ppe-surface);
+    border: 1px solid var(--ppe-line);
+    border-radius: 4px;
+    font-size: 0.9em;
+    padding: 6px 10px;
+}
+
+.pp-timeline-hovered[hidden] {
+    display: none;
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Forbidden Access Python",
+    "description": "Tries on purpose what a Python plugin cannot do, and lists what was blocked.",
+    "script": "forbidden_access_python.py",
+    "timeout_seconds": 60,
+    "required_data": [],
+    "uses_shared": true,
+    "shared_version": "0.1.0",
+    "stateful": false
+  },
+  "specific_settings": {}
+}

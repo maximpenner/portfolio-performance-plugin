@@ -1,0 +1,38 @@
+/*
+ * <pp-chart>: see pp-chart.js. Needs pp-elements.css for the colors, the
+ * button and the table.
+ */
+
+pp-chart {
+    display: block;
+    margin: 0.8em 0 1.2em;
+}
+
+.pp-chart-title {
+    color: var(--ppe-heading);
+    font-weight: bold;
+    margin-bottom: 0.4em;
+}
+
+/* Chart.js sizes the canvas to this box */
+.pp-chart-plot {
+    position: relative;
+    width: 100%;
+}
+
+.pp-chart-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.pp-chart-note {
+    color: var(--ppe-muted);
+    font-size: 0.9em;
+}
+
+/* reads the colors of the theme for the canvas, which cannot use var() */
+.pp-chart-probe {
+    display: none;
+}

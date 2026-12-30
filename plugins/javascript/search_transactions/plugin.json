@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Search Transactions",
+    "description": "Searches every cell of the transactions of a period while a word is typed, a mistyped one too, and adds up the amounts found.",
+    "script": "search_transactions.js",
+    "timeout_seconds": 60,
+    "required_data": ["securities", "accounts", "portfolios", "transactions"],
+    "uses_shared": true,
+    "shared_version": "0.1.0",
+    "stateful": false
+  },
+  "specific_settings": {}
+}

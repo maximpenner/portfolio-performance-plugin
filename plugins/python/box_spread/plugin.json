@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Box Spread",
+    "description": "The conditions of a loan taken by selling a box spread: what is received, what is paid back, and the interest rate per year.",
+    "script": "box_spread.py",
+    "timeout_seconds": 60,
+    "required_data": [],
+    "uses_shared": true,
+    "shared_version": "0.1.0",
+    "stateful": true
+  },
+  "specific_settings": {}
+}

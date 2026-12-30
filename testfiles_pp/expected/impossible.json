@@ -1,0 +1,99 @@
+{
+  "file": "impossible.xml",
+  "title": "More sold than held",
+  "purpose": "Two securities accounts and one security, 2020 to 2024. 15 shares are sold where 10 are held, and 6 are transferred where, by the bookings, fewer than none are left. The checks of a plugin must say so and not hide it.",
+  "bookings": [
+    {
+      "date": "2020-01-02T00:00",
+      "kind": "DEPOSIT",
+      "amount": "1000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2020-01-10T00:00",
+      "kind": "PURCHASE",
+      "security": "Kappa Fund",
+      "securities_account": "Depot A",
+      "shares": "10",
+      "amount": "100.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2021-01-11T00:00",
+      "kind": "SALE",
+      "security": "Kappa Fund",
+      "securities_account": "Depot A",
+      "shares": "15",
+      "amount": "165.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2022-01-10T00:00",
+      "kind": "PURCHASE",
+      "security": "Kappa Fund",
+      "securities_account": "Depot A",
+      "shares": "8",
+      "amount": "96.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-01-10T00:00",
+      "kind": "SECURITY_TRANSFER",
+      "security": "Kappa Fund",
+      "securities_account": "Depot A",
+      "target": "Depot B",
+      "shares": "6",
+      "amount": "78.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-01-10T00:00",
+      "kind": "PURCHASE",
+      "security": "Kappa Fund",
+      "securities_account": "Depot B",
+      "shares": "4",
+      "amount": "56.00",
+      "currency": "EUR"
+    }
+  ],
+  "failing_steps": [
+    2,
+    3,
+    4
+  ],
+  "failing_comparisons": [
+    {
+      "securities_account": "Depot A",
+      "security": "Kappa Fund"
+    }
+  ],
+  "tranches": [
+    {
+      "securities_account": "Depot A",
+      "security": "Kappa Fund",
+      "tranches": [
+        {
+          "acquired": "2022-01-10",
+          "shares": "2",
+          "price": "12"
+        }
+      ]
+    },
+    {
+      "securities_account": "Depot B",
+      "security": "Kappa Fund",
+      "tranches": [
+        {
+          "acquired": "2022-01-10",
+          "shares": "6",
+          "price": "12"
+        },
+        {
+          "acquired": "2024-01-10",
+          "shares": "4",
+          "price": "14"
+        }
+      ]
+    }
+  ]
+}

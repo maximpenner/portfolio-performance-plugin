@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Hello Python",
+    "description": "A plugin as short as possible, written in Python, to start a new one from.",
+    "script": "hello_python.py",
+    "timeout_seconds": 60,
+    "required_data": ["transactions"],
+    "uses_shared": false,
+    "shared_version": null,
+    "stateful": false
+  },
+  "specific_settings": {}
+}

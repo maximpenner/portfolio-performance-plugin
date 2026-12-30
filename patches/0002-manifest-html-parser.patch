@@ -1,0 +1,12 @@
+diff --git a/name.abuchen.portfolio.ui/META-INF/MANIFEST.MF b/name.abuchen.portfolio.ui/META-INF/MANIFEST.MF
+--- a/name.abuchen.portfolio.ui/META-INF/MANIFEST.MF
++++ b/name.abuchen.portfolio.ui/META-INF/MANIFEST.MF
+@@ -112,6 +112,8 @@
+  org.json.simple,
+  org.json.simple.parser,
+  org.jsoup,
++ org.jsoup.nodes,
++ org.jsoup.parser,
+  org.jsoup.safety,
+  org.osgi.framework,
+  org.osgi.service.component.annotations,

@@ -1,0 +1,749 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Input of a plugin",
+  "description": "The document Portfolio Performance hands to a plugin. A field that is not in \"required\" is missing if there is no value for it; no field is ever null. See input.md.",
+  "type": "object",
+  "required": ["apiVersion", "generatedAt", "app", "gui", "file", "errors", "timingsMillis"],
+  "properties": {
+    "apiVersion": { "description": "Version of this format.", "type": "integer", "const": 3 },
+    "generatedAt": { "description": "When the plugin was run.", "$ref": "#/definitions/dateTime" },
+    "app": {
+      "type": "object",
+      "required": ["name", "version", "plugin"],
+      "properties": {
+        "name": { "description": "Portfolio Performance.", "type": "string" },
+        "version": { "description": "Version of Portfolio Performance.", "type": "string" },
+        "plugin": { "description": "Name of the plugin, which is that of its folder.", "type": "string" },
+        "script": { "description": "Path of the entry script on the computer.", "type": "string" }
+      }
+    },
+    "gui": {
+      "type": "object",
+      "required": ["locale", "format", "theme", "colors", "font", "today", "reportingPeriod", "reportingPeriods"],
+      "properties": {
+        "locale": { "description": "Language of Portfolio Performance, for example de-DE.", "type": "string" },
+        "format": {
+          "description": "How this language writes numbers and dates.",
+          "type": "object",
+          "required": ["decimalSeparator", "groupingSeparator", "datePattern"],
+          "properties": {
+            "decimalSeparator": { "type": "string" },
+            "groupingSeparator": { "type": "string" },
+            "datePattern": { "description": "Made of dd, MM and yyyy, for example dd.MM.yyyy.", "type": "string" }
+          }
+        },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "colors": {
+          "description": "The colors of the theme. A page has them as CSS variables as well.",
+          "type": "object",
+          "properties": {
+            "background": { "$ref": "#/definitions/color" },
+            "foreground": { "$ref": "#/definitions/color" },
+            "grayForeground": { "$ref": "#/definitions/color" },
+            "hyperlink": { "$ref": "#/definitions/color" },
+            "chipBackground": { "$ref": "#/definitions/color" },
+            "warningForeground": { "$ref": "#/definitions/color" },
+            "warningBackground": { "$ref": "#/definitions/color" },
+            "redForeground": { "$ref": "#/definitions/color" },
+            "redBackground": { "$ref": "#/definitions/color" },
+            "greenForeground": { "$ref": "#/definitions/color" },
+            "greenBackground": { "$ref": "#/definitions/color" },
+            "positiveForeground": { "description": "Chosen by the user for gains.", "$ref": "#/definitions/color" },
+            "negativeForeground": { "description": "Chosen by the user for losses.", "$ref": "#/definitions/color" }
+          }
+        },
+        "font": {
+          "type": "object",
+          "required": ["family", "sizePt"],
+          "properties": {
+            "family": { "type": "string" },
+            "sizePt": { "type": "integer" }
+          }
+        },
+        "today": { "$ref": "#/definitions/date" },
+        "reportingPeriod": {
+          "description": "The one selected in Portfolio Performance.",
+          "$ref": "#/definitions/reportingPeriod"
+        },
+        "reportingPeriods": {
+          "description": "All that are configured.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/reportingPeriod" }
+        }
+      }
+    },
+    "file": {
+      "description": "The file that is open.",
+      "type": "object",
+      "required": ["label", "baseCurrency", "version"],
+      "properties": {
+        "label": { "description": "Its name as the tab shows it.", "type": "string" },
+        "path": { "description": "Missing if the file was never saved.", "type": "string" },
+        "baseCurrency": { "$ref": "#/definitions/currency" },
+        "version": { "description": "Version of the file format.", "type": "integer" }
+      }
+    },
+    "pluginState": {
+      "description": "What the page of a stateful plugin kept with ppSaveState: any JSON value. Missing if nothing was kept."
+    },
+    "securities": { "type": "array", "items": { "$ref": "#/definitions/security" } },
+    "accounts": { "type": "array", "items": { "$ref": "#/definitions/account" } },
+    "portfolios": { "type": "array", "items": { "$ref": "#/definitions/portfolio" } },
+    "transactions": {
+      "description": "One entry per event, oldest first.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/transaction" }
+    },
+    "watchlists": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["securities"],
+        "properties": {
+          "name": { "type": "string" },
+          "securities": { "type": "array", "items": { "$ref": "#/definitions/uuid" } }
+        }
+      }
+    },
+    "investmentPlans": { "type": "array", "items": { "$ref": "#/definitions/investmentPlan" } },
+    "taxonomies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "source": { "type": "string" },
+          "dimensions": {
+            "description": "Names of the levels.",
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "root": { "$ref": "#/definitions/classification" }
+        }
+      }
+    },
+    "dashboards": { "type": "array", "items": { "$ref": "#/definitions/dashboard" } },
+    "settings": { "$ref": "#/definitions/settings" },
+    "atOpening": { "$ref": "#/definitions/atOpening" },
+    "exchangeRates": {
+      "description": "One entry per foreign currency in use.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["base", "term", "rates"],
+        "properties": {
+          "base": { "description": "The base currency of the file.", "$ref": "#/definitions/currency" },
+          "term": { "description": "The foreign currency.", "$ref": "#/definitions/currency" },
+          "rates": {
+            "description": "One unit of base costs this many units of term.",
+            "type": "array",
+            "items": { "$ref": "#/definitions/valueOnDate" }
+          }
+        }
+      }
+    },
+    "statementOfAssets": { "$ref": "#/definitions/statementOfAssets" },
+    "performance": { "$ref": "#/definitions/performance" },
+    "errors": {
+      "description": "The sections that could not be built and are therefore missing. Normally empty.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["section", "message"],
+        "properties": {
+          "section": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "timingsMillis": {
+      "description": "How long each section took to build.",
+      "type": "object",
+      "additionalProperties": { "type": "integer" }
+    }
+  },
+
+  "definitions": {
+    "uuid": { "description": "Identifies an object of the file; other objects refer to it by this text.", "type": "string" },
+    "currency": { "description": "Code of a currency, for example EUR.", "type": "string" },
+    "color": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+    "date": { "description": "YYYY-MM-DD", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "dateTime": {
+      "description": "YYYY-MM-DDTHH:MM:SS",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$"
+    },
+    "instant": {
+      "description": "A moment in UTC, for example 2024-12-31T12:00:00Z. The seconds can have decimals.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?Z$"
+    },
+    "rate": { "description": "A fraction: 0.134 means 13.4 %.", "type": "number" },
+    "baseAmount": { "description": "In the base currency of the file.", "type": "number" },
+    "money": {
+      "type": "object",
+      "required": ["amount", "currency"],
+      "properties": {
+        "amount": { "type": "number" },
+        "currency": { "$ref": "#/definitions/currency" }
+      }
+    },
+    "valueOnDate": {
+      "description": "A pair: [date, value]",
+      "type": "array",
+      "items": [{ "$ref": "#/definitions/date" }, { "type": "number" }],
+      "additionalItems": false,
+      "minItems": 2
+    },
+    "attributes": {
+      "description": "The values of the user's own attributes as Portfolio Performance shows them, by the id of the attribute; see settings.attributeTypes.",
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "reportingPeriod": {
+      "type": "object",
+      "required": ["code", "label", "start", "end"],
+      "properties": {
+        "code": { "description": "How Portfolio Performance stores the period.", "type": "string" },
+        "label": { "type": "string" },
+        "start": { "$ref": "#/definitions/date" },
+        "end": { "$ref": "#/definitions/date" }
+      }
+    },
+
+    "security": {
+      "type": "object",
+      "required": ["uuid", "retired", "isExchangeRate", "attributes", "properties", "events", "prices"],
+      "properties": {
+        "uuid": { "$ref": "#/definitions/uuid" },
+        "onlineId": { "type": "string" },
+        "name": { "type": "string" },
+        "currency": { "description": "Missing for an index.", "$ref": "#/definitions/currency" },
+        "targetCurrency": { "description": "Of an exchange rate.", "$ref": "#/definitions/currency" },
+        "isin": { "type": "string" },
+        "wkn": { "type": "string" },
+        "tickerSymbol": { "type": "string" },
+        "calendar": { "description": "Trading calendar.", "type": "string" },
+        "feed": { "description": "Where the historical prices come from.", "type": "string" },
+        "feedUrl": { "type": "string" },
+        "latestFeed": { "description": "Where the latest price comes from.", "type": "string" },
+        "latestFeedUrl": { "type": "string" },
+        "note": { "type": "string" },
+        "retired": { "description": "Marked as inactive.", "type": "boolean" },
+        "isExchangeRate": { "type": "boolean" },
+        "updatedAt": { "$ref": "#/definitions/instant" },
+        "attributes": { "$ref": "#/definitions/attributes" },
+        "properties": {
+          "description": "What the source of the prices has stored.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": { "type": "string", "enum": ["MARKET", "FEED"] },
+              "name": { "type": "string" },
+              "value": { "type": "string" }
+            }
+          }
+        },
+        "events": { "type": "array", "items": { "$ref": "#/definitions/securityEvent" } },
+        "latest": {
+          "description": "The latest price.",
+          "type": "object",
+          "required": ["value"],
+          "properties": {
+            "date": { "$ref": "#/definitions/date" },
+            "value": { "type": "number" },
+            "high": { "type": "number" },
+            "low": { "type": "number" },
+            "volume": { "type": "integer" }
+          }
+        },
+        "prices": {
+          "description": "The historical prices, in the currency of the security.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/valueOnDate" }
+        }
+      }
+    },
+    "securityEvent": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "enum": ["STOCK_SPLIT", "NOTE", "DIVIDEND_PAYMENT"] },
+        "date": { "$ref": "#/definitions/date" },
+        "details": { "description": "Of a split the ratio, for example 2:1; of a note its text.", "type": "string" },
+        "source": { "type": "string" },
+        "paymentDate": { "description": "Of a dividend.", "$ref": "#/definitions/date" },
+        "amount": { "description": "Of a dividend, per share.", "$ref": "#/definitions/money" }
+      }
+    },
+
+    "account": {
+      "description": "A cash account.",
+      "type": "object",
+      "required": ["uuid", "currency", "retired", "attributes", "transactions"],
+      "properties": {
+        "uuid": { "$ref": "#/definitions/uuid" },
+        "name": { "type": "string" },
+        "currency": { "$ref": "#/definitions/currency" },
+        "note": { "type": "string" },
+        "retired": { "description": "Marked as inactive.", "type": "boolean" },
+        "updatedAt": { "$ref": "#/definitions/instant" },
+        "attributes": { "$ref": "#/definitions/attributes" },
+        "transactions": { "type": "array", "items": { "$ref": "#/definitions/accountRecord" } }
+      }
+    },
+    "portfolio": {
+      "description": "A securities account.",
+      "type": "object",
+      "required": ["uuid", "retired", "attributes", "transactions"],
+      "properties": {
+        "uuid": { "$ref": "#/definitions/uuid" },
+        "name": { "type": "string" },
+        "note": { "type": "string" },
+        "retired": { "description": "Marked as inactive.", "type": "boolean" },
+        "updatedAt": { "$ref": "#/definitions/instant" },
+        "referenceAccount": { "description": "Its cash account.", "$ref": "#/definitions/uuid" },
+        "attributes": { "$ref": "#/definitions/attributes" },
+        "transactions": { "type": "array", "items": { "$ref": "#/definitions/portfolioRecord" } }
+      }
+    },
+    "accountRecord": {
+      "description": "A record as it is stored in the cash account.",
+      "type": "object",
+      "required": ["uuid", "type", "dateTime", "currency", "amount", "units"],
+      "properties": {
+        "uuid": { "$ref": "#/definitions/uuid" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "DEPOSIT", "REMOVAL", "INTEREST", "INTEREST_CHARGE", "DIVIDENDS", "FEES", "FEES_REFUND", "TAXES",
+            "TAX_REFUND", "BUY", "SELL", "TRANSFER_IN", "TRANSFER_OUT"
+          ]
+        },
+        "dateTime": { "$ref": "#/definitions/dateTime" },
+        "currency": { "$ref": "#/definitions/currency" },
+        "amount": { "type": "number" },
+        "shares": { "type": "number" },
+        "security": { "$ref": "#/definitions/uuid" },
+        "exDate": { "description": "Of a dividend.", "$ref": "#/definitions/dateTime" },
+        "note": { "type": "string" },
+        "source": { "type": "string" },
+        "updatedAt": { "$ref": "#/definitions/instant" },
+        "units": { "type": "array", "items": { "$ref": "#/definitions/unit" } },
+        "crossEntry": { "$ref": "#/definitions/crossEntry" }
+      }
+    },
+    "portfolioRecord": {
+      "description": "A record as it is stored in the securities account.",
+      "type": "object",
+      "required": ["uuid", "type", "dateTime", "currency", "amount", "units"],
+      "properties": {
+        "uuid": { "$ref": "#/definitions/uuid" },
+        "type": {
+          "type": "string",
+          "enum": ["BUY", "SELL", "TRANSFER_IN", "TRANSFER_OUT", "DELIVERY_INBOUND", "DELIVERY_OUTBOUND"]
+        },
+        "dateTime": { "$ref": "#/definitions/dateTime" },
+        "currency": { "$ref": "#/definitions/currency" },
+        "amount": { "type": "number" },
+        "shares": { "type": "number" },
+        "security": { "$ref": "#/definitions/uuid" },
+        "note": { "type": "string" },
+        "source": { "type": "string" },
+        "updatedAt": { "$ref": "#/definitions/instant" },
+        "units": { "type": "array", "items": { "$ref": "#/definitions/unit" } },
+        "crossEntry": { "$ref": "#/definitions/crossEntry" }
+      }
+    },
+    "crossEntry": {
+      "description": "The other record of a purchase, a sale or a transfer.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["BUY_SELL", "ACCOUNT_TRANSFER", "PORTFOLIO_TRANSFER"] },
+        "account": { "description": "The cash account that has it.", "$ref": "#/definitions/uuid" },
+        "portfolio": { "description": "The securities account that has it.", "$ref": "#/definitions/uuid" },
+        "transaction": { "$ref": "#/definitions/uuid" }
+      }
+    },
+    "unit": {
+      "description": "A part of the amount of a transaction.",
+      "type": "object",
+      "required": ["type", "amount"],
+      "properties": {
+        "type": { "type": "string", "enum": ["GROSS_VALUE", "TAX", "FEE"] },
+        "amount": { "$ref": "#/definitions/money" },
+        "forex": { "description": "The part in the currency it was in originally.", "$ref": "#/definitions/money" },
+        "exchangeRate": { "description": "forex times this rate is amount.", "type": "number" }
+      }
+    },
+    "transaction": {
+      "description": "An event. A purchase, a sale or a transfer is one entry, though it is stored as two records.",
+      "type": "object",
+      "required": ["uuid", "type", "dateTime", "currency", "amount", "units"],
+      "properties": {
+        "uuid": { "description": "Of the record that stands for the event.", "$ref": "#/definitions/uuid" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "PURCHASE", "SALE", "INBOUND_DELIVERY", "OUTBOUND_DELIVERY", "SECURITY_TRANSFER", "CASH_TRANSFER",
+            "DEPOSIT", "REMOVAL", "DIVIDEND", "INTEREST", "INTEREST_CHARGE", "TAX", "TAX_REFUND", "FEE", "FEE_REFUND"
+          ]
+        },
+        "dateTime": { "$ref": "#/definitions/dateTime" },
+        "currency": { "$ref": "#/definitions/currency" },
+        "amount": { "description": "The booked total.", "type": "number" },
+        "shares": { "type": "number" },
+        "security": { "$ref": "#/definitions/uuid" },
+        "account": { "description": "The cash account.", "$ref": "#/definitions/uuid" },
+        "portfolio": { "description": "The securities account.", "$ref": "#/definitions/uuid" },
+        "targetAccount": { "description": "Where a transfer of cash went to.", "$ref": "#/definitions/uuid" },
+        "targetPortfolio": { "description": "Where a transfer of shares went to.", "$ref": "#/definitions/uuid" },
+        "targetAmount": {
+          "description": "What arrived, if a transfer of cash arrived with another amount or in another currency.",
+          "$ref": "#/definitions/money"
+        },
+        "exDate": { "description": "Of a dividend.", "$ref": "#/definitions/date" },
+        "units": { "type": "array", "items": { "$ref": "#/definitions/unit" } },
+        "note": { "type": "string" },
+        "source": { "type": "string" },
+        "updatedAt": { "$ref": "#/definitions/instant" }
+      }
+    },
+
+    "investmentPlan": {
+      "type": "object",
+      "required": ["type", "autoGenerate", "interval", "amount", "fees", "taxes", "attributes", "transactions"],
+      "properties": {
+        "name": { "type": "string" },
+        "note": { "type": "string" },
+        "type": { "type": "string", "enum": ["PURCHASE_OR_DELIVERY", "DEPOSIT", "REMOVAL", "INTEREST"] },
+        "currency": { "$ref": "#/definitions/currency" },
+        "security": { "$ref": "#/definitions/uuid" },
+        "portfolio": { "$ref": "#/definitions/uuid" },
+        "account": { "$ref": "#/definitions/uuid" },
+        "autoGenerate": { "type": "boolean" },
+        "start": { "$ref": "#/definitions/date" },
+        "interval": { "description": "In months; above 100 in weeks: 101 is every week.", "type": "integer" },
+        "amount": { "type": "number" },
+        "fees": { "type": "number" },
+        "taxes": { "type": "number" },
+        "attributes": { "$ref": "#/definitions/attributes" },
+        "transactions": {
+          "description": "The records the plan has made.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/uuid" }
+        }
+      }
+    },
+    "classification": {
+      "description": "A branch of a taxonomy, with the branches below it.",
+      "type": "object",
+      "required": ["id", "weight", "rank", "assignments", "children"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "key": { "type": "string" },
+        "note": { "type": "string" },
+        "color": { "type": "string" },
+        "weight": { "description": "Percentage of the branch above: 100 means all of it.", "type": "number" },
+        "rank": { "description": "Place among its siblings.", "type": "integer" },
+        "assignments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type", "uuid", "weight", "rank"],
+            "properties": {
+              "type": { "type": "string", "enum": ["security", "account"] },
+              "uuid": { "$ref": "#/definitions/uuid" },
+              "name": { "type": "string" },
+              "weight": { "description": "Percentage of the security or account that belongs here.", "type": "number" },
+              "rank": { "type": "integer" }
+            }
+          }
+        },
+        "children": { "type": "array", "items": { "$ref": "#/definitions/classification" } }
+      }
+    },
+    "dashboard": {
+      "type": "object",
+      "required": ["configuration", "columns"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "configuration": { "$ref": "#/definitions/configuration" },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["weight", "widgets"],
+            "properties": {
+              "weight": { "description": "Its width compared with the others.", "type": "integer" },
+              "widgets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["configuration"],
+                  "properties": {
+                    "type": { "type": "string" },
+                    "label": { "type": "string" },
+                    "configuration": { "$ref": "#/definitions/configuration" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "configuration": {
+      "description": "Settings under names Portfolio Performance chooses.",
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "settings": {
+      "type": "object",
+      "required": ["bookmarks", "attributeTypes", "configurationSets"],
+      "properties": {
+        "bookmarks": {
+          "description": "Links to web pages about a security.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["separator"],
+            "properties": {
+              "label": { "type": "string" },
+              "pattern": { "description": "Address with places to fill in.", "type": "string" },
+              "separator": { "description": "True for a line between two links.", "type": "boolean" }
+            }
+          }
+        },
+        "attributeTypes": {
+          "description": "The attributes the user can fill in.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "columnLabel": { "type": "string" },
+              "source": { "type": "string" },
+              "target": { "description": "What has the attribute, for example Security.", "type": "string" },
+              "type": { "description": "Kind of value, for example Double.", "type": "string" },
+              "converter": { "description": "How it is shown, for example PercentConverter.", "type": "string" }
+            }
+          }
+        },
+        "configurationSets": {
+          "description": "Saved settings of the views, by the name of the view.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "uuid": { "type": "string" },
+                "name": { "type": "string" },
+                "data": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "atOpening": {
+      "description": "The transactions as they were when the file was opened, and what they refer to.",
+      "type": "object",
+      "required": ["openedAt", "securities", "accounts", "portfolios", "transactions"],
+      "properties": {
+        "openedAt": { "$ref": "#/definitions/dateTime" },
+        "securities": { "type": "array", "items": { "$ref": "#/definitions/nameAtOpening" } },
+        "accounts": { "type": "array", "items": { "$ref": "#/definitions/nameAtOpening" } },
+        "portfolios": { "type": "array", "items": { "$ref": "#/definitions/nameAtOpening" } },
+        "transactions": { "type": "array", "items": { "$ref": "#/definitions/transaction" } }
+      }
+    },
+    "nameAtOpening": {
+      "type": "object",
+      "required": ["uuid"],
+      "properties": {
+        "uuid": { "$ref": "#/definitions/uuid" },
+        "name": { "type": "string" },
+        "currency": { "description": "Missing for a securities account.", "$ref": "#/definitions/currency" }
+      }
+    },
+
+    "statementOfAssets": {
+      "description": "What everything is worth today.",
+      "type": "object",
+      "required": ["date", "currency", "totalAssets", "positions", "accounts", "portfolios"],
+      "properties": {
+        "date": { "$ref": "#/definitions/date" },
+        "currency": { "$ref": "#/definitions/currency" },
+        "totalAssets": { "$ref": "#/definitions/baseAmount" },
+        "positions": {
+          "description": "The whole file: each security once and each cash account.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type", "uuid", "value"],
+            "properties": {
+              "type": { "type": "string", "enum": ["security", "account"] },
+              "uuid": { "$ref": "#/definitions/uuid" },
+              "name": { "type": "string" },
+              "shares": { "description": "Of a security.", "type": "number" },
+              "price": { "description": "Of a security.", "$ref": "#/definitions/priceUsed" },
+              "value": { "$ref": "#/definitions/baseAmount" },
+              "localValue": { "description": "In its own currency.", "$ref": "#/definitions/money" },
+              "share": { "description": "Of all assets.", "$ref": "#/definitions/rate" }
+            }
+          }
+        },
+        "accounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["uuid", "value", "localValue"],
+            "properties": {
+              "uuid": { "$ref": "#/definitions/uuid" },
+              "name": { "type": "string" },
+              "value": { "$ref": "#/definitions/baseAmount" },
+              "localValue": { "description": "In its own currency.", "$ref": "#/definitions/money" }
+            }
+          }
+        },
+        "portfolios": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["uuid", "value", "positions"],
+            "properties": {
+              "uuid": { "$ref": "#/definitions/uuid" },
+              "name": { "type": "string" },
+              "value": { "$ref": "#/definitions/baseAmount" },
+              "positions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["security", "shares"],
+                  "properties": {
+                    "security": { "$ref": "#/definitions/uuid" },
+                    "name": { "type": "string" },
+                    "shares": { "type": "number" },
+                    "price": { "$ref": "#/definitions/priceUsed" },
+                    "localValue": { "description": "In its own currency.", "$ref": "#/definitions/money" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "priceUsed": {
+      "description": "The price a security is valued with.",
+      "type": "object",
+      "required": ["value"],
+      "properties": {
+        "value": { "type": "number" },
+        "currency": { "$ref": "#/definitions/currency" },
+        "date": { "description": "Can be older than the statement.", "$ref": "#/definitions/date" }
+      }
+    },
+
+    "performance": {
+      "description": "Calculated for the selected reporting period.",
+      "type": "object",
+      "required": ["start", "end", "currency", "costMethod", "breakdown", "series", "securities", "warnings"],
+      "properties": {
+        "start": { "$ref": "#/definitions/date" },
+        "end": { "$ref": "#/definitions/date" },
+        "currency": { "$ref": "#/definitions/currency" },
+        "costMethod": { "type": "string", "enum": ["FIFO"] },
+        "ttwror": { "description": "True time-weighted rate of return.", "$ref": "#/definitions/rate" },
+        "ttwrorAnnualized": { "$ref": "#/definitions/rate" },
+        "irr": { "description": "Internal rate of return per year.", "$ref": "#/definitions/rate" },
+        "volatility": { "$ref": "#/definitions/rate" },
+        "semiVolatility": { "$ref": "#/definitions/rate" },
+        "maxDrawdown": { "$ref": "#/definitions/rate" },
+        "maxDrawdownDurationDays": { "type": "integer" },
+        "breakdown": {
+          "description": "openingValue + capitalGains + realizedCapitalGains + earnings - fees - taxes + currencyGains + transfers = closingValue",
+          "type": "object",
+          "required": [
+            "openingValue", "capitalGains", "realizedCapitalGains", "earnings", "fees", "taxes", "currencyGains",
+            "transfers", "closingValue", "absoluteDelta"
+          ],
+          "properties": {
+            "openingValue": { "$ref": "#/definitions/baseAmount" },
+            "capitalGains": { "$ref": "#/definitions/baseAmount" },
+            "realizedCapitalGains": { "$ref": "#/definitions/baseAmount" },
+            "earnings": { "$ref": "#/definitions/baseAmount" },
+            "fees": { "$ref": "#/definitions/baseAmount" },
+            "taxes": { "$ref": "#/definitions/baseAmount" },
+            "currencyGains": { "$ref": "#/definitions/baseAmount" },
+            "transfers": { "$ref": "#/definitions/baseAmount" },
+            "closingValue": { "$ref": "#/definitions/baseAmount" },
+            "absoluteDelta": { "$ref": "#/definitions/baseAmount" }
+          }
+        },
+        "series": {
+          "description": "One value per day; all lists have the same length.",
+          "type": "object",
+          "required": ["dates", "totals", "transferals", "accumulatedReturn", "dailyReturn"],
+          "properties": {
+            "dates": { "type": "array", "items": { "$ref": "#/definitions/date" } },
+            "totals": { "type": "array", "items": { "$ref": "#/definitions/baseAmount" } },
+            "transferals": {
+              "description": "What was paid in; negative for what was taken out.",
+              "type": "array",
+              "items": { "$ref": "#/definitions/baseAmount" }
+            },
+            "accumulatedReturn": { "type": "array", "items": { "$ref": "#/definitions/rate" } },
+            "dailyReturn": { "type": "array", "items": { "$ref": "#/definitions/rate" } }
+          }
+        },
+        "securities": { "type": "array", "items": { "$ref": "#/definitions/securityPerformance" } },
+        "warnings": {
+          "description": "What Portfolio Performance could not do as it should.",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "securityPerformance": {
+      "description": "A security in the reporting period.",
+      "type": "object",
+      "required": ["security"],
+      "properties": {
+        "security": { "$ref": "#/definitions/uuid" },
+        "name": { "type": "string" },
+        "shares": { "type": "number" },
+        "openingValue": { "$ref": "#/definitions/baseAmount" },
+        "marketValue": { "$ref": "#/definitions/baseAmount" },
+        "cost": { "$ref": "#/definitions/baseAmount" },
+        "delta": { "$ref": "#/definitions/baseAmount" },
+        "deltaPercent": { "$ref": "#/definitions/rate" },
+        "realizedCapitalGains": { "$ref": "#/definitions/baseAmount" },
+        "unrealizedCapitalGains": { "$ref": "#/definitions/baseAmount" },
+        "dividends": { "$ref": "#/definitions/baseAmount" },
+        "dividendCount": { "type": "integer" },
+        "lastDividend": { "$ref": "#/definitions/date" },
+        "fees": { "$ref": "#/definitions/baseAmount" },
+        "taxes": { "$ref": "#/definitions/baseAmount" },
+        "irr": { "$ref": "#/definitions/rate" },
+        "ttwror": { "$ref": "#/definitions/rate" },
+        "ttwrorAnnualized": { "$ref": "#/definitions/rate" },
+        "volatility": { "$ref": "#/definitions/rate" },
+        "semiVolatility": { "$ref": "#/definitions/rate" },
+        "maxDrawdown": { "$ref": "#/definitions/rate" },
+        "maxDrawdownDurationDays": { "type": "integer" },
+        "error": { "description": "Why the figures of this security are missing.", "type": "string" }
+      }
+    }
+  }
+}

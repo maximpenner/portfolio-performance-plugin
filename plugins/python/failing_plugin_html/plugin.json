@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Failing Plugin HTML",
+    "description": "Returns invalid HTML on purpose, to check the error page of a broken page.",
+    "script": "failing_plugin_html.py",
+    "timeout_seconds": 60,
+    "required_data": ["transactions"],
+    "uses_shared": false,
+    "shared_version": null,
+    "stateful": false
+  },
+  "specific_settings": {}
+}

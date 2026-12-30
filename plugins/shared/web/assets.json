@@ -1,0 +1,33 @@
+{
+  "always": {
+    "styles": ["pp-elements.css"],
+    "scripts": ["pp-elements.js"]
+  },
+  "elements": {
+    "pp-timeline": {
+      "mentionedAs": [".timeline("],
+      "styles": ["vendor/vis-timeline/vis-timeline-graph2d.min.css", "pp-timeline.css"],
+      "scripts": ["vendor/vis-timeline/vis-timeline-graph2d.min.js", "pp-timeline.js"]
+    },
+    "pp-chart": {
+      "mentionedAs": [".chart("],
+      "styles": ["pp-chart.css"],
+      "scripts": ["vendor/chart.js/chart.umd.min.js", "pp-chart.js"]
+    },
+    "pp-period": {
+      "mentionedAs": [".periodFilter("],
+      "styles": ["pp-period.css"],
+      "scripts": ["pp-period-times.js", "pp-period.js"]
+    },
+    "pp-fields": {
+      "mentionedAs": ["ppFields("],
+      "styles": [],
+      "scripts": ["pp-fields.js"]
+    },
+    "fuse.js": {
+      "mentionedAs": ["new Fuse("],
+      "styles": [],
+      "scripts": ["vendor/fuse.js/fuse.global.js"]
+    }
+  }
+}

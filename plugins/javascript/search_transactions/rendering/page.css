@@ -1,0 +1,20 @@
+/* The colors follow the theme of Portfolio Performance, see plugins/shared/web/pp-elements.css. */
+/* as wide as the fields of the time filter */
+.pp-fields .search-transactions-field { width: 18em; }
+/* the types in columns, and the two buttons behind them */
+.search-transactions-types { display: flex; align-items: start; gap: 6px; }
+.search-transactions-boxes {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12em, 1fr));
+    gap: 4px 14px;
+}
+.search-transactions-boxes label { display: flex; align-items: center; gap: 6px; }
+.search-transactions-boxes input { margin: 0; accent-color: var(--ppe-accent); }
+/* what cannot be changed looks like the page, not like a field to type into */
+.pp-fields .search-transactions-sum { background: transparent; }
+.search-transactions-match {
+    background: color-mix(in srgb, var(--ppe-accent) 45%, transparent);
+    color: inherit;
+    border-radius: 2px;
+}

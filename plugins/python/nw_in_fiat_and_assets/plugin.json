@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "NW in Fiat and Assets",
+    "description": "The net worth on each day from the first to the last transaction, in the currency of the file and converted into any security of the file that has prices, for example a fund or gold.",
+    "script": "nw_in_fiat_and_assets.py",
+    "timeout_seconds": 60,
+    "required_data": ["securities", "accounts", "portfolios", "transactions", "exchangeRates"],
+    "uses_shared": true,
+    "shared_version": "0.1.0",
+    "stateful": true
+  },
+  "specific_settings": {}
+}

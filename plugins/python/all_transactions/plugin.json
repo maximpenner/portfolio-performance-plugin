@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "All Transactions",
+    "description": "Every transaction of the file: on a timeline with one row per type, and in a table.",
+    "script": "all_transactions.py",
+    "timeout_seconds": 60,
+    "required_data": ["securities", "accounts", "portfolios", "transactions"],
+    "uses_shared": true,
+    "shared_version": "0.1.0",
+    "stateful": false
+  },
+  "specific_settings": {}
+}

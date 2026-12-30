@@ -1,0 +1,404 @@
+{
+  "file": "loss_pots.xml",
+  "title": "Gains and losses at three banks",
+  "purpose": "Two banks in Germany and one abroad, two stocks and two equity funds, 2022 to 2025. Sales with a gain and with a loss, a dividend and a Vorabpauschale: which losses lower which gains, what is carried into the next year, and what losses from elsewhere bring back.",
+  "bookings": [
+    {
+      "date": "2022-01-03T00:00",
+      "kind": "DEPOSIT",
+      "amount": "20000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2022-03-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Omega AG",
+      "securities_account": "First Bank",
+      "shares": "100",
+      "amount": "5000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2022-06-01T00:00",
+      "kind": "SALE",
+      "security": "Omega AG",
+      "securities_account": "First Bank",
+      "shares": "40",
+      "amount": "2400.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2022-09-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Lambda Equity Fund",
+      "securities_account": "First Bank",
+      "shares": "50",
+      "amount": "5000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2022-12-01T00:00",
+      "kind": "SALE",
+      "security": "Lambda Equity Fund",
+      "securities_account": "First Bank",
+      "shares": "20",
+      "amount": "1600.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-01-16T00:00",
+      "kind": "PURCHASE",
+      "security": "Sigma Equity Fund",
+      "securities_account": "First Bank",
+      "shares": "100",
+      "amount": "10000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-02-01T00:00",
+      "kind": "SALE",
+      "security": "Omega AG",
+      "securities_account": "First Bank",
+      "shares": "30",
+      "amount": "2100.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-05-02T00:00",
+      "kind": "SALE",
+      "security": "Omega AG",
+      "securities_account": "First Bank",
+      "shares": "10",
+      "amount": "400.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-07-03T00:00",
+      "kind": "DIVIDEND",
+      "security": "Omega AG",
+      "shares": "20",
+      "amount": "30.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-10-02T00:00",
+      "kind": "SALE",
+      "security": "Lambda Equity Fund",
+      "securities_account": "First Bank",
+      "shares": "30",
+      "amount": "3600.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-04-02T00:00",
+      "kind": "PURCHASE",
+      "security": "Kappa AG",
+      "securities_account": "First Bank",
+      "shares": "20",
+      "amount": "1000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-08-01T00:00",
+      "kind": "SALE",
+      "security": "Kappa AG",
+      "securities_account": "First Bank",
+      "shares": "20",
+      "amount": "600.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-09-02T00:00",
+      "kind": "SALE",
+      "security": "Sigma Equity Fund",
+      "securities_account": "First Bank",
+      "shares": "100",
+      "amount": "12000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-03-03T00:00",
+      "kind": "SALE",
+      "security": "Omega AG",
+      "securities_account": "First Bank",
+      "shares": "20",
+      "amount": "1800.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-09-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Omega AG",
+      "securities_account": "First Bank",
+      "shares": "10",
+      "amount": "950.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-10-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Omega AG",
+      "securities_account": "First Bank",
+      "shares": "5",
+      "amount": "490.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-05-02T00:00",
+      "kind": "PURCHASE",
+      "security": "Omega AG",
+      "securities_account": "Second Bank",
+      "shares": "10",
+      "amount": "800.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-10-01T00:00",
+      "kind": "SALE",
+      "security": "Omega AG",
+      "securities_account": "Second Bank",
+      "shares": "10",
+      "amount": "1000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-03-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Kappa AG",
+      "securities_account": "Bank Abroad",
+      "shares": "10",
+      "amount": "600.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-04-03T00:00",
+      "kind": "PURCHASE",
+      "security": "Lambda Equity Fund",
+      "securities_account": "Bank Abroad",
+      "shares": "10",
+      "amount": "1100.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-06-01T00:00",
+      "kind": "SALE",
+      "security": "Kappa AG",
+      "securities_account": "Bank Abroad",
+      "shares": "10",
+      "amount": "900.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-11-02T00:00",
+      "kind": "SALE",
+      "security": "Lambda Equity Fund",
+      "securities_account": "Bank Abroad",
+      "shares": "10",
+      "amount": "900.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-02-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Kappa AG",
+      "securities_account": "Bank Abroad",
+      "shares": "10",
+      "amount": "400.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-11-01T00:00",
+      "kind": "SALE",
+      "security": "Kappa AG",
+      "securities_account": "Bank Abroad",
+      "shares": "10",
+      "amount": "300.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-02-03T00:00",
+      "kind": "PURCHASE",
+      "security": "Kappa AG",
+      "securities_account": "Bank Abroad",
+      "shares": "10",
+      "amount": "300.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-05-02T00:00",
+      "kind": "SALE",
+      "security": "Kappa AG",
+      "securities_account": "Bank Abroad",
+      "shares": "10",
+      "amount": "550.00",
+      "currency": "EUR"
+    }
+  ],
+  "failing_steps": [],
+  "failing_comparisons": [],
+  "tranches": [
+    {
+      "securities_account": "First Bank",
+      "security": "Omega AG",
+      "tranches": [
+        {
+          "acquired": "2025-09-01",
+          "shares": "10",
+          "price": "95"
+        },
+        {
+          "acquired": "2025-10-01",
+          "shares": "5",
+          "price": "98"
+        }
+      ]
+    }
+  ],
+  "losses": {
+    "company_shares": [
+      "Omega AG",
+      "Kappa AG"
+    ],
+    "abroad": [
+      "Bank Abroad"
+    ],
+    "entered": [
+      {
+        "bank": "First Bank",
+        "year": 2022,
+        "company_at_start": "500.00",
+        "other_at_start": "180.00"
+      },
+      {
+        "bank": "First Bank",
+        "year": 2023,
+        "external": "520.00"
+      },
+      {
+        "bank": "First Bank",
+        "year": 2025,
+        "company_at_start": "0.00"
+      },
+      {
+        "bank": null,
+        "year": 2023,
+        "external": "120.00"
+      },
+      {
+        "bank": null,
+        "year": 2025,
+        "external": "200.00"
+      }
+    ],
+    "years": [
+      {
+        "bank": "First Bank",
+        "year": 2022,
+        "company_at_start": "500.00",
+        "other_at_start": "180.00",
+        "company_gains": "400.00",
+        "other_gains": "-280.00",
+        "external": "0.00",
+        "tax": "0.00",
+        "company_at_end": "100.00",
+        "other_at_end": "460.00"
+      },
+      {
+        "bank": "First Bank",
+        "year": 2023,
+        "company_at_start": "100.00",
+        "other_at_start": "460.00",
+        "company_gains": "500.00",
+        "other_gains": "450.00",
+        "external": "520.00",
+        "tax": "0.00",
+        "company_at_end": "0.00",
+        "other_at_end": "130.00"
+      },
+      {
+        "bank": "First Bank",
+        "year": 2024,
+        "company_at_start": "0.00",
+        "other_at_start": "130.00",
+        "company_gains": "-400.00",
+        "other_gains": "1400.00",
+        "external": "0.00",
+        "tax": "334.96",
+        "company_at_end": "400.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "First Bank",
+        "year": 2025,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "800.00",
+        "other_gains": "0.00",
+        "external": "0.00",
+        "tax": "211.00",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "Second Bank",
+        "year": 2024,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "200.00",
+        "other_gains": "0.00",
+        "external": "0.00",
+        "tax": "52.75",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": "Second Bank",
+        "year": 2025,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "0.00",
+        "other_gains": "0.00",
+        "external": "0.00",
+        "tax": "0.00",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": null,
+        "year": 2023,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "300.00",
+        "other_gains": "-140.00",
+        "external": "120.00",
+        "tax": "10.55",
+        "company_at_end": "0.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": null,
+        "year": 2024,
+        "company_at_start": "0.00",
+        "other_at_start": "0.00",
+        "company_gains": "-100.00",
+        "other_gains": "0.00",
+        "external": "0.00",
+        "tax": "0.00",
+        "company_at_end": "100.00",
+        "other_at_end": "0.00"
+      },
+      {
+        "bank": null,
+        "year": 2025,
+        "company_at_start": "100.00",
+        "other_at_start": "0.00",
+        "company_gains": "250.00",
+        "other_gains": "0.00",
+        "external": "200.00",
+        "tax": "0.00",
+        "company_at_end": "50.00",
+        "other_at_end": "0.00"
+      }
+    ]
+  }
+}

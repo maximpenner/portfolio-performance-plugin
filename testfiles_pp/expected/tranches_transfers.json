@@ -1,0 +1,274 @@
+{
+  "file": "tranches_transfers.xml",
+  "title": "Transfers between securities accounts",
+  "purpose": "Three securities accounts and two securities, 2017 to 2025. A partial transfer that splits a purchase, the rest of it later, a transfer into an account that holds older and newer shares of its own, a transfer back, and shares that pass through an account on one day.",
+  "bookings": [
+    {
+      "date": "2017-01-02T00:00",
+      "kind": "DEPOSIT",
+      "amount": "5000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2017-02-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Gamma World ETF",
+      "securities_account": "Depot A",
+      "shares": "10",
+      "amount": "400.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2018-02-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Gamma World ETF",
+      "securities_account": "Depot A",
+      "shares": "10",
+      "amount": "500.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2018-08-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Gamma World ETF",
+      "securities_account": "Depot B",
+      "shares": "6",
+      "amount": "330.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2019-02-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Gamma World ETF",
+      "securities_account": "Depot A",
+      "shares": "10",
+      "amount": "600.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2020-08-03T00:00",
+      "kind": "PURCHASE",
+      "security": "Gamma World ETF",
+      "securities_account": "Depot B",
+      "shares": "4",
+      "amount": "280.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2021-03-01T00:00",
+      "kind": "SECURITY_TRANSFER",
+      "security": "Gamma World ETF",
+      "securities_account": "Depot A",
+      "target": "Depot B",
+      "shares": "15",
+      "amount": "1125.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2022-03-01T00:00",
+      "kind": "SECURITY_TRANSFER",
+      "security": "Gamma World ETF",
+      "securities_account": "Depot A",
+      "target": "Depot B",
+      "shares": "5",
+      "amount": "390.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-05-02T00:00",
+      "kind": "SALE",
+      "security": "Gamma World ETF",
+      "securities_account": "Depot B",
+      "shares": "12",
+      "amount": "960.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-06-03T00:00",
+      "kind": "SECURITY_TRANSFER",
+      "security": "Gamma World ETF",
+      "securities_account": "Depot B",
+      "target": "Depot A",
+      "shares": "10",
+      "amount": "880.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2025-01-15T00:00",
+      "kind": "PURCHASE",
+      "security": "Gamma World ETF",
+      "securities_account": "Depot A",
+      "shares": "3",
+      "amount": "285.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2019-04-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Delta Tech ETF",
+      "securities_account": "Depot A",
+      "shares": "20",
+      "amount": "500.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2020-04-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Delta Tech ETF",
+      "securities_account": "Depot A",
+      "shares": "20",
+      "amount": "600.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2021-04-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Delta Tech ETF",
+      "securities_account": "Depot C",
+      "shares": "5",
+      "amount": "175.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2022-10-04T00:00",
+      "kind": "SECURITY_TRANSFER",
+      "security": "Delta Tech ETF",
+      "securities_account": "Depot B",
+      "target": "Depot C",
+      "shares": "12",
+      "amount": "456.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2022-10-04T00:00",
+      "kind": "SECURITY_TRANSFER",
+      "security": "Delta Tech ETF",
+      "securities_account": "Depot A",
+      "target": "Depot B",
+      "shares": "30",
+      "amount": "1140.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-11-01T00:00",
+      "kind": "SALE",
+      "security": "Delta Tech ETF",
+      "securities_account": "Depot C",
+      "shares": "14",
+      "amount": "560.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-02-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Delta Tech ETF",
+      "securities_account": "Depot C",
+      "shares": "7",
+      "amount": "315.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-09-02T00:00",
+      "kind": "PURCHASE",
+      "security": "Delta Tech ETF",
+      "securities_account": "Depot A",
+      "shares": "6",
+      "amount": "300.00",
+      "currency": "EUR"
+    }
+  ],
+  "failing_steps": [],
+  "failing_comparisons": [],
+  "tranches": [
+    {
+      "securities_account": "Depot A",
+      "security": "Gamma World ETF",
+      "tranches": [
+        {
+          "acquired": "2018-02-01",
+          "shares": "8",
+          "price": "50"
+        },
+        {
+          "acquired": "2018-08-01",
+          "shares": "2",
+          "price": "55"
+        },
+        {
+          "acquired": "2019-02-01",
+          "shares": "10",
+          "price": "60"
+        },
+        {
+          "acquired": "2025-01-15",
+          "shares": "3",
+          "price": "95"
+        }
+      ]
+    },
+    {
+      "securities_account": "Depot B",
+      "security": "Gamma World ETF",
+      "tranches": [
+        {
+          "acquired": "2018-08-01",
+          "shares": "4",
+          "price": "55"
+        },
+        {
+          "acquired": "2020-08-03",
+          "shares": "4",
+          "price": "70"
+        }
+      ]
+    },
+    {
+      "securities_account": "Depot A",
+      "security": "Delta Tech ETF",
+      "tranches": [
+        {
+          "acquired": "2020-04-01",
+          "shares": "10",
+          "price": "30"
+        },
+        {
+          "acquired": "2024-09-02",
+          "shares": "6",
+          "price": "50"
+        }
+      ]
+    },
+    {
+      "securities_account": "Depot B",
+      "security": "Delta Tech ETF",
+      "tranches": [
+        {
+          "acquired": "2019-04-01",
+          "shares": "8",
+          "price": "25"
+        },
+        {
+          "acquired": "2020-04-01",
+          "shares": "10",
+          "price": "30"
+        }
+      ]
+    },
+    {
+      "securities_account": "Depot C",
+      "security": "Delta Tech ETF",
+      "tranches": [
+        {
+          "acquired": "2021-04-01",
+          "shares": "3",
+          "price": "35"
+        },
+        {
+          "acquired": "2024-02-01",
+          "shares": "7",
+          "price": "45"
+        }
+      ]
+    }
+  ]
+}

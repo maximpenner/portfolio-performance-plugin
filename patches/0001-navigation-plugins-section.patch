@@ -1,0 +1,84 @@
+diff --git a/name.abuchen.portfolio.ui/src/name/abuchen/portfolio/ui/editor/Navigation.java b/name.abuchen.portfolio.ui/src/name/abuchen/portfolio/ui/editor/Navigation.java
+--- a/name.abuchen.portfolio.ui/src/name/abuchen/portfolio/ui/editor/Navigation.java
++++ b/name.abuchen.portfolio.ui/src/name/abuchen/portfolio/ui/editor/Navigation.java
+@@ -34,6 +34,13 @@
+ import name.abuchen.portfolio.ui.Messages;
+ import name.abuchen.portfolio.ui.UIConstants;
+ import name.abuchen.portfolio.ui.handlers.UpdateQuotesHandler;
++import name.abuchen.portfolio.ui.plugins.PluginMessages;
++import name.abuchen.portfolio.ui.plugins.input.FileAtOpening;
++import name.abuchen.portfolio.ui.plugins.registry.PluginRegistry;
++import name.abuchen.portfolio.ui.plugins.runner.ScriptRunner;
++import name.abuchen.portfolio.ui.plugins.view.PluginGroupView;
++import name.abuchen.portfolio.ui.plugins.view.PluginOverviewView;
++import name.abuchen.portfolio.ui.plugins.view.PluginView;
+ import name.abuchen.portfolio.ui.util.CommandAction;
+ import name.abuchen.portfolio.ui.util.ConfirmAction;
+ import name.abuchen.portfolio.ui.util.JSONExporterDialog;
+@@ -216,6 +223,7 @@
+         createMasterDataSection();
+         createPerformanceSection();
+         createTaxonomyDataSection(client);
++        createPluginsSection(client);
+         createMiscSection();
+     }
+ 
+@@ -505,6 +513,58 @@
+         performance.add(new Item(Messages.LabelTrades, TradeDetailsView.class));
+     }
+ 
++    private void createPluginsSection(Client client)
++    {
++        // the sidebar is made when a file was opened, before anything in it can be changed
++        FileAtOpening.remember(client);
++
++        Item plugins = new Item(PluginMessages.LabelPlugins, PluginOverviewView.class, true);
++        roots.add(plugins);
++
++        PluginRegistry.Listing listing = PluginRegistry.load();
++        setPlugins(plugins, listing);
++        ScriptRunner.prepare(listing);
++    }
++
++    /**
++     * Reads the list of plugins again and replaces the groups and plugins
++     * below "Plugins".
++     *
++     * @return the list as it is now
++     */
++    public PluginRegistry.Listing reloadPlugins()
++    {
++        PluginRegistry.Listing listing = PluginRegistry.load();
++
++        findAll(item -> item.getViewClass() == PluginOverviewView.class).forEach(plugins -> {
++            setPlugins(plugins, listing);
++            this.listeners.forEach(l -> l.changed(plugins));
++        });
++
++        return listing;
++    }
++
++    private void setPlugins(Item plugins, PluginRegistry.Listing listing)
++    {
++        // the overview shows the list as it was read for the sidebar
++        plugins.parameter = listing;
++
++        plugins.children.clear();
++        for (PluginRegistry.Group group : listing.groupsInSidebar())
++        {
++            Item groupItem = new Item(group.displayName(), PluginGroupView.class, true);
++            groupItem.parameter = group;
++            plugins.add(groupItem);
++
++            for (PluginRegistry.Entry entry : group.plugins())
++            {
++                Item item = new Item(entry.displayName(), PluginView.class, true);
++                item.parameter = entry;
++                groupItem.add(item);
++            }
++        }
++    }
++
+     private void createTaxonomyDataSection(Client client)
+     {
+         Item section = new Item(Messages.LabelTaxonomies);

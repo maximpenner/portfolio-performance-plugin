@@ -1,0 +1,31 @@
+__pycache__/
+*.pyc
+
+# what belongs to this copy of the repository alone, made on first use: what was entered in the plugins, the choice of
+# the sidebar, the saved input, plugins that are not part of the repository, the folders in which check.py runs a plugin
+/local/
+
+# data of a person, where builds before 2026-12-30 kept it: the state of a plugin and the saved input
+plugins/*/*/plugin_state.json*
+plugins/python/save_input/input.json*
+
+# data of a person that was saved in the wrong folder: files of Portfolio Performance, what it exports, documents of a
+# bank, and what belongs into /local/. Of the XML files only those below are part of the repository: the test files,
+# which have made-up data, each with its name.
+*.xml
+*.portfolio
+*.zip
+*.csv
+*.pdf
+input.json
+state.json
+sidebar.json
+config.json
+!/testfiles_pp/impossible.xml
+!/testfiles_pp/long_history.xml
+!/testfiles_pp/loss_pots.xml
+!/testfiles_pp/tranches_basic.xml
+!/testfiles_pp/tranches_special.xml
+!/testfiles_pp/tranches_transfers.xml
+!/testfiles_pp/writer/settings.xml
+!/overlay/name.abuchen.portfolio.ui/src/name/abuchen/portfolio/ui/plugins/runner/pyodide/python_stdlib.zip

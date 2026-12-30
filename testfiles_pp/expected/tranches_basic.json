@@ -1,0 +1,153 @@
+{
+  "file": "tranches_basic.xml",
+  "title": "Purchases and sales",
+  "purpose": "One securities account and two securities, 2018 to 2024. Purchases at different prices, a sale that takes one purchase completely and a part of the next, and a security that is sold completely and bought again.",
+  "bookings": [
+    {
+      "date": "2018-01-02T00:00",
+      "kind": "DEPOSIT",
+      "amount": "5000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2018-03-15T00:00",
+      "kind": "PURCHASE",
+      "security": "Alpha Equity Fund",
+      "securities_account": "Depot A",
+      "shares": "10",
+      "amount": "1005.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2019-06-17T00:00",
+      "kind": "PURCHASE",
+      "security": "Alpha Equity Fund",
+      "securities_account": "Depot A",
+      "shares": "5",
+      "amount": "605.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2020-09-21T00:00",
+      "kind": "PURCHASE",
+      "security": "Alpha Equity Fund",
+      "securities_account": "Depot A",
+      "shares": "8",
+      "amount": "725.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2021-11-15T00:00",
+      "kind": "SALE",
+      "security": "Alpha Equity Fund",
+      "securities_account": "Depot A",
+      "shares": "12",
+      "amount": "1775.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-02-13T00:00",
+      "kind": "PURCHASE",
+      "security": "Alpha Equity Fund",
+      "securities_account": "Depot A",
+      "shares": "4",
+      "amount": "520.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2018-05-14T00:00",
+      "kind": "PURCHASE",
+      "security": "Beta Bond Fund",
+      "securities_account": "Depot A",
+      "shares": "20",
+      "amount": "1000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2019-05-13T00:00",
+      "kind": "PURCHASE",
+      "security": "Beta Bond Fund",
+      "securities_account": "Depot A",
+      "shares": "20",
+      "amount": "1040.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2020-03-16T00:00",
+      "kind": "SALE",
+      "security": "Beta Bond Fund",
+      "securities_account": "Depot A",
+      "shares": "40",
+      "amount": "1800.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2021-04-12T00:00",
+      "kind": "PURCHASE",
+      "security": "Beta Bond Fund",
+      "securities_account": "Depot A",
+      "shares": "30",
+      "amount": "1440.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2022-04-11T00:00",
+      "kind": "PURCHASE",
+      "security": "Beta Bond Fund",
+      "securities_account": "Depot A",
+      "shares": "10",
+      "amount": "475.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-07-15T00:00",
+      "kind": "SALE",
+      "security": "Beta Bond Fund",
+      "securities_account": "Depot A",
+      "shares": "5",
+      "amount": "245.00",
+      "currency": "EUR"
+    }
+  ],
+  "failing_steps": [],
+  "failing_comparisons": [],
+  "tranches": [
+    {
+      "securities_account": "Depot A",
+      "security": "Alpha Equity Fund",
+      "tranches": [
+        {
+          "acquired": "2019-06-17",
+          "shares": "3",
+          "price": "120"
+        },
+        {
+          "acquired": "2020-09-21",
+          "shares": "8",
+          "price": "90"
+        },
+        {
+          "acquired": "2023-02-13",
+          "shares": "4",
+          "price": "130"
+        }
+      ]
+    },
+    {
+      "securities_account": "Depot A",
+      "security": "Beta Bond Fund",
+      "tranches": [
+        {
+          "acquired": "2021-04-12",
+          "shares": "25",
+          "price": "48"
+        },
+        {
+          "acquired": "2022-04-11",
+          "shares": "10",
+          "price": "47.5"
+        }
+      ]
+    }
+  ]
+}

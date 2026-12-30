@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Sanity Check",
+    "description": "Checks every transaction of the file and lists what cannot be, like more shares sold than held or a transfer without its other account, and what is worth a second look.",
+    "script": "sanity_check.py",
+    "timeout_seconds": 60,
+    "required_data": ["securities", "accounts", "portfolios", "transactions"],
+    "uses_shared": true,
+    "shared_version": "0.1.0",
+    "stateful": false
+  },
+  "specific_settings": {}
+}

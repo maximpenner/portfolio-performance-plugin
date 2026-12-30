@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Taxes Germany",
+    "description": "The German taxes on securities: the Vorabpauschale of every fund and what was paid for it, the losses of every bank, and which shares to sell for an amount of cash with the least tax.",
+    "script": "taxes_germany.py",
+    "timeout_seconds": 60,
+    "required_data": ["securities", "accounts", "portfolios", "transactions", "exchangeRates", "statementOfAssets"],
+    "uses_shared": true,
+    "shared_version": "0.1.0",
+    "stateful": true
+  },
+  "specific_settings": {}
+}

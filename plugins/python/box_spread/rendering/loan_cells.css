@@ -1,0 +1,6 @@
+/* The parts of the page that only this plugin has. */
+
+/* a figure with its sign and its unit stays in one line */
+[data-loan-row] {
+    white-space: nowrap;
+}

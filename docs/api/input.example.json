@@ -1,0 +1,319 @@
+{
+  "apiVersion": 3, "generatedAt": "2024-12-31T12:00:00",
+  "app": {
+    "name": "Portfolio Performance", "version": "0.91.1", "plugin": "hello_python",
+    "script": "/home/me/portfolio-performance-plugin/plugins/python/hello_python/hello_python.py"
+  },
+  "gui": {
+    "locale": "en-US",
+    "format": { "decimalSeparator": ".", "groupingSeparator": ",", "datePattern": "MM/dd/yyyy" },
+    "theme": "light",
+    "colors": {
+      "background": "#ffffff", "foreground": "#000000", "grayForeground": "#707070", "hyperlink": "#0066cc",
+      "chipBackground": "#e6e6e6", "warningForeground": "#7a5200", "warningBackground": "#fff3cd",
+      "redForeground": "#b00020", "redBackground": "#ffd9dd", "greenForeground": "#00701a",
+      "greenBackground": "#d9f5de", "positiveForeground": "#007a1f", "negativeForeground": "#c00000"
+    },
+    "font": { "family": "Sans", "sizePt": 11 }, "today": "2024-12-31",
+    "reportingPeriod": { "code": "L1Y0", "label": "1 year", "start": "2023-12-31", "end": "2024-12-31" },
+    "reportingPeriods": [{ "code": "L1Y0", "label": "1 year", "start": "2023-12-31", "end": "2024-12-31" }]
+  },
+  "file": { "label": "small", "baseCurrency": "EUR", "version": 60 },
+  "pluginState": { "limit": 1000, "shown": ["a", "b"] },
+  "securities": [
+    {
+      "uuid": "S1", "name": "Example <AG>", "currency": "EUR", "isin": "DE0000000001", "wkn": "000000",
+      "tickerSymbol": "EXA", "feed": "MANUAL", "note": "Bought for the example", "retired": false,
+      "isExchangeRate": false, "updatedAt": "2024-12-30T18:00:00Z", "attributes": { "logo-size": "12" },
+      "properties": [{ "type": "FEED", "name": "SYMBOL", "value": "EXA" }],
+      "events": [
+        { "type": "NOTE", "date": "2024-03-15", "details": "Annual report", "source": "user" },
+        {
+          "type": "DIVIDEND_PAYMENT", "date": "2023-05-30", "source": "user", "paymentDate": "2023-06-01",
+          "amount": { "amount": 1, "currency": "EUR" }
+        }
+      ],
+      "latest": { "date": "2024-12-30", "value": 66, "high": 66.5, "low": 65.2, "volume": 120000 },
+      "prices": [["2023-01-02", 50], ["2023-12-29", 58], ["2024-01-02", 58.5], ["2024-12-30", 66]]
+    }
+  ],
+  "accounts": [
+    {
+      "uuid": "A1", "name": "Cash EUR", "currency": "EUR", "note": "The main account", "retired": false,
+      "attributes": {},
+      "transactions": [
+        {
+          "uuid": "t1", "type": "DEPOSIT", "dateTime": "2023-01-02T00:00:00", "currency": "EUR", "amount": 1000,
+          "units": []
+        },
+        {
+          "uuid": "t2", "type": "BUY", "dateTime": "2023-01-10T00:00:00", "currency": "EUR", "amount": 505,
+          "security": "S1", "units": [],
+          "crossEntry": { "type": "BUY_SELL", "portfolio": "P1", "transaction": "t3" }
+        },
+        {
+          "uuid": "t4", "type": "DIVIDENDS", "dateTime": "2023-06-01T00:00:00", "currency": "EUR", "amount": 7.5,
+          "shares": 10, "security": "S1", "exDate": "2023-05-30T00:00:00",
+          "units": [{ "type": "TAX", "amount": { "amount": 2.5, "currency": "EUR" } }]
+        },
+        {
+          "uuid": "t5", "type": "SELL", "dateTime": "2024-02-01T09:30:00", "currency": "EUR", "amount": 588,
+          "security": "S1", "units": [],
+          "crossEntry": { "type": "BUY_SELL", "portfolio": "P1", "transaction": "t6" }
+        },
+        {
+          "uuid": "t7", "type": "TRANSFER_OUT", "dateTime": "2024-03-01T00:00:00", "currency": "EUR", "amount": 100,
+          "units": [],
+          "crossEntry": { "type": "ACCOUNT_TRANSFER", "account": "A2", "transaction": "t8" }
+        },
+        {
+          "uuid": "t9", "type": "FEES", "dateTime": "2024-04-01T00:00:00", "currency": "EUR", "amount": 3,
+          "units": [], "note": "Custody </script><b>fee</b>"
+        },
+        {
+          "uuid": "t10", "type": "TAX_REFUND", "dateTime": "2024-05-01T00:00:00", "currency": "EUR", "amount": 1.5,
+          "units": []
+        },
+        {
+          "uuid": "t11", "type": "INTEREST", "dateTime": "2024-06-30T00:00:00", "currency": "EUR", "amount": 4,
+          "units": [{ "type": "TAX", "amount": { "amount": 1, "currency": "EUR" } }]
+        }
+      ]
+    },
+    {
+      "uuid": "A2", "name": "Cash USD", "currency": "USD", "retired": false, "attributes": {},
+      "transactions": [
+        {
+          "uuid": "t8", "type": "TRANSFER_IN", "dateTime": "2024-03-01T00:00:00", "currency": "USD", "amount": 108,
+          "units": [],
+          "crossEntry": { "type": "ACCOUNT_TRANSFER", "account": "A1", "transaction": "t7" }
+        }
+      ]
+    }
+  ],
+  "portfolios": [
+    {
+      "uuid": "P1", "name": "Depot", "retired": false, "referenceAccount": "A1", "attributes": {},
+      "transactions": [
+        {
+          "uuid": "t3", "type": "BUY", "dateTime": "2023-01-10T00:00:00", "currency": "EUR", "amount": 505,
+          "shares": 10, "security": "S1",
+          "units": [{ "type": "FEE", "amount": { "amount": 5, "currency": "EUR" } }],
+          "crossEntry": { "type": "BUY_SELL", "account": "A1", "transaction": "t2" }
+        },
+        {
+          "uuid": "t6", "type": "SELL", "dateTime": "2024-02-01T09:30:00", "currency": "EUR", "amount": 588,
+          "shares": 10, "security": "S1",
+          "units": [
+            { "type": "FEE", "amount": { "amount": 5, "currency": "EUR" } },
+            { "type": "TAX", "amount": { "amount": 7, "currency": "EUR" } }
+          ],
+          "crossEntry": { "type": "BUY_SELL", "account": "A1", "transaction": "t5" }
+        },
+        {
+          "uuid": "t12", "type": "DELIVERY_INBOUND", "dateTime": "2024-08-01T00:00:00", "currency": "EUR",
+          "amount": 50, "shares": 1.5, "security": "S1", "units": []
+        }
+      ]
+    }
+  ],
+  "transactions": [
+    {
+      "uuid": "t1", "type": "DEPOSIT", "dateTime": "2023-01-02T00:00:00", "currency": "EUR", "amount": 1000,
+      "account": "A1", "units": []
+    },
+    {
+      "uuid": "t3", "type": "PURCHASE", "dateTime": "2023-01-10T00:00:00", "currency": "EUR", "amount": 505,
+      "shares": 10, "security": "S1", "portfolio": "P1", "account": "A1",
+      "units": [{ "type": "FEE", "amount": { "amount": 5, "currency": "EUR" } }]
+    },
+    {
+      "uuid": "t4", "type": "DIVIDEND", "dateTime": "2023-06-01T00:00:00", "currency": "EUR", "amount": 7.5,
+      "shares": 10, "security": "S1", "account": "A1", "exDate": "2023-05-30",
+      "units": [{ "type": "TAX", "amount": { "amount": 2.5, "currency": "EUR" } }]
+    },
+    {
+      "uuid": "t6", "type": "SALE", "dateTime": "2024-02-01T09:30:00", "currency": "EUR", "amount": 588,
+      "shares": 10, "security": "S1", "portfolio": "P1", "account": "A1",
+      "units": [
+        { "type": "FEE", "amount": { "amount": 5, "currency": "EUR" } },
+        { "type": "TAX", "amount": { "amount": 7, "currency": "EUR" } }
+      ]
+    },
+    {
+      "uuid": "t7", "type": "CASH_TRANSFER", "dateTime": "2024-03-01T00:00:00", "currency": "EUR", "amount": 100,
+      "account": "A1", "targetAccount": "A2", "targetAmount": { "amount": 108, "currency": "USD" }, "units": []
+    },
+    {
+      "uuid": "t9", "type": "FEE", "dateTime": "2024-04-01T00:00:00", "currency": "EUR", "amount": 3,
+      "account": "A1", "units": [], "note": "Custody </script><b>fee</b>"
+    },
+    {
+      "uuid": "t10", "type": "TAX_REFUND", "dateTime": "2024-05-01T00:00:00", "currency": "EUR", "amount": 1.5,
+      "account": "A1", "units": []
+    },
+    {
+      "uuid": "t11", "type": "INTEREST", "dateTime": "2024-06-30T00:00:00", "currency": "EUR", "amount": 4,
+      "account": "A1",
+      "units": [{ "type": "TAX", "amount": { "amount": 1, "currency": "EUR" } }]
+    },
+    {
+      "uuid": "t12", "type": "INBOUND_DELIVERY", "dateTime": "2024-08-01T00:00:00", "currency": "EUR", "amount": 50,
+      "shares": 1.5, "security": "S1", "portfolio": "P1", "units": []
+    }
+  ],
+  "watchlists": [{ "name": "To buy", "securities": ["S1"] }],
+  "investmentPlans": [
+    {
+      "name": "Savings", "type": "PURCHASE_OR_DELIVERY", "currency": "EUR", "security": "S1", "portfolio": "P1",
+      "account": "A1", "autoGenerate": false, "start": "2025-01-02", "interval": 1, "amount": 100, "fees": 1,
+      "taxes": 0, "attributes": {}, "transactions": []
+    }
+  ],
+  "taxonomies": [
+    {
+      "id": "T1", "name": "Asset Classes", "dimensions": ["Asset Class"],
+      "root": {
+        "id": "C0", "name": "Asset Classes", "color": "#89afee", "weight": 100, "rank": 0, "assignments": [],
+        "children": [
+          {
+            "id": "C1", "name": "Equity", "note": "Shares and funds", "color": "#5757ff", "weight": 100, "rank": 1,
+            "assignments": [{ "type": "security", "uuid": "S1", "name": "Example <AG>", "weight": 100, "rank": 1 }],
+            "children": []
+          }
+        ]
+      }
+    }
+  ],
+  "dashboards": [
+    {
+      "id": "D1", "name": "Overview", "configuration": { "REPORTING_PERIOD": "L1Y0" },
+      "columns": [{ "weight": 1, "widgets": [{ "type": "TOTAL_SUM", "label": "Total", "configuration": {} }] }]
+    }
+  ],
+  "settings": {
+    "bookmarks": [{ "label": "Search", "pattern": "https://example.com/?isin={isin}", "separator": false }],
+    "attributeTypes": [
+      {
+        "id": "logo-size", "name": "Size of the logo", "columnLabel": "Logo", "target": "Security", "type": "Long",
+        "converter": "LongConverter"
+      }
+    ],
+    "configurationSets": { "Example View": [{ "uuid": "V1", "name": "Standard", "data": "name;shares" }] }
+  },
+  "atOpening": {
+    "openedAt": "2024-12-31T09:15:00",
+    "securities": [
+      { "uuid": "S1", "name": "Example <AG>", "currency": "EUR" },
+      { "uuid": "S0", "name": "Gone & Co.", "currency": "EUR" }
+    ],
+    "accounts": [
+      { "uuid": "A1", "name": "Cash", "currency": "EUR" },
+      { "uuid": "A2", "name": "Cash USD", "currency": "USD" }
+    ],
+    "portfolios": [{ "uuid": "P1", "name": "Depot" }],
+    "transactions": [
+      {
+        "uuid": "t1", "type": "DEPOSIT", "dateTime": "2023-01-02T00:00:00", "currency": "EUR", "amount": 1000,
+        "account": "A1", "units": []
+      },
+      {
+        "uuid": "t3", "type": "PURCHASE", "dateTime": "2023-01-09T00:00:00", "currency": "EUR", "amount": 504,
+        "shares": 10, "security": "S1", "portfolio": "P1", "account": "A1",
+        "units": [{ "type": "FEE", "amount": { "amount": 4, "currency": "EUR" } }]
+      },
+      {
+        "uuid": "t4", "type": "DIVIDEND", "dateTime": "2023-06-01T00:00:00", "currency": "EUR", "amount": 7.5,
+        "shares": 10, "security": "S1", "account": "A1", "exDate": "2023-05-30",
+        "units": [{ "type": "TAX", "amount": { "amount": 2.5, "currency": "EUR" } }]
+      },
+      {
+        "uuid": "t0", "type": "INBOUND_DELIVERY", "dateTime": "2023-07-01T00:00:00", "currency": "EUR",
+        "amount": 80, "shares": 2, "security": "S0", "portfolio": "P1", "units": [], "note": "wrong"
+      },
+      {
+        "uuid": "t6", "type": "SALE", "dateTime": "2024-02-01T09:30:00", "currency": "EUR", "amount": 588,
+        "shares": 10, "security": "S1", "portfolio": "P1", "account": "A1",
+        "units": [
+          { "type": "FEE", "amount": { "amount": 5, "currency": "EUR" } },
+          { "type": "TAX", "amount": { "amount": 7, "currency": "EUR" } }
+        ]
+      },
+      {
+        "uuid": "t7", "type": "CASH_TRANSFER", "dateTime": "2024-03-01T00:00:00", "currency": "EUR", "amount": 100,
+        "account": "A1", "targetAccount": "A2", "targetAmount": { "amount": 108, "currency": "USD" }, "units": []
+      },
+      {
+        "uuid": "t9", "type": "FEE", "dateTime": "2024-04-01T00:00:00", "currency": "EUR", "amount": 3,
+        "account": "A1", "units": [], "note": "Custody </script><b>fee</b>"
+      },
+      {
+        "uuid": "t10", "type": "TAX_REFUND", "dateTime": "2024-05-01T00:00:00", "currency": "EUR", "amount": 1.5,
+        "account": "A1", "units": []
+      },
+      {
+        "uuid": "t11", "type": "INTEREST", "dateTime": "2024-06-30T00:00:00", "currency": "EUR", "amount": 4,
+        "account": "A1",
+        "units": [{ "type": "TAX", "amount": { "amount": 1, "currency": "EUR" } }]
+      }
+    ]
+  },
+  "exchangeRates": [{ "base": "EUR", "term": "USD", "rates": [["2024-02-29", 1.08], ["2023-01-02", 1.07]] }],
+  "statementOfAssets": {
+    "date": "2024-12-31", "currency": "EUR", "totalAssets": 1192,
+    "positions": [
+      {
+        "type": "security", "uuid": "S1", "name": "Example <AG>", "shares": 1.5,
+        "price": { "value": 66, "currency": "EUR", "date": "2024-12-30" }, "value": 99,
+        "localValue": { "amount": 99, "currency": "EUR" }, "share": 0.08305369
+      },
+      {
+        "type": "account", "uuid": "A1", "name": "Cash EUR", "value": 993,
+        "localValue": { "amount": 993, "currency": "EUR" }, "share": 0.83305369
+      },
+      {
+        "type": "account", "uuid": "A2", "name": "Cash USD", "value": 100,
+        "localValue": { "amount": 108, "currency": "USD" }, "share": 0.08389262
+      }
+    ],
+    "accounts": [
+      { "uuid": "A1", "name": "Cash EUR", "value": 993, "localValue": { "amount": 993, "currency": "EUR" } },
+      { "uuid": "A2", "name": "Cash USD", "value": 100, "localValue": { "amount": 108, "currency": "USD" } }
+    ],
+    "portfolios": [
+      {
+        "uuid": "P1", "name": "Depot", "value": 99,
+        "positions": [
+          {
+            "security": "S1", "name": "Example <AG>", "shares": 1.5,
+            "price": { "value": 66, "currency": "EUR", "date": "2024-12-30" },
+            "localValue": { "amount": 99, "currency": "EUR" }
+          }
+        ]
+      }
+    ]
+  },
+  "performance": {
+    "start": "2023-12-31", "end": "2024-12-31", "currency": "EUR", "costMethod": "FIFO", "ttwror": 0.05298524,
+    "ttwrorAnnualized": 0.05283671, "irr": 0.05393975, "volatility": 0.0312, "semiVolatility": 0.0201,
+    "maxDrawdown": 0.0064, "maxDrawdownDurationDays": 31,
+    "breakdown": {
+      "openingValue": 1082.5, "capitalGains": 49, "realizedCapitalGains": 20, "earnings": 5, "fees": 8,
+      "taxes": 6.5, "currencyGains": 0, "transfers": 50, "closingValue": 1192, "absoluteDelta": 59.5
+    },
+    "series": {
+      "dates": ["2023-12-31", "2024-12-31"], "totals": [1082.5, 1192], "transferals": [0, 0],
+      "accumulatedReturn": [0, 0.05298524], "dailyReturn": [0, 0]
+    },
+    "securities": [
+      {
+        "security": "S1", "name": "Example <AG>", "shares": 1.5, "openingValue": 580, "marketValue": 99, "cost": 50,
+        "delta": 57, "deltaPercent": 0.09047619, "realizedCapitalGains": 8, "unrealizedCapitalGains": 49,
+        "dividends": 0, "dividendCount": 0, "fees": 5, "taxes": 7
+      }
+    ],
+    "warnings": []
+  },
+  "errors": [],
+  "timingsMillis": { "app": 0, "gui": 1, "file": 0, "securities": 2, "transactions": 1, "performance": 8 }
+}

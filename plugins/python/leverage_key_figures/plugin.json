@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Leverage Key Figures",
+    "description": "The key figures of an account with securities bought on credit: leverage, margin, excess liquidity, and how far prices may fall before positions are sold.",
+    "script": "leverage_key_figures.py",
+    "timeout_seconds": 60,
+    "required_data": [],
+    "uses_shared": true,
+    "shared_version": "0.1.0",
+    "stateful": true
+  },
+  "specific_settings": {}
+}

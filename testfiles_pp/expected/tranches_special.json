@@ -1,0 +1,282 @@
+{
+  "file": "tranches_special.xml",
+  "title": "Special cases",
+  "purpose": "Two securities accounts and three securities, 2019 to 2024. Parts of a share, two purchases at the same moment, a sale entered without a time on the day of a purchase, deliveries in and out, and a security in US dollars.",
+  "bookings": [
+    {
+      "date": "2019-01-02T00:00",
+      "kind": "DEPOSIT",
+      "amount": "5000.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2021-01-04T00:00",
+      "kind": "PURCHASE",
+      "security": "Epsilon Savings Fund",
+      "securities_account": "Depot A",
+      "shares": "2.5",
+      "amount": "100.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2021-02-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Epsilon Savings Fund",
+      "securities_account": "Depot A",
+      "shares": "2",
+      "amount": "100.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2021-03-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Epsilon Savings Fund",
+      "securities_account": "Depot A",
+      "shares": "1.25",
+      "amount": "100.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2021-04-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Epsilon Savings Fund",
+      "securities_account": "Depot A",
+      "shares": "0.12345678",
+      "amount": "12.35",
+      "currency": "EUR"
+    },
+    {
+      "date": "2021-04-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Epsilon Savings Fund",
+      "securities_account": "Depot A",
+      "shares": "1.6",
+      "amount": "100.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2021-05-03T00:00",
+      "kind": "PURCHASE",
+      "security": "Epsilon Savings Fund",
+      "securities_account": "Depot A",
+      "shares": "1",
+      "amount": "70.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2021-05-03T00:00",
+      "kind": "PURCHASE",
+      "security": "Epsilon Savings Fund",
+      "securities_account": "Depot A",
+      "shares": "2",
+      "amount": "140.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2022-06-01T00:00",
+      "kind": "SALE",
+      "security": "Epsilon Savings Fund",
+      "securities_account": "Depot A",
+      "shares": "3",
+      "amount": "255.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2019-07-01T00:00",
+      "kind": "INBOUND_DELIVERY",
+      "security": "Theta Industries",
+      "securities_account": "Depot A",
+      "shares": "10",
+      "amount": "200.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2020-07-01T00:00",
+      "kind": "INBOUND_DELIVERY",
+      "security": "Theta Industries",
+      "securities_account": "Depot A",
+      "shares": "5",
+      "amount": "150.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2021-07-01T00:00",
+      "kind": "OUTBOUND_DELIVERY",
+      "security": "Theta Industries",
+      "securities_account": "Depot A",
+      "shares": "12",
+      "amount": "420.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2022-08-15T00:00",
+      "kind": "SALE",
+      "security": "Theta Industries",
+      "securities_account": "Depot A",
+      "shares": "8",
+      "amount": "336.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2022-08-15T10:15",
+      "kind": "PURCHASE",
+      "security": "Theta Industries",
+      "securities_account": "Depot A",
+      "shares": "6",
+      "amount": "240.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-08-15T00:00",
+      "kind": "PURCHASE",
+      "security": "Theta Industries",
+      "securities_account": "Depot A",
+      "shares": "2",
+      "amount": "88.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2024-01-10T00:00",
+      "kind": "INBOUND_DELIVERY",
+      "security": "Theta Industries",
+      "securities_account": "Depot A",
+      "shares": "3",
+      "amount": "150.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2020-02-03T00:00",
+      "kind": "PURCHASE",
+      "security": "Zeta Inc.",
+      "securities_account": "Depot B",
+      "shares": "10",
+      "amount": "460.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2021-02-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Zeta Inc.",
+      "securities_account": "Depot B",
+      "shares": "10",
+      "amount": "490.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2022-02-01T00:00",
+      "kind": "SALE",
+      "security": "Zeta Inc.",
+      "securities_account": "Depot B",
+      "shares": "4",
+      "amount": "242.00",
+      "currency": "EUR"
+    },
+    {
+      "date": "2023-02-01T00:00",
+      "kind": "SECURITY_TRANSFER",
+      "security": "Zeta Inc.",
+      "securities_account": "Depot B",
+      "target": "Depot A",
+      "shares": "8",
+      "amount": "600.00",
+      "currency": "USD"
+    },
+    {
+      "date": "2024-02-01T00:00",
+      "kind": "PURCHASE",
+      "security": "Zeta Inc.",
+      "securities_account": "Depot B",
+      "shares": "5",
+      "amount": "378.00",
+      "currency": "EUR"
+    }
+  ],
+  "failing_steps": [],
+  "failing_comparisons": [],
+  "tranches": [
+    {
+      "securities_account": "Depot A",
+      "security": "Epsilon Savings Fund",
+      "tranches": [
+        {
+          "acquired": "2021-02-01",
+          "shares": "1.5",
+          "price": "50"
+        },
+        {
+          "acquired": "2021-03-01",
+          "shares": "1.25",
+          "price": "80"
+        },
+        {
+          "acquired": "2021-04-01",
+          "shares": "0.12345678",
+          "price": "100.0350082"
+        },
+        {
+          "acquired": "2021-04-01",
+          "shares": "1.6",
+          "price": "62.5"
+        },
+        {
+          "acquired": "2021-05-03",
+          "shares": "3",
+          "price": "70"
+        }
+      ]
+    },
+    {
+      "securities_account": "Depot A",
+      "security": "Theta Industries",
+      "tranches": [
+        {
+          "acquired": "2022-08-15",
+          "shares": "1",
+          "price": "40"
+        },
+        {
+          "acquired": "2023-08-15",
+          "shares": "2",
+          "price": "44"
+        },
+        {
+          "acquired": "2024-01-10",
+          "shares": "3",
+          "price": "50"
+        }
+      ]
+    },
+    {
+      "securities_account": "Depot A",
+      "security": "Zeta Inc.",
+      "tranches": [
+        {
+          "acquired": "2020-02-03",
+          "shares": "6",
+          "price": "45"
+        },
+        {
+          "acquired": "2021-02-01",
+          "shares": "2",
+          "price": "48"
+        }
+      ]
+    },
+    {
+      "securities_account": "Depot B",
+      "security": "Zeta Inc.",
+      "tranches": [
+        {
+          "acquired": "2021-02-01",
+          "shares": "8",
+          "price": "48"
+        },
+        {
+          "acquired": "2024-02-01",
+          "shares": "5",
+          "price": "73.6"
+        }
+      ]
+    }
+  ]
+}

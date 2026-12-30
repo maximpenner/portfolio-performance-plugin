@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Hello JavaScript",
+    "description": "A plugin as short as possible, written in JavaScript, to start a new one from.",
+    "script": "hello_javascript.js",
+    "timeout_seconds": 60,
+    "required_data": ["transactions"],
+    "uses_shared": false,
+    "shared_version": null,
+    "stateful": false
+  },
+  "specific_settings": {}
+}

@@ -1,0 +1,131 @@
+/* The parts of the page that only this plugin has. */
+
+/* -------------------------------------------------------------- tables */
+
+/* a wide table scrolls inside its box, not with the page */
+.tax-table {
+    overflow-x: auto;
+}
+
+.tax-table .pp-table th,
+.tax-table .pp-table td {
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+/* long names of columns, and what is said in words, may take several lines; the rest of a table stays in one */
+.tax-table .pp-table th,
+.tax-words {
+    white-space: normal;
+}
+
+.tax-table .pp-table th {
+    vertical-align: bottom;
+}
+
+.tax-table .pp-table td {
+    font-variant-numeric: tabular-nums;
+}
+
+.tax-table .pp-input {
+    width: 7em;
+}
+
+.tax-table .pp-input[type="date"],
+.tax-table .pp-input[data-part="reference"] {
+    width: 9.5em;
+}
+
+/* words, not a figure */
+.tax-table .pp-input[data-tax-remark] {
+    width: 14em;
+}
+
+/* the rule of a step of the calculation, below its name */
+.tax-table td > div.pp-muted {
+    font-size: 0.92em;
+}
+
+/* ------------------------------------------- fields and buttons in a line */
+
+.tax-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* on its own, and not in a table or behind the name of a field */
+.pp-section-content > .tax-line,
+.pp-dialog-content > .tax-line,
+[data-tax-part="payment-parts"] > .tax-line {
+    flex-wrap: wrap;
+    margin: 6px 0;
+}
+
+/* the payments from one cash account: a bank can have taken one for each security */
+[data-part="paid-from"] > .tax-line {
+    flex-wrap: wrap;
+    row-gap: 2px;
+}
+
+[data-part="paid-from"] > .tax-line + .tax-line {
+    margin-top: 8px;
+}
+
+/* a security below its securities account */
+.tax-below {
+    padding-left: 1.2em;
+}
+
+/* a list holds long names: as wide as its longest entry, not as a figure */
+.pp-fields .pp-select {
+    width: auto;
+    max-width: 100%;
+}
+
+/* nothing can be entered here: the security is no fund */
+.tax-unused {
+    visibility: hidden;
+}
+
+/* a tax that is not settled yet */
+.pp-chip.tax-to-check {
+    background-color: color-mix(in srgb, var(--ppe-warning-background) 60%, var(--ppe-background));
+}
+
+/*
+ * Everything about a transaction, beside its reference. Placed by
+ * reference_hint.js relative to the window, so that no box cuts it off.
+ */
+.tax-hint {
+    position: fixed;
+    z-index: 10;
+    box-sizing: border-box;
+    max-width: min(32em, 92vw);
+    margin: 0;
+    padding: 8px 12px;
+    pointer-events: none;
+    overflow-wrap: anywhere;
+    background: var(--ppe-background);
+    border: 1px solid var(--ppe-line);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.tax-hint[hidden] {
+    display: none;
+}
+
+/* ------------------------------------------------------ sale optimizer */
+
+/* a figure with its sign and its currency stays in one line, a sentence does not */
+.tax-optimizer [data-sale]:not(.pp-notice) {
+    white-space: nowrap;
+}
+
+/* the slider does not move while its value gets longer or shorter */
+.tax-market-value {
+    min-width: 3.6em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}

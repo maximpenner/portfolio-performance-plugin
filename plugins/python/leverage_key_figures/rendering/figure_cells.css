@@ -1,0 +1,12 @@
+/* The parts of the page that only this plugin has. */
+
+/* what a figure is, the last column of the table: a sentence, which may take several lines */
+.leverage-figures td:last-child {
+    white-space: normal;
+    min-width: 16em;
+}
+
+/* a figure with its sign and its unit stays in one line */
+[data-margin-row] {
+    white-space: nowrap;
+}

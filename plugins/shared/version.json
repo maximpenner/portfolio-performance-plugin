@@ -1,0 +1,19 @@
+{
+  "version": "0.1.0",
+  "description": "What plugins can use if they are not self-contained: parsing, calculating and rendering for Python and JavaScript, and the graphical elements.",
+  "input_api_version": 3,
+  "libraries": {
+    "chart.js": "4.6.4",
+    "fuse.js": "7.5.0",
+    "vis-timeline": "8.8.0"
+  },
+  "history": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-30",
+      "changes": [
+        "The initial version."
+      ]
+    }
+  ]
+}

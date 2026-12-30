@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Settings of a plugin",
+  "description": "The file plugin.json in the folder of a plugin: what the plugin is, how it is run and what it gets. See plugin.md.",
+  "type": "object",
+  "required": ["common_settings", "specific_settings"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Where this definition is, for an editor. Portfolio Performance does not read it.",
+      "type": "string"
+    },
+    "common_settings": {
+      "description": "What every plugin has.",
+      "type": "object",
+      "required": ["script"],
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "description": "What Portfolio Performance calls the plugin. If not given, the name of its folder.",
+          "type": "string"
+        },
+        "description": {
+          "description": "Shown in the overview and above the page of the plugin.",
+          "type": "string",
+          "default": ""
+        },
+        "script": {
+          "description": "The entry script, a file directly in the folder of the plugin.",
+          "type": "string",
+          "pattern": "^[^/\\\\]+[.](py|js)$"
+        },
+        "timeout_seconds": {
+          "description": "How long a Python script may run. A JavaScript plugin has no time limit.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600,
+          "default": 60
+        },
+        "required_data": {
+          "description": "The sections of the input the plugin needs, \"all\" for every one of them, [] for none.",
+          "default": "all",
+          "anyOf": [
+            { "type": "string", "enum": ["all"] },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "securities", "accounts", "portfolios", "transactions", "watchlists", "investmentPlans",
+                  "taxonomies", "dashboards", "settings", "atOpening", "exchangeRates", "statementOfAssets",
+                  "performance"
+                ]
+              }
+            }
+          ]
+        },
+        "uses_shared": {
+          "description": "True if the plugin uses files of plugins/shared, false if it is self-contained.",
+          "type": "boolean",
+          "default": false
+        },
+        "shared_version": {
+          "description": "The version of plugins/shared the plugin was written for, for example \"0.1.0\"; null if it is self-contained.",
+          "type": ["string", "null"],
+          "pattern": "^(0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})$",
+          "default": null
+        },
+        "stateful": {
+          "description": "True if the plugin keeps a state from one run to the next.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "specific_settings": {
+      "description": "What only this plugin has, under names of its own choice. Portfolio Performance does not hand them to the script; a Python script can read them from this file.",
+      "type": "object"
+    }
+  }
+}

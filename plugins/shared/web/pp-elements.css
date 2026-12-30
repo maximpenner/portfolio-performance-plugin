@@ -1,0 +1,674 @@
+/*
+ * Graphical elements for plugin pages, in the look of Portfolio Performance.
+ *
+ * Portfolio Performance adds its theme to every page as CSS custom properties
+ * (--pp-background, --pp-foreground, ...). This file only reads them. The
+ * second value of each var() is used when the page is opened elsewhere, for
+ * example in a normal browser while developing.
+ */
+
+:root {
+    --ppe-background: var(--pp-background, #ffffff);
+    --ppe-foreground: var(--pp-foreground, #000000);
+    --ppe-muted: var(--pp-gray-foreground, #707070);
+    --ppe-link: var(--pp-hyperlink, #0b62c4);
+    --ppe-chip: var(--pp-chip-background, #e0e0e0);
+    --ppe-warning: var(--pp-warning-foreground, #f18f01);
+    --ppe-warning-background: var(--pp-warning-background, #fedf6b);
+    --ppe-positive: var(--pp-positive-foreground, #377500);
+    --ppe-negative: var(--pp-negative-foreground, #990000);
+    --ppe-error: var(--pp-red-foreground, #7f0000);
+
+    /* derived, so that they follow the light and the dark theme alike */
+    --ppe-heading: color-mix(in srgb, var(--ppe-foreground) 78%, var(--ppe-background));
+    --ppe-line: color-mix(in srgb, var(--ppe-foreground) 15%, var(--ppe-background));
+    --ppe-surface: color-mix(in srgb, var(--ppe-foreground) 4%, var(--ppe-background));
+    --ppe-selected: color-mix(in srgb, var(--ppe-foreground) 11%, var(--ppe-background));
+
+    /* what can be changed is lighter than the page, what only holds content is darker */
+    --ppe-field: color-mix(in srgb, #ffffff 13%, var(--ppe-background));
+    --ppe-sunken: color-mix(in srgb, #000000 9%, var(--ppe-background));
+
+    /*
+     * The palette: calm tones that keep their distance from each other and are
+     * readable on the light and on the dark background, also below dark text.
+     * A plugin names them ("blue"), see ppColor() in pp-elements.js.
+     */
+    --ppe-blue: #4d8bce;
+    --ppe-orange: #c77d3f;
+    --ppe-purple: #a989d9;
+    --ppe-green: #559a58;
+    --ppe-pink: #d47ba3;
+    --ppe-yellow: #a6821b;
+    --ppe-teal: #25b1ab;
+    --ppe-red: #c66864;
+    --ppe-gray: #8f979e;
+
+    --ppe-accent: var(--ppe-orange);
+}
+
+/*
+ * The colors of gains, losses and errors are those of Portfolio Performance.
+ * Its dark theme has them glaring: here they keep their hue and their
+ * lightness, but get no stronger than this. A browser that cannot do that
+ * shows them as they are.
+ */
+@supports (color: oklch(from red l c h)) {
+    :root {
+        --ppe-positive: oklch(from var(--pp-positive-foreground, #377500) l min(c, 0.13) h);
+        --ppe-negative: oklch(from var(--pp-negative-foreground, #990000) l min(c, 0.13) h);
+        --ppe-error: oklch(from var(--pp-red-foreground, #7f0000) l min(c, 0.13) h);
+    }
+}
+
+/* ------------------------------------------------------------------ page */
+
+html {
+    background: var(--ppe-background);
+    color: var(--ppe-foreground);
+    font-family: var(--pp-font-family, system-ui, sans-serif);
+    font-size: var(--pp-font-size, 11pt);
+}
+
+body {
+    margin: 0;
+    padding: 12px 16px 24px;
+    line-height: 1.4;
+}
+
+/* no gap between the top of the page and its first element */
+body > :first-child {
+    margin-top: 0;
+}
+
+h1,
+h2,
+h3 {
+    color: var(--ppe-heading);
+    font-weight: bold;
+    margin: 1.2em 0 0.5em;
+}
+
+h1 {
+    font-size: 1.3em;
+    margin-top: 0;
+}
+
+h2 {
+    font-size: 1.1em;
+}
+
+h3 {
+    font-size: 1em;
+}
+
+p {
+    margin: 0.5em 0;
+}
+
+a {
+    color: var(--ppe-link);
+}
+
+.pp-muted {
+    color: var(--ppe-muted);
+}
+
+.pp-positive {
+    color: var(--ppe-positive);
+}
+
+.pp-negative {
+    color: var(--ppe-negative);
+}
+
+/* ------------------------------------------------------------------ tabs */
+
+pp-tabs,
+pp-tab {
+    display: block;
+}
+
+pp-tab[hidden] {
+    display: none;
+}
+
+/*
+ * Until the script has made the tabs: only the tab that is shown first. The
+ * browser would otherwise lay out every tab, a long table for example, to
+ * hide it again a moment later.
+ */
+pp-tabs:not(:defined) > pp-tab ~ pp-tab:not([selected]) {
+    display: none;
+}
+
+.pp-tabs-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    border-bottom: 1px solid var(--ppe-line);
+    margin-bottom: 14px;
+}
+
+.pp-tabs-bar button {
+    font: inherit;
+    color: var(--ppe-heading);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 3px 3px 0 0;
+    margin-bottom: -1px;
+    padding: 6px 14px;
+    cursor: pointer;
+}
+
+.pp-tabs-bar button:hover {
+    background: var(--ppe-surface);
+}
+
+.pp-tabs-bar button[aria-selected="true"] {
+    background: var(--ppe-selected);
+    border-bottom-color: var(--ppe-accent);
+    font-weight: bold;
+}
+
+/* ---------------------------------------------------------------- button */
+
+.pp-button {
+    font: inherit;
+    color: var(--ppe-foreground);
+    background: var(--ppe-surface);
+    border: 1px solid var(--ppe-line);
+    border-radius: 4px;
+    padding: 3px 10px;
+    cursor: pointer;
+}
+
+.pp-button:hover {
+    background: var(--ppe-selected);
+}
+
+/* nothing to do at the moment */
+.pp-button:disabled {
+    color: var(--ppe-muted);
+    cursor: default;
+    opacity: 0.6;
+}
+
+.pp-button:disabled:hover {
+    background: var(--ppe-surface);
+}
+
+/* a button that stays pressed until the next click; a script of the page sets the attribute */
+.pp-button[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--ppe-accent) 25%, var(--ppe-background));
+    border-color: var(--ppe-accent);
+}
+
+.pp-button[aria-pressed="true"]::before {
+    content: "\2713\00a0";
+}
+
+/* a short text to copy; pp-elements.js copies it on a click and says for a moment whether that worked */
+.pp-copy {
+    font: 0.9em monospace;
+    color: var(--ppe-foreground);
+    background: var(--ppe-surface);
+    border: 1px solid var(--ppe-line);
+    border-radius: 4px;
+    padding: 1px 6px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.pp-copy:hover {
+    background: var(--ppe-selected);
+}
+
+/* a frame and no mark: the button keeps its width, and so does the column of a table */
+.pp-copy[data-copied="yes"] {
+    border-color: var(--ppe-positive);
+    background: color-mix(in srgb, var(--ppe-positive) 25%, var(--ppe-background));
+}
+
+.pp-copy[data-copied="no"] {
+    border-color: var(--ppe-error);
+    background: color-mix(in srgb, var(--ppe-error) 25%, var(--ppe-background));
+}
+
+/* --------------------------------------------------------- input, select */
+
+.pp-input,
+.pp-select {
+    font: inherit;
+    color: var(--ppe-foreground);
+    background: var(--ppe-field);
+    border: 1px solid color-mix(in srgb, var(--ppe-foreground) 30%, var(--ppe-background));
+    border-radius: 4px;
+    padding: 2px 6px;
+}
+
+.pp-input {
+    width: 8em;
+    box-sizing: border-box;
+}
+
+/* drawn here: the select of the browser keeps its own colors, whatever the theme */
+.pp-select {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 26px;
+    /* the arrow: two triangles that meet */
+    background-image:
+        linear-gradient(45deg, transparent 50%, currentColor 50%),
+        linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 14px) 55%, calc(100% - 9px) 55%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+    cursor: pointer;
+}
+
+.pp-input.pp-number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.pp-input::placeholder {
+    color: var(--ppe-muted);
+}
+
+.pp-input:focus,
+.pp-select:focus {
+    outline: none;
+    border-color: var(--ppe-accent);
+}
+
+/* set by a script of the page for text it cannot read */
+.pp-input.pp-invalid {
+    border-color: var(--ppe-error);
+    color: var(--ppe-error);
+}
+
+/* set by a script of the page for a field that holds something its button can take back */
+.pp-input.pp-entered {
+    border-color: var(--ppe-accent);
+    font-weight: bold;
+}
+
+/* drawn here, like the select: the slider of the browser does not follow the theme */
+.pp-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    accent-color: var(--ppe-accent);
+    background: transparent;
+    width: 20em;
+    max-width: 100%;
+    height: 20px;
+    margin: 0;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.pp-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ppe-foreground) 30%, var(--ppe-background));
+}
+
+.pp-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background: var(--ppe-accent);
+}
+
+.pp-slider:focus {
+    outline: none;
+}
+
+.pp-slider:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ppe-accent) 40%, transparent);
+}
+
+/* fields below each other: the name, the field and a remark, in one line */
+.pp-fields {
+    display: grid;
+    grid-template-columns: max-content max-content 1fr;
+    gap: 6px 14px;
+    align-items: center;
+    margin: 0.6em 0 1em;
+}
+
+/* all of one width: room for a figure with eight decimals, and for a day with its button */
+.pp-fields .pp-input,
+.pp-fields .pp-select {
+    width: 11em;
+    box-sizing: border-box;
+}
+
+/* a button is as wide as its text */
+.pp-fields .pp-button {
+    justify-self: start;
+}
+
+.pp-field-hint {
+    color: var(--ppe-muted);
+    font-size: 0.9em;
+}
+
+/* ----------------------------------------------------------------- table */
+
+.pp-table {
+    border-collapse: collapse;
+    margin: 0.6em 0;
+}
+
+.pp-table th,
+.pp-table td {
+    padding: 4px 12px;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--ppe-line);
+}
+
+.pp-table th {
+    color: var(--ppe-muted);
+    font-weight: bold;
+}
+
+/* a line between the columns */
+.pp-table th + th,
+.pp-table td + td {
+    border-left: 1px solid var(--ppe-line);
+}
+
+/* a table that a click on a heading sorts, see pp-elements.js */
+.pp-sortable thead th {
+    cursor: pointer;
+    user-select: none;
+}
+
+.pp-sortable thead th:hover,
+.pp-sortable thead th[aria-sort] {
+    color: var(--ppe-foreground);
+}
+
+/* the arrows behind a heading, drawn here so that they need no font: both, pale, while the column is not sorted */
+.pp-sortable thead th::after {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 11px;
+    margin-left: 6px;
+    vertical-align: -1px;
+    background: currentColor;
+    opacity: 0.4;
+    clip-path: polygon(50% 0, 100% 42%, 0 42%, 50% 0, 50% 100%, 0 58%, 100% 58%, 50% 100%);
+}
+
+.pp-sortable thead th[aria-sort="ascending"]::after {
+    opacity: 1;
+    clip-path: polygon(50% 20%, 100% 75%, 0 75%);
+}
+
+.pp-sortable thead th[aria-sort="descending"]::after {
+    opacity: 1;
+    clip-path: polygon(0 25%, 100% 25%, 50% 80%);
+}
+
+.pp-table .pp-number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.pp-table tbody tr:hover {
+    background: var(--ppe-surface);
+}
+
+.pp-table tfoot td {
+    font-weight: bold;
+    border-bottom: none;
+}
+
+.pp-table tr[data-pp-action] {
+    cursor: pointer;
+}
+
+/* ---------------------------------------------------------- key / values */
+
+.pp-key-values {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 3px 16px;
+    margin: 0.6em 0;
+}
+
+.pp-key-values dt {
+    color: var(--ppe-muted);
+}
+
+.pp-key-values dd {
+    margin: 0;
+}
+
+/* ----------------------------------------------------------------- tiles */
+
+.pp-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0.6em 0 1em;
+}
+
+.pp-tile {
+    background: var(--ppe-surface);
+    border: 1px solid var(--ppe-line);
+    border-radius: 6px;
+    padding: 8px 14px;
+    min-width: 8em;
+}
+
+.pp-tile-label {
+    color: var(--ppe-muted);
+    font-size: 0.9em;
+}
+
+.pp-tile-value {
+    font-size: 1.35em;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- notice */
+
+.pp-notice {
+    border-left: 3px solid var(--ppe-line);
+    background: var(--ppe-surface);
+    padding: 6px 12px;
+    margin: 0.8em 0;
+}
+
+.pp-notice-warning {
+    border-left-color: var(--ppe-warning);
+    background: color-mix(in srgb, var(--ppe-warning-background) 45%, var(--ppe-background));
+}
+
+.pp-notice-error {
+    border-left-color: var(--ppe-error);
+    color: var(--ppe-error);
+}
+
+/* ------------------------------------------------------------------ chip */
+
+.pp-chip {
+    display: inline-block;
+    background: var(--ppe-chip);
+    border-radius: 999px;
+    padding: 0 8px;
+    font-size: 0.9em;
+}
+
+/* --------------------------------------------------------- code, details */
+
+.pp-code {
+    font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+    font-size: 0.9em;
+    background: var(--ppe-surface);
+    border: 1px solid var(--ppe-line);
+    border-radius: 4px;
+    padding: 8px 10px;
+    margin: 0.6em 0;
+    /* long lines wrap instead of widening the page */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.pp-details {
+    margin: 0.6em 0;
+}
+
+.pp-details > summary {
+    color: var(--ppe-muted);
+    cursor: pointer;
+}
+
+.pp-details > summary:hover {
+    color: var(--ppe-foreground);
+}
+
+/* --------------------------------------------------------------- section */
+
+.pp-section {
+    border: 1px solid var(--ppe-line);
+    border-radius: 6px;
+    margin: 0.6em 0;
+    background: var(--ppe-sunken);
+}
+
+.pp-section > summary {
+    padding: 7px 12px;
+    font-weight: 600;
+    cursor: pointer;
+    /* an arrow of its own: the one of the browser sits right against the text */
+    list-style: none;
+}
+
+.pp-section > summary::-webkit-details-marker {
+    display: none;
+}
+
+.pp-section > summary::before {
+    content: "\25B8";
+    display: inline-block;
+    width: 1.1em;
+    color: var(--ppe-muted);
+}
+
+.pp-section[open] > summary::before {
+    content: "\25BE";
+}
+
+.pp-section > summary:hover {
+    background: var(--ppe-surface);
+}
+
+/* what stands behind the name in the line: not part of the name */
+.pp-section > summary .pp-muted,
+.pp-section > summary .pp-chip {
+    font-weight: normal;
+    margin-left: 8px;
+}
+
+.pp-section[open] > summary {
+    border-bottom: 1px solid var(--ppe-line);
+}
+
+.pp-section-content {
+    padding: 4px 12px 8px;
+}
+
+/* a section inside a section is told apart by its border alone */
+.pp-section .pp-section {
+    background: none;
+}
+
+/* ---------------------------------------------------------------- dialog */
+
+pp-dialog {
+    display: inline-block;
+}
+
+/* until the script has made the button, the content is not part of the page */
+pp-dialog:not(:defined) {
+    display: none;
+}
+
+.pp-dialog {
+    color: var(--ppe-foreground);
+    background: var(--ppe-background);
+    border: 1px solid var(--ppe-line);
+    border-radius: 6px;
+    padding: 0;
+    max-width: min(960px, 92vw);
+    max-height: 88vh;
+    overflow: auto;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
+.pp-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+}
+
+/* a scroll bar of the page behind the window would be drawn on top of the window */
+.pp-dialog-shown body > :not(.pp-dialog),
+.pp-dialog-shown body > :not(.pp-dialog) * {
+    scrollbar-width: none;
+}
+
+/* the heading and the button that closes the window stay while the content scrolls */
+.pp-dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    position: sticky;
+    top: 0;
+    padding: 10px 14px;
+    background: var(--ppe-surface);
+    border-bottom: 1px solid var(--ppe-line);
+}
+
+.pp-dialog-head h2 {
+    margin: 0;
+}
+
+.pp-dialog-content {
+    padding: 10px 14px;
+}
+
+.pp-dialog-content > :first-child {
+    margin-top: 0;
+}
+
+.pp-dialog-content > :last-child {
+    margin-bottom: 0;
+}
+
+/* ----------------------------------------------------------------- panel */
+
+.pp-panel {
+    border: 1px solid var(--ppe-line);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin: 0.8em 0;
+}
+
+.pp-panel > :first-child {
+    margin-top: 0;
+}
+
+.pp-panel > :last-child {
+    margin-bottom: 0;
+}

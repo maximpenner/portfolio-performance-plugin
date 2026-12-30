@@ -1,0 +1,25 @@
+diff --git a/name.abuchen.portfolio.ui/src/name/abuchen/portfolio/ui/editor/Sidebar.java b/name.abuchen.portfolio.ui/src/name/abuchen/portfolio/ui/editor/Sidebar.java
+--- a/name.abuchen.portfolio.ui/src/name/abuchen/portfolio/ui/editor/Sidebar.java
++++ b/name.abuchen.portfolio.ui/src/name/abuchen/portfolio/ui/editor/Sidebar.java
+@@ -501,7 +501,11 @@ public final class Sidebar<I> extends Composite
+                 }
+             }
+ 
+-            gc.setClipping(new Rectangle(bounds.x, bounds.y, width, bounds.height));
++            // GTK: a clipping set here replaces that of the scrolled parent, and an
++            // entry cut by its edge would draw the label outside of the sidebar
++            Composite scrolled = Sidebar.this.getParent();
++            Rectangle visible = getDisplay().map(scrolled, this, scrolled.getClientArea());
++            gc.setClipping(new Rectangle(bounds.x, bounds.y, width, bounds.height).intersection(visible));
+ 
+             gc.drawText(label, x, bounds.y + MARGIN_Y, true);
+ 
+@@ -512,7 +516,7 @@ public final class Sidebar<I> extends Composite
+                                 bounds.y + MARGIN_Y + extent.y - 1);
+             }
+ 
+-            gc.setClipping((Rectangle) null);
++            gc.setClipping(bounds.intersection(visible));
+ 
+             gc.setBackground(oldBackground);
+             gc.setForeground(oldForeground);

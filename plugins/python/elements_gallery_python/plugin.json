@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Elements Gallery Python",
+    "description": "Shows every graphical element once, one tab per element, with the HTML that makes it.",
+    "script": "elements_gallery_python.py",
+    "timeout_seconds": 60,
+    "required_data": [],
+    "uses_shared": true,
+    "shared_version": "0.1.0",
+    "stateful": false
+  },
+  "specific_settings": {}
+}

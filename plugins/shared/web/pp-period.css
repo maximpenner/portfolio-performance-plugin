@@ -1,0 +1,17 @@
+/* The look of <pp-period>. The box and its fields are those of pp-elements.css. */
+pp-period {
+    display: block;
+}
+
+/* the day and the time side by side, together wider than a field: room for both */
+.pp-period-moment {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 6px;
+    width: 18em;
+}
+
+.pp-fields .pp-period-moment .pp-input {
+    width: 100%;
+    min-width: 0;
+}

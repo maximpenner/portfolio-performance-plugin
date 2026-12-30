@@ -1,0 +1,803 @@
+<client id="1">
+  <version>70</version>
+  <baseCurrency>EUR</baseCurrency>
+  <securities>
+    <security id="2">
+      <uuid>c5fc77bf-92bd-5f21-b983-a4be2ce7619f</uuid>
+      <name>Gamma World ETF</name>
+      <currencyCode>EUR</currencyCode>
+      <isin>XX0000000037</isin>
+      <feed>MANUAL</feed>
+      <prices>
+        <price t="2017-02-01" v="4000000000"/>
+        <price t="2018-02-01" v="5000000000"/>
+        <price t="2018-08-01" v="5500000000"/>
+        <price t="2019-02-01" v="6000000000"/>
+        <price t="2019-12-30" v="6600000000"/>
+        <price t="2020-08-03" v="7000000000"/>
+        <price t="2020-12-30" v="7200000000"/>
+        <price t="2021-03-01" v="7500000000"/>
+        <price t="2021-12-30" v="7700000000"/>
+        <price t="2022-03-01" v="7800000000"/>
+        <price t="2022-12-30" v="7400000000"/>
+        <price t="2023-05-02" v="8000000000"/>
+        <price t="2023-12-29" v="8400000000"/>
+        <price t="2024-06-03" v="8800000000"/>
+        <price t="2024-12-30" v="9300000000"/>
+        <price t="2025-01-15" v="9500000000"/>
+        <price t="2025-12-30" v="9900000000"/>
+      </prices>
+      <attributes>
+        <map/>
+      </attributes>
+      <events/>
+      <isRetired>false</isRetired>
+      <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+    </security>
+    <security id="3">
+      <uuid>6631eff2-fded-5474-a861-c80230ad0718</uuid>
+      <name>Delta Tech ETF</name>
+      <currencyCode>EUR</currencyCode>
+      <isin>XX0000000045</isin>
+      <feed>MANUAL</feed>
+      <prices>
+        <price t="2019-04-01" v="2500000000"/>
+        <price t="2019-12-30" v="2900000000"/>
+        <price t="2020-04-01" v="3000000000"/>
+        <price t="2020-12-30" v="3300000000"/>
+        <price t="2021-04-01" v="3500000000"/>
+        <price t="2021-12-30" v="3700000000"/>
+        <price t="2022-10-04" v="3800000000"/>
+        <price t="2022-12-30" v="3600000000"/>
+        <price t="2023-11-01" v="4000000000"/>
+        <price t="2023-12-29" v="4200000000"/>
+        <price t="2024-02-01" v="4500000000"/>
+        <price t="2024-09-02" v="5000000000"/>
+        <price t="2024-12-30" v="5100000000"/>
+        <price t="2025-12-30" v="5500000000"/>
+      </prices>
+      <attributes>
+        <map/>
+      </attributes>
+      <events/>
+      <isRetired>false</isRetired>
+      <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+    </security>
+  </securities>
+  <watchlists/>
+  <accounts>
+    <account id="4">
+      <uuid>623a0cf7-9945-52fe-b58f-aac83d7d384a</uuid>
+      <name>Cash Account</name>
+      <currencyCode>EUR</currencyCode>
+      <isRetired>false</isRetired>
+      <transactions>
+        <account-transaction id="5">
+          <uuid>32578ff8-ed0d-5384-a759-3c65e6da3ccd</uuid>
+          <date>2017-01-02T00:00</date>
+          <currencyCode>EUR</currencyCode>
+          <amount>500000</amount>
+          <shares>0</shares>
+          <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+          <type>DEPOSIT</type>
+        </account-transaction>
+        <account-transaction id="6">
+          <uuid>e52d1224-28e4-5042-a223-e20501013ec8</uuid>
+          <date>2017-02-01T00:00</date>
+          <currencyCode>EUR</currencyCode>
+          <amount>40000</amount>
+          <security reference="2"/>
+          <crossEntry class="buysell" id="7">
+            <portfolio id="8">
+              <uuid>eb05928e-fe74-56be-8109-5f021d64e05f</uuid>
+              <name>Depot A</name>
+              <isRetired>false</isRetired>
+              <referenceAccount reference="4"/>
+              <transactions>
+                <portfolio-transaction id="9">
+                  <uuid>477df4ea-d533-5a80-8c86-ac354f8639c9</uuid>
+                  <date>2017-02-01T00:00</date>
+                  <currencyCode>EUR</currencyCode>
+                  <amount>40000</amount>
+                  <security reference="2"/>
+                  <crossEntry class="buysell" reference="7"/>
+                  <shares>1000000000</shares>
+                  <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                  <type>BUY</type>
+                </portfolio-transaction>
+                <portfolio-transaction id="10">
+                  <uuid>48db4ab0-04e0-5975-86bd-aedaf4262d65</uuid>
+                  <date>2018-02-01T00:00</date>
+                  <currencyCode>EUR</currencyCode>
+                  <amount>50000</amount>
+                  <security reference="2"/>
+                  <crossEntry class="buysell" id="11">
+                    <portfolio reference="8"/>
+                    <portfolioTransaction reference="10"/>
+                    <account reference="4"/>
+                    <accountTransaction id="12">
+                      <uuid>1629bd86-067a-5e64-aa64-3c7627fd7d43</uuid>
+                      <date>2018-02-01T00:00</date>
+                      <currencyCode>EUR</currencyCode>
+                      <amount>50000</amount>
+                      <security reference="2"/>
+                      <crossEntry class="buysell" reference="11"/>
+                      <shares>0</shares>
+                      <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                      <type>BUY</type>
+                    </accountTransaction>
+                  </crossEntry>
+                  <shares>1000000000</shares>
+                  <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                  <type>BUY</type>
+                </portfolio-transaction>
+                <portfolio-transaction id="13">
+                  <uuid>806d28c8-8d3d-598a-88c4-ceed3faa9007</uuid>
+                  <date>2019-02-01T00:00</date>
+                  <currencyCode>EUR</currencyCode>
+                  <amount>60000</amount>
+                  <security reference="2"/>
+                  <crossEntry class="buysell" id="14">
+                    <portfolio reference="8"/>
+                    <portfolioTransaction reference="13"/>
+                    <account reference="4"/>
+                    <accountTransaction id="15">
+                      <uuid>23a0aedb-94d2-5c2a-a427-1d33882a81db</uuid>
+                      <date>2019-02-01T00:00</date>
+                      <currencyCode>EUR</currencyCode>
+                      <amount>60000</amount>
+                      <security reference="2"/>
+                      <crossEntry class="buysell" reference="14"/>
+                      <shares>0</shares>
+                      <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                      <type>BUY</type>
+                    </accountTransaction>
+                  </crossEntry>
+                  <shares>1000000000</shares>
+                  <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                  <type>BUY</type>
+                </portfolio-transaction>
+                <portfolio-transaction id="16">
+                  <uuid>c36a60f8-c260-5f9f-a298-3b62e68cef1b</uuid>
+                  <date>2021-03-01T00:00</date>
+                  <currencyCode>EUR</currencyCode>
+                  <amount>112500</amount>
+                  <security reference="2"/>
+                  <crossEntry class="portfolio-transfer" id="17">
+                    <portfolioFrom reference="8"/>
+                    <transactionFrom reference="16"/>
+                    <portfolioTo id="18">
+                      <uuid>37bacf40-01b4-5452-a522-b85a94bb5177</uuid>
+                      <name>Depot B</name>
+                      <isRetired>false</isRetired>
+                      <referenceAccount reference="4"/>
+                      <transactions>
+                        <portfolio-transaction id="19">
+                          <uuid>61478d9f-94be-5bf4-a114-92e124e0a11d</uuid>
+                          <date>2018-08-01T00:00</date>
+                          <currencyCode>EUR</currencyCode>
+                          <amount>33000</amount>
+                          <security reference="2"/>
+                          <crossEntry class="buysell" id="20">
+                            <portfolio reference="18"/>
+                            <portfolioTransaction reference="19"/>
+                            <account reference="4"/>
+                            <accountTransaction id="21">
+                              <uuid>da88e890-0e62-55cd-8a28-be15f8d090a6</uuid>
+                              <date>2018-08-01T00:00</date>
+                              <currencyCode>EUR</currencyCode>
+                              <amount>33000</amount>
+                              <security reference="2"/>
+                              <crossEntry class="buysell" reference="20"/>
+                              <shares>0</shares>
+                              <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                              <type>BUY</type>
+                            </accountTransaction>
+                          </crossEntry>
+                          <shares>600000000</shares>
+                          <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                          <type>BUY</type>
+                        </portfolio-transaction>
+                        <portfolio-transaction id="22">
+                          <uuid>88f9d374-76ed-5f80-bd36-8c5358cae731</uuid>
+                          <date>2020-08-03T00:00</date>
+                          <currencyCode>EUR</currencyCode>
+                          <amount>28000</amount>
+                          <security reference="2"/>
+                          <crossEntry class="buysell" id="23">
+                            <portfolio reference="18"/>
+                            <portfolioTransaction reference="22"/>
+                            <account reference="4"/>
+                            <accountTransaction id="24">
+                              <uuid>c70a33c0-5de6-5b2d-98bc-f1ab83980c12</uuid>
+                              <date>2020-08-03T00:00</date>
+                              <currencyCode>EUR</currencyCode>
+                              <amount>28000</amount>
+                              <security reference="2"/>
+                              <crossEntry class="buysell" reference="23"/>
+                              <shares>0</shares>
+                              <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                              <type>BUY</type>
+                            </accountTransaction>
+                          </crossEntry>
+                          <shares>400000000</shares>
+                          <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                          <type>BUY</type>
+                        </portfolio-transaction>
+                        <portfolio-transaction id="25">
+                          <uuid>1652f070-7a69-5ecb-8d55-68a8c4d555b9</uuid>
+                          <date>2021-03-01T00:00</date>
+                          <currencyCode>EUR</currencyCode>
+                          <amount>112500</amount>
+                          <security reference="2"/>
+                          <crossEntry class="portfolio-transfer" reference="17"/>
+                          <shares>1500000000</shares>
+                          <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                          <type>TRANSFER_IN</type>
+                        </portfolio-transaction>
+                        <portfolio-transaction id="26">
+                          <uuid>89dcef07-c279-5208-ab50-9388fe51d88b</uuid>
+                          <date>2022-03-01T00:00</date>
+                          <currencyCode>EUR</currencyCode>
+                          <amount>39000</amount>
+                          <security reference="2"/>
+                          <crossEntry class="portfolio-transfer" id="27">
+                            <portfolioFrom reference="8"/>
+                            <transactionFrom id="28">
+                              <uuid>f2d38759-705a-5f64-92d4-2926ec38ed6f</uuid>
+                              <date>2022-03-01T00:00</date>
+                              <currencyCode>EUR</currencyCode>
+                              <amount>39000</amount>
+                              <security reference="2"/>
+                              <crossEntry class="portfolio-transfer" reference="27"/>
+                              <shares>500000000</shares>
+                              <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                              <type>TRANSFER_OUT</type>
+                            </transactionFrom>
+                            <portfolioTo reference="18"/>
+                            <transactionTo reference="26"/>
+                          </crossEntry>
+                          <shares>500000000</shares>
+                          <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                          <type>TRANSFER_IN</type>
+                        </portfolio-transaction>
+                        <portfolio-transaction id="29">
+                          <uuid>6981b590-bd37-515c-8f76-82f1dc885f6d</uuid>
+                          <date>2023-05-02T00:00</date>
+                          <currencyCode>EUR</currencyCode>
+                          <amount>96000</amount>
+                          <security reference="2"/>
+                          <crossEntry class="buysell" id="30">
+                            <portfolio reference="18"/>
+                            <portfolioTransaction reference="29"/>
+                            <account reference="4"/>
+                            <accountTransaction id="31">
+                              <uuid>348ef16e-8c22-58b6-b2d9-2510714eaaf0</uuid>
+                              <date>2023-05-02T00:00</date>
+                              <currencyCode>EUR</currencyCode>
+                              <amount>96000</amount>
+                              <security reference="2"/>
+                              <crossEntry class="buysell" reference="30"/>
+                              <shares>0</shares>
+                              <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                              <type>SELL</type>
+                            </accountTransaction>
+                          </crossEntry>
+                          <shares>1200000000</shares>
+                          <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                          <type>SELL</type>
+                        </portfolio-transaction>
+                        <portfolio-transaction id="32">
+                          <uuid>76830f55-e192-5707-af58-f6abb8ab84ae</uuid>
+                          <date>2024-06-03T00:00</date>
+                          <currencyCode>EUR</currencyCode>
+                          <amount>88000</amount>
+                          <security reference="2"/>
+                          <crossEntry class="portfolio-transfer" id="33">
+                            <portfolioFrom reference="18"/>
+                            <transactionFrom reference="32"/>
+                            <portfolioTo reference="8"/>
+                            <transactionTo id="34">
+                              <uuid>5a769e5c-1012-55ba-89e3-d2306d132f72</uuid>
+                              <date>2024-06-03T00:00</date>
+                              <currencyCode>EUR</currencyCode>
+                              <amount>88000</amount>
+                              <security reference="2"/>
+                              <crossEntry class="portfolio-transfer" reference="33"/>
+                              <shares>1000000000</shares>
+                              <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                              <type>TRANSFER_IN</type>
+                            </transactionTo>
+                          </crossEntry>
+                          <shares>1000000000</shares>
+                          <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                          <type>TRANSFER_OUT</type>
+                        </portfolio-transaction>
+                        <portfolio-transaction id="35">
+                          <uuid>33ae0426-9366-5410-83b9-e94d4cd0d7ac</uuid>
+                          <date>2022-10-04T00:00</date>
+                          <currencyCode>EUR</currencyCode>
+                          <amount>45600</amount>
+                          <security reference="3"/>
+                          <crossEntry class="portfolio-transfer" id="36">
+                            <portfolioFrom reference="18"/>
+                            <transactionFrom reference="35"/>
+                            <portfolioTo id="37">
+                              <uuid>cd4a5a51-b75f-59d1-8737-eab48832d9de</uuid>
+                              <name>Depot C</name>
+                              <isRetired>false</isRetired>
+                              <referenceAccount reference="4"/>
+                              <transactions>
+                                <portfolio-transaction id="38">
+                                  <uuid>fe1ea2ab-3c40-5d0b-a139-7d8e063f3724</uuid>
+                                  <date>2021-04-01T00:00</date>
+                                  <currencyCode>EUR</currencyCode>
+                                  <amount>17500</amount>
+                                  <security reference="3"/>
+                                  <crossEntry class="buysell" id="39">
+                                    <portfolio reference="37"/>
+                                    <portfolioTransaction reference="38"/>
+                                    <account reference="4"/>
+                                    <accountTransaction id="40">
+                                      <uuid>f1b1fc87-fdf6-5337-8807-075d061a8ed1</uuid>
+                                      <date>2021-04-01T00:00</date>
+                                      <currencyCode>EUR</currencyCode>
+                                      <amount>17500</amount>
+                                      <security reference="3"/>
+                                      <crossEntry class="buysell" reference="39"/>
+                                      <shares>0</shares>
+                                      <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                                      <type>BUY</type>
+                                    </accountTransaction>
+                                  </crossEntry>
+                                  <shares>500000000</shares>
+                                  <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                                  <type>BUY</type>
+                                </portfolio-transaction>
+                                <portfolio-transaction id="41">
+                                  <uuid>6ae607f0-42cc-585c-819f-1c67aa5ea0e0</uuid>
+                                  <date>2022-10-04T00:00</date>
+                                  <currencyCode>EUR</currencyCode>
+                                  <amount>45600</amount>
+                                  <security reference="3"/>
+                                  <crossEntry class="portfolio-transfer" reference="36"/>
+                                  <shares>1200000000</shares>
+                                  <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                                  <type>TRANSFER_IN</type>
+                                </portfolio-transaction>
+                                <portfolio-transaction id="42">
+                                  <uuid>33af3d95-1332-5089-8645-c98d0d3bfad3</uuid>
+                                  <date>2023-11-01T00:00</date>
+                                  <currencyCode>EUR</currencyCode>
+                                  <amount>56000</amount>
+                                  <security reference="3"/>
+                                  <crossEntry class="buysell" id="43">
+                                    <portfolio reference="37"/>
+                                    <portfolioTransaction reference="42"/>
+                                    <account reference="4"/>
+                                    <accountTransaction id="44">
+                                      <uuid>7afe1e27-a32a-57a1-96dc-cb9e53eb3881</uuid>
+                                      <date>2023-11-01T00:00</date>
+                                      <currencyCode>EUR</currencyCode>
+                                      <amount>56000</amount>
+                                      <security reference="3"/>
+                                      <crossEntry class="buysell" reference="43"/>
+                                      <shares>0</shares>
+                                      <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                                      <type>SELL</type>
+                                    </accountTransaction>
+                                  </crossEntry>
+                                  <shares>1400000000</shares>
+                                  <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                                  <type>SELL</type>
+                                </portfolio-transaction>
+                                <portfolio-transaction id="45">
+                                  <uuid>b6e9a6f4-b618-5978-897a-a4abe3acfb83</uuid>
+                                  <date>2024-02-01T00:00</date>
+                                  <currencyCode>EUR</currencyCode>
+                                  <amount>31500</amount>
+                                  <security reference="3"/>
+                                  <crossEntry class="buysell" id="46">
+                                    <portfolio reference="37"/>
+                                    <portfolioTransaction reference="45"/>
+                                    <account reference="4"/>
+                                    <accountTransaction id="47">
+                                      <uuid>15fc4543-106b-525b-98cc-7a647c19a608</uuid>
+                                      <date>2024-02-01T00:00</date>
+                                      <currencyCode>EUR</currencyCode>
+                                      <amount>31500</amount>
+                                      <security reference="3"/>
+                                      <crossEntry class="buysell" reference="46"/>
+                                      <shares>0</shares>
+                                      <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                                      <type>BUY</type>
+                                    </accountTransaction>
+                                  </crossEntry>
+                                  <shares>700000000</shares>
+                                  <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                                  <type>BUY</type>
+                                </portfolio-transaction>
+                              </transactions>
+                              <attributes>
+                                <map/>
+                              </attributes>
+                              <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                            </portfolioTo>
+                            <transactionTo reference="41"/>
+                          </crossEntry>
+                          <shares>1200000000</shares>
+                          <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                          <type>TRANSFER_OUT</type>
+                        </portfolio-transaction>
+                        <portfolio-transaction id="48">
+                          <uuid>783c7d26-ef4e-53a9-a0f3-418a989ccbda</uuid>
+                          <date>2022-10-04T00:00</date>
+                          <currencyCode>EUR</currencyCode>
+                          <amount>114000</amount>
+                          <security reference="3"/>
+                          <crossEntry class="portfolio-transfer" id="49">
+                            <portfolioFrom reference="8"/>
+                            <transactionFrom id="50">
+                              <uuid>48ef9c06-1cb4-5e75-a1ef-9426c56b828d</uuid>
+                              <date>2022-10-04T00:00</date>
+                              <currencyCode>EUR</currencyCode>
+                              <amount>114000</amount>
+                              <security reference="3"/>
+                              <crossEntry class="portfolio-transfer" reference="49"/>
+                              <shares>3000000000</shares>
+                              <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                              <type>TRANSFER_OUT</type>
+                            </transactionFrom>
+                            <portfolioTo reference="18"/>
+                            <transactionTo reference="48"/>
+                          </crossEntry>
+                          <shares>3000000000</shares>
+                          <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                          <type>TRANSFER_IN</type>
+                        </portfolio-transaction>
+                      </transactions>
+                      <attributes>
+                        <map/>
+                      </attributes>
+                      <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                    </portfolioTo>
+                    <transactionTo reference="25"/>
+                  </crossEntry>
+                  <shares>1500000000</shares>
+                  <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                  <type>TRANSFER_OUT</type>
+                </portfolio-transaction>
+                <portfolio-transaction reference="28"/>
+                <portfolio-transaction reference="34"/>
+                <portfolio-transaction id="51">
+                  <uuid>53caadc1-3103-53be-871f-bb2301c01145</uuid>
+                  <date>2025-01-15T00:00</date>
+                  <currencyCode>EUR</currencyCode>
+                  <amount>28500</amount>
+                  <security reference="2"/>
+                  <crossEntry class="buysell" id="52">
+                    <portfolio reference="8"/>
+                    <portfolioTransaction reference="51"/>
+                    <account reference="4"/>
+                    <accountTransaction id="53">
+                      <uuid>cf1729f0-1861-5294-bf5f-53c759ddf071</uuid>
+                      <date>2025-01-15T00:00</date>
+                      <currencyCode>EUR</currencyCode>
+                      <amount>28500</amount>
+                      <security reference="2"/>
+                      <crossEntry class="buysell" reference="52"/>
+                      <shares>0</shares>
+                      <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                      <type>BUY</type>
+                    </accountTransaction>
+                  </crossEntry>
+                  <shares>300000000</shares>
+                  <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                  <type>BUY</type>
+                </portfolio-transaction>
+                <portfolio-transaction id="54">
+                  <uuid>24684326-c94c-5e96-99c1-2d0aa71a1009</uuid>
+                  <date>2019-04-01T00:00</date>
+                  <currencyCode>EUR</currencyCode>
+                  <amount>50000</amount>
+                  <security reference="3"/>
+                  <crossEntry class="buysell" id="55">
+                    <portfolio reference="8"/>
+                    <portfolioTransaction reference="54"/>
+                    <account reference="4"/>
+                    <accountTransaction id="56">
+                      <uuid>b2b91b87-8b55-5183-b5f1-75bfc6a4f086</uuid>
+                      <date>2019-04-01T00:00</date>
+                      <currencyCode>EUR</currencyCode>
+                      <amount>50000</amount>
+                      <security reference="3"/>
+                      <crossEntry class="buysell" reference="55"/>
+                      <shares>0</shares>
+                      <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                      <type>BUY</type>
+                    </accountTransaction>
+                  </crossEntry>
+                  <shares>2000000000</shares>
+                  <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                  <type>BUY</type>
+                </portfolio-transaction>
+                <portfolio-transaction id="57">
+                  <uuid>5364140e-2fa9-54ce-982e-f4147d285e4d</uuid>
+                  <date>2020-04-01T00:00</date>
+                  <currencyCode>EUR</currencyCode>
+                  <amount>60000</amount>
+                  <security reference="3"/>
+                  <crossEntry class="buysell" id="58">
+                    <portfolio reference="8"/>
+                    <portfolioTransaction reference="57"/>
+                    <account reference="4"/>
+                    <accountTransaction id="59">
+                      <uuid>2be40f4a-6b75-5b78-9107-7c2622d23963</uuid>
+                      <date>2020-04-01T00:00</date>
+                      <currencyCode>EUR</currencyCode>
+                      <amount>60000</amount>
+                      <security reference="3"/>
+                      <crossEntry class="buysell" reference="58"/>
+                      <shares>0</shares>
+                      <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                      <type>BUY</type>
+                    </accountTransaction>
+                  </crossEntry>
+                  <shares>2000000000</shares>
+                  <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                  <type>BUY</type>
+                </portfolio-transaction>
+                <portfolio-transaction reference="50"/>
+                <portfolio-transaction id="60">
+                  <uuid>60d92196-4b70-55b6-a27f-391fc192fcd6</uuid>
+                  <date>2024-09-02T00:00</date>
+                  <currencyCode>EUR</currencyCode>
+                  <amount>30000</amount>
+                  <security reference="3"/>
+                  <crossEntry class="buysell" id="61">
+                    <portfolio reference="8"/>
+                    <portfolioTransaction reference="60"/>
+                    <account reference="4"/>
+                    <accountTransaction id="62">
+                      <uuid>ab4b5611-1bc0-5713-9d82-06bf6d100f9c</uuid>
+                      <date>2024-09-02T00:00</date>
+                      <currencyCode>EUR</currencyCode>
+                      <amount>30000</amount>
+                      <security reference="3"/>
+                      <crossEntry class="buysell" reference="61"/>
+                      <shares>0</shares>
+                      <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                      <type>BUY</type>
+                    </accountTransaction>
+                  </crossEntry>
+                  <shares>600000000</shares>
+                  <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+                  <type>BUY</type>
+                </portfolio-transaction>
+              </transactions>
+              <attributes>
+                <map/>
+              </attributes>
+              <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+            </portfolio>
+            <portfolioTransaction reference="9"/>
+            <account reference="4"/>
+            <accountTransaction reference="6"/>
+          </crossEntry>
+          <shares>0</shares>
+          <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+          <type>BUY</type>
+        </account-transaction>
+        <account-transaction reference="12"/>
+        <account-transaction reference="21"/>
+        <account-transaction reference="15"/>
+        <account-transaction reference="24"/>
+        <account-transaction reference="31"/>
+        <account-transaction reference="53"/>
+        <account-transaction reference="56"/>
+        <account-transaction reference="59"/>
+        <account-transaction reference="40"/>
+        <account-transaction reference="44"/>
+        <account-transaction reference="47"/>
+        <account-transaction reference="62"/>
+      </transactions>
+      <attributes>
+        <map/>
+      </attributes>
+      <updatedAt>2026-01-01T00:00:00Z</updatedAt>
+    </account>
+  </accounts>
+  <portfolios>
+    <portfolio reference="8"/>
+    <portfolio reference="18"/>
+    <portfolio reference="37"/>
+  </portfolios>
+  <plans/>
+  <taxonomies/>
+  <dashboards/>
+  <properties/>
+  <settings>
+    <bookmarks>
+      <bookmark>
+        <label>finance.yahoo.com</label>
+        <pattern>https://finance.yahoo.com/quote/{tickerSymbol}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>onvista.de</label>
+        <pattern>https://www.onvista.de/suche.html?SEARCH_VALUE={isin}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>finanzen.net</label>
+        <pattern>https://www.finanzen.net/suchergebnis.asp?frmAktiensucheTextfeld={isin}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>ariva.de</label>
+        <pattern>https://www.ariva.de/{isin}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>justetf.com  (ETF)</label>
+        <pattern>https://www.justetf.com/etf-profile.html?isin={isin}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>fondsweb.com</label>
+        <pattern>https://www.fondsweb.com/{isin}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>morningstar.de</label>
+        <pattern>https://www.morningstar.de/de/funds/SecuritySearchResults.aspx?type=ALL&amp;search={isin}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>extraETF.com (ETF)</label>
+        <pattern>https://extraetf.com/etf-profile/{isin}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>alleaktien.de (Share)</label>
+        <pattern>https://www.alleaktien.de/data/{isin}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>comdirect.de (Share)</label>
+        <pattern>https://www.comdirect.de/inf/aktien/{isin}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>comdirect.de (ETF)</label>
+        <pattern>https://www.comdirect.de/inf/etfs/{isin}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>divvydiary.com</label>
+        <pattern>https://divvydiary.com/symbols/{isin}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>trackingdifferences.com (ETF)</label>
+        <pattern>https://www.trackingdifferences.com/ETF/ISIN/{isin}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>tradingview.com</label>
+        <pattern>https://www.tradingview.com/chart/?symbol=XETR:{tickerSymbolPrefix}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>cnbc.com (Share)</label>
+        <pattern>https://www.cnbc.com/quotes/{tickerSymbolPrefix}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>nasdaq.com (Share)</label>
+        <pattern>https://www.nasdaq.com/market-activity/stocks/{tickerSymbolPrefix}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>aktienfinder.net (Share)</label>
+        <pattern>https://aktienfinder.net/aktien-profil/{isin}</pattern>
+      </bookmark>
+      <bookmark>
+        <label>aktien.guide (Share)</label>
+        <pattern>http://aktien.guide/isin/aktien/{isin}</pattern>
+      </bookmark>
+    </bookmarks>
+    <attributeTypes>
+      <attribute-type>
+        <id>logo</id>
+        <name>Logo</name>
+        <columnLabel>Logo</columnLabel>
+        <target>name.abuchen.portfolio.model.Security</target>
+        <type>java.lang.String</type>
+        <converterClass>name.abuchen.portfolio.model.AttributeType$ImageConverter</converterClass>
+      </attribute-type>
+      <attribute-type>
+        <id>logo</id>
+        <name>Logo</name>
+        <columnLabel>Logo</columnLabel>
+        <target>name.abuchen.portfolio.model.Account</target>
+        <type>java.lang.String</type>
+        <converterClass>name.abuchen.portfolio.model.AttributeType$ImageConverter</converterClass>
+      </attribute-type>
+      <attribute-type>
+        <id>logo</id>
+        <name>Logo</name>
+        <columnLabel>Logo</columnLabel>
+        <target>name.abuchen.portfolio.model.Portfolio</target>
+        <type>java.lang.String</type>
+        <converterClass>name.abuchen.portfolio.model.AttributeType$ImageConverter</converterClass>
+      </attribute-type>
+      <attribute-type>
+        <id>logo</id>
+        <name>Logo</name>
+        <columnLabel>Logo</columnLabel>
+        <target>name.abuchen.portfolio.model.InvestmentPlan</target>
+        <type>java.lang.String</type>
+        <converterClass>name.abuchen.portfolio.model.AttributeType$ImageConverter</converterClass>
+      </attribute-type>
+      <attribute-type>
+        <id>ter</id>
+        <name>Total Expense Ratio (TER)</name>
+        <columnLabel>TER</columnLabel>
+        <source>ter</source>
+        <target>name.abuchen.portfolio.model.Security</target>
+        <type>java.lang.Double</type>
+        <converterClass>name.abuchen.portfolio.model.AttributeType$PercentConverter</converterClass>
+      </attribute-type>
+      <attribute-type>
+        <id>aum</id>
+        <name>Assets under Management</name>
+        <columnLabel>AUM</columnLabel>
+        <target>name.abuchen.portfolio.model.Security</target>
+        <type>java.lang.Long</type>
+        <converterClass>name.abuchen.portfolio.model.AttributeType$AmountPlainConverter</converterClass>
+      </attribute-type>
+      <attribute-type>
+        <id>vendor</id>
+        <name>Vendor</name>
+        <columnLabel>Vendor</columnLabel>
+        <source>vendor</source>
+        <target>name.abuchen.portfolio.model.Security</target>
+        <type>java.lang.String</type>
+        <converterClass>name.abuchen.portfolio.model.AttributeType$StringConverter</converterClass>
+      </attribute-type>
+      <attribute-type>
+        <id>acquisitionFee</id>
+        <name>Acquisition Fee (percentage)</name>
+        <columnLabel>Acquisition Fee</columnLabel>
+        <target>name.abuchen.portfolio.model.Security</target>
+        <type>java.lang.Double</type>
+        <converterClass>name.abuchen.portfolio.model.AttributeType$PercentConverter</converterClass>
+      </attribute-type>
+      <attribute-type>
+        <id>managementFee</id>
+        <name>Management Fee (percentage)</name>
+        <columnLabel>Management Fee</columnLabel>
+        <target>name.abuchen.portfolio.model.Security</target>
+        <type>java.lang.Double</type>
+        <converterClass>name.abuchen.portfolio.model.AttributeType$PercentConverter</converterClass>
+      </attribute-type>
+    </attributeTypes>
+    <configurationSets>
+      <entry>
+        <string>reporting-periods</string>
+        <config-set>
+          <configurations/>
+        </config-set>
+      </entry>
+      <entry>
+        <string>name.abuchen.portfolio.ui.views.StatementOfAssetsViewer</string>
+        <config-set>
+          <configurations>
+            <config>
+              <uuid>90343d4b-50b8-490d-890d-57f9d9137c78</uuid>
+              <name>Standard</name>
+              <data>{&quot;items&quot;:[{&quot;id&quot;:&quot;0&quot;,&quot;width&quot;:80},{&quot;id&quot;:&quot;1&quot;,&quot;width&quot;:300},{&quot;id&quot;:&quot;2&quot;,&quot;width&quot;:80},{&quot;id&quot;:&quot;4&quot;,&quot;width&quot;:60},{&quot;id&quot;:&quot;5&quot;,&quot;width&quot;:80},{&quot;id&quot;:&quot;6&quot;,&quot;width&quot;:80},{&quot;id&quot;:&quot;note&quot;,&quot;width&quot;:200}]}</data>
+            </config>
+          </configurations>
+        </config-set>
+      </entry>
+      <entry>
+        <string>client-filter-definitions</string>
+        <config-set>
+          <configurations/>
+        </config-set>
+      </entry>
+      <entry>
+        <string>client-filter-selection</string>
+        <config-set>
+          <configurations/>
+        </config-set>
+      </entry>
+    </configurationSets>
+  </settings>
+</client>
