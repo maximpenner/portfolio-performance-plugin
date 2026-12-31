@@ -77,6 +77,7 @@ left_out: List[str] = []
 # the settings of a plugin, a file in its folder, and what must be in it
 SETTINGS_FILE = "plugin.json"
 SETTINGS_SCHEMA = API / "plugin.schema.json"
+INPUT_SCHEMA = API / "input.schema.json"
 COMMON = "common_settings"
 
 # the version of this repository, which apply.sh hands to Portfolio Performance
@@ -219,6 +220,7 @@ def check_settings(folder: str) -> Problems:
     if list(plugin) != fields:
         problems.append("the common settings must be these, in this order: %s" % ", ".join(fields))
 
+    problems.extend(check_input_version(plugin))
     problems.extend(check_needed_version(plugin))
 
     script = name_of(folder) + LANGUAGE_FOLDERS[folder.split("/")[0]]
@@ -228,6 +230,23 @@ def check_settings(folder: str) -> Problems:
         problems.append("the script %s does not exist" % script)
 
     return ["%s: %s" % (relative(file), problem) for problem in problems]
+
+
+def check_input_version(plugin: Dict) -> Problems:
+    """The version of the input a plugin was written for, against the one of its definition."""
+    needed, version = plugin["input_version"], input_version()
+    if fits(version_of(version), version_of(needed)):
+        return []
+    return ["it needs version %s of the input, which has version %s" % (needed, version)]
+
+
+def input_version() -> str:
+    return json.loads(INPUT_SCHEMA.read_text(encoding="utf-8"))["properties"]["apiVersion"]["const"]
+
+
+def fits(version: Tuple[int, ...], needed: Tuple[int, ...]) -> bool:
+    """Whether what was written for one version works with another, as in VersionNumber.java."""
+    return version[0] == needed[0] and version >= needed
 
 
 def check_needed_version(plugin: Dict) -> Problems:
@@ -240,7 +259,7 @@ def check_needed_version(plugin: Dict) -> Problems:
     if needed_parts is None:
         return ['"shared_version" must be a version like "0.1.0"']
     # what is wrong with the version of the shared files is reported once, not for each plugin
-    if parts is None or (parts[0] == needed_parts[0] and parts >= needed_parts):
+    if parts is None or fits(parts, needed_parts):
         return []
     return ['it needs version %s of plugins/shared, which has version %s' % (needed, shared_facts()["version"])]
 
@@ -281,9 +300,11 @@ def check_shared_version() -> Problems:
         problems.append('"description" is missing')
 
     source = (PLUGINS / "shared" / "python" / "parse" / "document.py").read_text(encoding="utf-8")
-    api_version = re.search(r"^SUPPORTED_API_VERSION = (\d+)$", source, re.MULTILINE)
-    if api_version is None or facts.get("input_api_version") != int(api_version[1]):
-        problems.append('"input_api_version" is not the SUPPORTED_API_VERSION of parse/document.py')
+    supported = re.search(r'^SUPPORTED_API_VERSION = "(.+)"$', source, re.MULTILINE)
+    if supported is None or facts.get("input_version") != supported[1]:
+        problems.append('"input_version" is not the SUPPORTED_API_VERSION of parse/document.py')
+    elif supported[1] != input_version():
+        problems.append('"input_version" is not the version of the input, %s' % input_version())
 
     vendor = PLUGINS / "shared" / "web" / "vendor"
     libraries = {folder.name: library_version(folder) for folder in vendor.iterdir() if folder.is_dir()}

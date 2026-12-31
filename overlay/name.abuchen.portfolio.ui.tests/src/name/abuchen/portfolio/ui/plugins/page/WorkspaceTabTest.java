@@ -27,7 +27,9 @@ public class WorkspaceTabTest
 
     private static final LocalDateTime CHANGED = LocalDateTime.of(2026, 12, 26, 10, 20, 50);
 
-    private static final String EMPTY = "There are no files in it yet.";
+    private static final String NAMES_ONLY = "The list below shows only file names";
+
+    private static final String EMPTY = "This folder is still empty.";
 
     private static File file(String name, long size)
     {
@@ -68,7 +70,8 @@ public class WorkspaceTabTest
                         + entry("&quot;a&quot; &amp; b", "0") + "</details>" //
                         + entry("sidebar.json", "41") + "</details>"));
         assertThat(html, not(containsString(EMPTY)));
-        assertThat(html, not(containsString("There is more")));
+        assertThat(html, containsString(NAMES_ONLY));
+        assertThat(html, not(containsString("Only the first")));
         assertThat(html, not(containsString("class=\"problem\"")));
     }
 
@@ -79,6 +82,8 @@ public class WorkspaceTabTest
         {
             assertThat(tab(content, true), containsString(EMPTY));
             assertThat(tab(content, true), not(containsString("<details")));
+            // there is no list to explain
+            assertThat(tab(content, true), not(containsString(NAMES_ONLY)));
         }
     }
 
@@ -87,7 +92,7 @@ public class WorkspaceTabTest
     {
         String html = tab(new Folder("local", List.of(), List.of(file("a", 1)), true, false), false);
 
-        assertThat(html, containsString("There is more; only "
+        assertThat(html, containsString("Only the first "
                         + NumberFormat.getIntegerInstance().format(LocalFolder.MAX_ENTRIES) + " folders and files"));
     }
 

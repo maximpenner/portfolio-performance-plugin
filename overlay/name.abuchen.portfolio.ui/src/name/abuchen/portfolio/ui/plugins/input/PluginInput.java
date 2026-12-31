@@ -35,8 +35,12 @@ import name.abuchen.portfolio.util.Interval;
 @SuppressWarnings("nls")
 public final class PluginInput
 {
-    /** incremented whenever the structure changes incompatibly */
-    public static final int API_VERSION = 3;
+    /**
+     * The version of the document. The first number goes up when something is
+     * changed or removed, the second when something is added, the third when an
+     * error is corrected. A plugin names the version it was written for.
+     */
+    public static final String API_VERSION = "0.1.0";
 
     /**
      * What has to be read from the user interface. Captured on the UI thread;

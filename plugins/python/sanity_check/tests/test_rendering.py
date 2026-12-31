@@ -75,7 +75,7 @@ class PageTest(unittest.TestCase):
         html = content_of(render_page(calculate(document), document.gui))
 
         self.assertEqual(tiles_of(html), {"Transactions checked": "9", "Errors": "0", "Warnings": "0"})
-        self.assertIn('<div class="pp-notice pp-notice-info">Nothing was found', html)
+        self.assertIn('<div class="pp-notice pp-notice-info">No problems found', html)
         self.assertNotIn("<table", html)
         # no error, so nothing stands out
         self.assertNotIn("pp-negative", html)
@@ -113,7 +113,7 @@ class PageTest(unittest.TestCase):
 
         self.assertEqual(tiles_of(html), {"Transactions checked": "3", "Errors": "1", "Warnings": "1"})
         self.assertIn('<div class="pp-tile-value"><span class="pp-negative">1</span></div>', html)
-        self.assertNotIn("Nothing was found", html)
+        self.assertNotIn("No problems found", html)
 
     def test_a_warning_does_not_stand_out_like_an_error(self):
         html = render(buy("2024-01-10", "10"), buy("2025-06-01", "1"))
@@ -148,7 +148,7 @@ class PageTest(unittest.TestCase):
                     "02/01/2024",
                     "Sell",
                     "Example ETF",
-                    "The securities account Depot P holds 10; 5 are missing.",
+                    "The securities account Depot P holds only 10; 5 are missing.",
                     "15",
                     "1,650.00 EUR",
                     "Depot P",
@@ -229,11 +229,11 @@ class WordingTest(unittest.TestCase):
         )
         self.assertEqual(
             self.wrong(buy("2024-01-10", "1.5"), transfer("2024-02-01", "2", DEPOT, OTHER_DEPOT)),
-            ["The securities account Depot P holds 1.5; 0.5 are missing."],
+            ["The securities account Depot P holds only 1.5; 0.5 are missing."],
         )
 
     def test_warnings(self):
-        self.assertEqual(self.wrong(dividend("2024-01-10")), ["No share of the security had come by this day."])
+        self.assertEqual(self.wrong(dividend("2024-01-10")), ["No shares of this security had arrived by this day."])
         self.assertEqual(
             self.wrong(buy("2024-01-10", "1"), buy("2024-01-10", "1")), ["2 transactions are the same."] * 2
         )

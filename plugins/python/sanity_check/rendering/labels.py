@@ -17,14 +17,16 @@ TRANSACTIONS = "Transactions checked"
 ERRORS = "Errors"
 WARNINGS = "Warnings"
 
-NOTHING_FOUND = "Nothing was found: every transaction passed every check."
+NOTHING_FOUND = "No problems found: every transaction passed every check."
 
 # the checks, one section each
 CHECKS_HEADING = "The checks"
 CHECKS_INTRODUCTION = (
-    "Every transaction of the file is checked, whatever is selected in Portfolio Performance. An error is "
-    "something that cannot be. A warning can be right, but is worth a second look. A click on a line shows what "
-    "the check looks for and the transactions it found. The checks that found something come first."
+    (
+        "Every transaction in the file is checked, no matter what is selected in Portfolio Performance. Click a "
+        "check to see what it looks for and which transactions it found. Checks that found something come first."
+    ),
+    "An error is something that cannot be right. A warning may be right, but deserves a second look.",
 )
 
 # in the line of a check, behind its name
@@ -54,34 +56,35 @@ CHECK_TITLES = {
 
 CHECK_MEANINGS = {
     Check.MISSING_PART: (
-        "A transaction without something its type needs: a purchase without a security, shares, a securities "
-        "account or a cash account, a transfer without the account it leads to, a dividend without a security."
+        "Something is missing that this type of transaction needs. Examples: a purchase without a security, "
+        "shares, a securities account or a cash account; a transfer without the account it goes to; a dividend "
+        "without a security."
     ),
     Check.UNKNOWN_REFERENCE: (
-        "A transaction that names a security, a securities account or a cash account that the file does not "
-        "have, for example a transfer to an account that was deleted."
+        "The transaction names a security, a securities account or a cash account that is not in the file, for "
+        "example a transfer to a deleted account."
     ),
-    Check.SAME_ACCOUNT: "A transfer that leads to the account it comes from.",
-    Check.BELOW_ZERO: "Shares, an amount, a fee, a tax or a gross value below zero.",
-    Check.WRONG_CURRENCY: "Money that is booked in a cash account in another currency than that of the account.",
+    Check.SAME_ACCOUNT: "The transfer goes to the same account it comes from.",
+    Check.BELOW_ZERO: "The shares, the amount, a fee, a tax or a gross value are below zero.",
+    Check.WRONG_CURRENCY: "The money is booked in another currency than that of the cash account.",
     Check.COSTS_EXCEED_AMOUNT: (
-        "A purchase or an inbound delivery whose fees and taxes are more than its amount, which contains them."
+        "The fees and taxes of a purchase or an inbound delivery are higher than its amount, although the amount "
+        "includes them."
     ),
     Check.MORE_SHARES_THAN_HELD: (
-        "A sale, an outbound delivery or a transfer of more shares than the securities account holds at that "
-        "moment. The shares are counted from the first transaction on; within a day, shares come before they go."
+        "A sale, an outbound delivery or a transfer takes more shares than the securities account holds at that "
+        "moment. The shares are counted from the first transaction on. Within a day, incoming shares are counted "
+        "before outgoing ones."
     ),
     Check.DIVIDEND_WITHOUT_SHARES: (
-        "A dividend for a security of which no share had come into a securities account by that day."
+        "The dividend is dated before the first shares of the security came into a securities account."
     ),
-    Check.DUPLICATE: (
-        "Transactions of one day that are the same in type, security, accounts, shares and amount."
-    ),
-    Check.IN_THE_FUTURE: "A transaction dated after today.",
-    Check.NOTHING_BOOKED: "A transaction with an amount of zero that is not a delivery or a transfer of shares.",
+    Check.DUPLICATE: "Several transactions of the same day have the same type, security, accounts, shares and amount.",
+    Check.IN_THE_FUTURE: "The transaction is dated after today.",
+    Check.NOTHING_BOOKED: "The amount is zero, although the transaction is not a delivery or a transfer of shares.",
     Check.BROKEN_REFERENCE: (
-        "A note with a reference, which starts with ppta-, to a transaction that the file does not have, or that "
-        "fits more than one."
+        "The note contains a reference (it starts with ppta-) to a transaction that is not in the file, or the "
+        "reference fits more than one transaction."
     ),
 }
 
@@ -108,8 +111,8 @@ WRONG_CURRENCY = "The amount is in %s, the cash account %s in %s."
 # currency of what arrives, name and currency of the receiving cash account
 WRONG_TARGET_CURRENCY = "What arrives is in %s, the cash account %s in %s."
 COSTS_EXCEED_AMOUNT = "Fees and taxes are %s."  # their sum
-MORE_SHARES_THAN_HELD = "The securities account %s holds %s; %s are missing."  # its name, the shares held, missing
-DIVIDEND_WITHOUT_SHARES = "No share of the security had come by this day."
+MORE_SHARES_THAN_HELD = "The securities account %s holds only %s; %s are missing."  # its name, the shares held, missing
+DIVIDEND_WITHOUT_SHARES = "No shares of this security had arrived by this day."
 DUPLICATE = "%s transactions are the same."  # how many
 IN_THE_FUTURE = "After today, %s."  # today
 NOTHING_BOOKED = "The amount is zero."

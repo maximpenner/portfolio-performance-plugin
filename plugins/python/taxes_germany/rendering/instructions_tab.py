@@ -22,6 +22,7 @@ def instructions_tab(results: Results, formatter: Formatter) -> Markup:
         section(labels.EXAMPLE_HEADING, key_values(labels.EXAMPLE)),
         section(labels.USE_HEADING, paragraph(labels.USE_EXPLAINED), key_values(labels.USE)),
         section(labels.ASSIGNING_HEADING, key_values(labels.ASSIGNING)),
+        section(labels.MARGIN_HEADING, paragraph(labels.MARGIN_EXPLAINED), key_values(labels.MARGIN)),
     )
 
 

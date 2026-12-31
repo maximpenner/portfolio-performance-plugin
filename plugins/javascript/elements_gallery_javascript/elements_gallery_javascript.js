@@ -289,8 +289,8 @@
     // ------------------------------------------------------------- page
 
     document.body.append(
-        render.paragraph('Every graphical element of plugins/shared/web, built by a JavaScript plugin with '
-            + 'made-up data. Below each one is the HTML that makes it. Theme: ' + ppInput.gui.theme + '.', true),
+        render.paragraph('All graphical elements of plugins/shared/web with made-up data, built by a JavaScript '
+            + 'plugin. The HTML of each element is shown below it. Current theme: ' + ppInput.gui.theme + '.', true),
         render.tabs([
             ['Text', textTab()],
             ['Tiles', tilesTab()],

@@ -106,7 +106,7 @@ class LossPotsTabTest(unittest.TestCase):
         listed = above[above.index("<h2>What to enter</h2>") :]
         # the fields; those at the start are one for each pot
         self.assertEqual(re.findall(r"<dt>([^<]*)</dt>", listed), ["Losses at the start", "External losses"])
-        for part in ("those from before the first transaction", "box spreads"):
+        for part in ("losses from before the first transaction", "box spreads"):
             self.assertIn(part, text_of(listed))
 
     def test_the_window_of_a_year(self):

@@ -27,8 +27,22 @@ plugin `save_input` writes it to a file, if you
 [allow it](../writing-a-plugin.md#running-a-plugin-without-pp). For the Kommer
 sample file that ships with PP the document is about 1.3 MB and takes PP well under a second to build.
 
-`apiVersion` is `3`. It goes up whenever the format changes in a way that can
-break a script. A field that is added does not raise it.
+## The version of the input
+
+`apiVersion` is `0.1.0`. A plugin says in its `plugin.json` for which version it
+was written:
+
+```json
+"input_version": "0.1.0"
+```
+
+PP compares the two before it shows the plugin. A plugin that does not fit is
+left out, and the page behind **Plugins** says why. Which versions fit, and
+which number goes up after which change, is the same as for
+[the shared files](../writing-a-plugin.md#the-version-of-the-shared-files): a
+field that is added raises the second number, and plugins keep working. Only
+if a field is changed or removed, the first number goes up, and plugins must be
+adapted.
 
 ## Sections
 

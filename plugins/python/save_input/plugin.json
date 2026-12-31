@@ -2,10 +2,11 @@
   "$schema": "../../../docs/api/plugin.schema.json",
   "common_settings": {
     "display_name": "Save Input",
-    "description": "The input is the data Portfolio Performance hands to the plugins. This plugin can save all of it as a file, to run a plugin without Portfolio Performance. It saves nothing unless that is switched on in its plugin.json. Other plugins get only the sections they ask for.",
+    "description": "Saves the data that Portfolio Performance passes to plugins, so that you can run a plugin on its own. Nothing is saved until you allow it in the plugin.json of this plugin.",
     "script": "save_input.py",
     "timeout_seconds": 60,
     "required_data": "all",
+    "input_version": "0.1.0",
     "uses_shared": true,
     "shared_version": "0.1.0",
     "stateful": false

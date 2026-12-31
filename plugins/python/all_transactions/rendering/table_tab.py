@@ -27,7 +27,7 @@ _COLUMNS = (
 
 def table_tab(listing: Listing, formatter: Formatter) -> Markup:
     return markup(
-        paragraph(labels.TABLE_INTRODUCTION, muted=True),
+        *(paragraph(text, muted=True) for text in labels.TABLE_INTRODUCTION),
         table(_COLUMNS, [_row(entry, formatter) for entry in reversed(listing.entries)], sortable=True),
     )
 

@@ -113,7 +113,7 @@ class VerdictTest(unittest.TestCase):
 
     def test_all_checks_passed(self):
         tab = tranches_of(self.document)
-        self.assertIn("All checks passed: after each of the 3 transactions the tranches added up", tab)
+        self.assertIn("All checks passed. After each of the 3 transactions, the tranches added up", tab)
         self.assertNotIn(ERROR_NOTICE, tab)
 
     def test_a_difference_to_portfolio_performance(self):
@@ -134,8 +134,8 @@ class VerdictTest(unittest.TestCase):
 
     def test_nothing_to_compare_with(self):
         tab = tranches_of(replace(self.document, statement_of_assets=None))
-        self.assertIn("After each of the 3 transactions the tranches added up to the shares booked.", tab)
-        self.assertIn("handed over no figures of its own", tab)
+        self.assertIn("After each of the 3 transactions, the tranches added up to the shares booked.", tab)
+        self.assertIn("provided no figures of its own", tab)
         self.assertNotIn(ERROR_NOTICE, tab)
 
 

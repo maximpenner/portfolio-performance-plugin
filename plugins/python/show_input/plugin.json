@@ -2,10 +2,11 @@
   "$schema": "../../../docs/api/plugin.schema.json",
   "common_settings": {
     "display_name": "Show Input",
-    "description": "The input is the data Portfolio Performance hands to the plugins. This page lists all of it, section by section, with the size and a shortened view of the content. Other plugins get only the sections they ask for.",
+    "description": "Shows all the data that Portfolio Performance can pass to a plugin, section by section. A plugin only receives the sections it asks for.",
     "script": "show_input.py",
     "timeout_seconds": 60,
     "required_data": "all",
+    "input_version": "0.1.0",
     "uses_shared": true,
     "shared_version": "0.1.0",
     "stateful": false

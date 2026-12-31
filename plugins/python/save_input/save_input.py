@@ -132,11 +132,11 @@ def save(content: bytes) -> None:
 def not_saved_page() -> str:
     return markup(
         notice("Nothing was saved."),
-        paragraph("This plugin saves only if you allow it. To do so, change its settings by hand:"),
+        paragraph("This plugin only saves something if you allow it. To do so, change this setting by hand:"),
         key_values([("File", "plugins/python/save_input/plugin.json"), ("Setting", '"%s": true' % SETTING)]),
         paragraph(
-            "Then open this page again. From then on, all data of the file that is open in Portfolio Performance is "
-            "saved each time this page is opened, until the setting is false again.",
+            "Then open this page again. From then on, all data of the open file is saved each time you open this page. "
+            "To stop this, set the setting back to false.",
             muted=True,
         ),
     )
@@ -148,11 +148,15 @@ def saved_page(size: int) -> str:
         key_values([("File", TARGET.as_posix()), ("Size", "%s bytes" % format(size, ","))]),
         paragraph(
             "The file is in the folder of the repository. It contains all data of the file that is open in "
-            "Portfolio Performance. Opening this page again replaces it, until the setting \"%s\" is false in "
-            "plugin.json." % SETTING,
+            "Portfolio Performance.",
             muted=True,
         ),
-        paragraph("To run a plugin with it, from the folder of the repository:"),
+        paragraph(
+            "Each time you open this page, the file is replaced. To stop this, set \"%s\" to false in plugin.json."
+            % SETTING,
+            muted=True,
+        ),
+        paragraph("To run a plugin with this file, use this command in the folder of the repository:"),
         paragraph(element("code", EXAMPLE % (TARGET.as_posix(), (OUTPUT / "page.html").as_posix()))),
     )
 

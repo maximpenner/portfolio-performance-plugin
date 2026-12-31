@@ -14,7 +14,7 @@ def tab(file) -> str:
 
 class LocationTest(unittest.TestCase):
     def test_a_choice_for_each_securities_account(self):
-        table = table_after(tab(example()), "Where the bank of each securities account is")
+        table = table_after(tab(example()), "Choose where the bank of each securities account is")
         lines = lines_of(table)
 
         self.assertEqual(
@@ -26,7 +26,7 @@ class LocationTest(unittest.TestCase):
             '<select class="pp-select" data-tax-location="Q" aria-label="Location: Depot Q">'
             '<option value="germany">in Germany</option><option value="abroad">abroad</option></select>',
         )
-        self.assertIn("counts as one in Germany until \u201cabroad\u201d is chosen", tab(example()))
+        self.assertIn("Every bank counts as one in Germany until you choose \u201cabroad\u201d.", tab(example()))
 
     def test_also_for_one_that_holds_nothing_any_more(self):
         bookings = [booking(BUY, "2024-03-01", "5", ETF, P), booking(SELL, "2024-04-01", "5", ETF, P)]

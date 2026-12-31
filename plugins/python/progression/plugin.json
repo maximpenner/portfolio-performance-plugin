@@ -2,10 +2,11 @@
   "$schema": "../../../docs/api/plugin.schema.json",
   "common_settings": {
     "display_name": "Progression",
-    "description": "The net worth on each day of a period, with its highest and its lowest point, the largest drawdown, the longest time until a top was reached again, and an exponential curve with its gain per year.",
+    "description": "Shows your net worth over time, with its highest and lowest point, the largest drawdown, the longest time below a previous top, and an exponential curve with its yearly gain.",
     "script": "progression.py",
     "timeout_seconds": 60,
     "required_data": ["securities", "accounts", "portfolios", "transactions", "exchangeRates"],
+    "input_version": "0.1.0",
     "uses_shared": true,
     "shared_version": "0.2.0",
     "stateful": false

@@ -78,7 +78,8 @@
 
     // ------------------------------------------------------ what is shown
 
-    const years = byId('data-tax-year');
+    // the years, and the securities accounts in them
+    const sections = byId('data-tax-section');
     const lines = byId('data-tax-line');
 
     /** The ids of the securities that are worth a line, of their securities accounts and of their years. */
@@ -95,7 +96,7 @@
     page.show(function (results) {
         const shown = shownOf(results.rows);
 
-        years.forEach((year, name) => { year.hidden = !shown.has(name); });
+        sections.forEach((section, name) => { section.hidden = !shown.has(name); });
         lines.forEach((line, name) => { line.closest('tr').hidden = !shown.has(name); });
 
         // a button that would change nothing is not shown

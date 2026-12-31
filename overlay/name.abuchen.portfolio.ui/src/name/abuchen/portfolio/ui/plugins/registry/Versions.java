@@ -109,7 +109,7 @@ public record Versions(String application, Commit applicationCommit, String over
     {
         try
         {
-            return pluginsFolder != null ? SharedVersion.read(pluginsFolder).toString() : null;
+            return pluginsFolder != null ? VersionNumber.ofShared(pluginsFolder).toString() : null;
         }
         catch (InvalidEntry e)
         {

@@ -110,25 +110,25 @@ How to use them in PP: [docs/using-plugins-in-pp.md](docs/using-plugins-in-pp.md
 
 | Group | Plugin | Language | Purpose |
 |---|---|---|---|
-| System | `show_input` | Python | Lists all of the input, the data PP hands to the plugins, with the size and a shortened view of each section. |
-| System | `save_input` | Python | Can save all of the input, the data PP hands to the plugins, as a file, to run a plugin without Portfolio Performance. Off by default. |
-| System | `elements_gallery_python` | Python | Shows every graphical element once, one tab per element, with the HTML that makes it. |
-| System | `elements_gallery_javascript` | JavaScript | The same gallery of graphical elements, built by a JavaScript plugin. |
-| System | `hello_python` | Python | A plugin as short as possible, written in Python, to start a new one from. |
-| System | `hello_javascript` | JavaScript | A plugin as short as possible, written in JavaScript, to start a new one from. |
-| Transactions | `all_transactions` | Python | Every transaction of the file: on a timeline with one row per type, and in a table. |
-| Transactions | `search_transactions` | JavaScript | Searches every cell of the transactions of a period while a word is typed, a mistyped one too, and adds up the amounts found. |
-| Transactions | `changes_since_start` | Python | Which transactions are new, deleted or changed since the file was opened, with the values before and now. |
-| Transactions | `sanity_check` | Python | Checks every transaction of the file and lists what cannot be, like more shares sold than held or a transfer without its other account, and what is worth a second look. |
-| Net Worth | `progression` | Python | The net worth on each day of a period, with its highest and lowest point, the largest drawdown, the longest time until a top was reached again, and an exponential curve with its gain per year. |
-| Net Worth | `nw_in_fiat_and_assets` | Python | The net worth on each day from the first to the last transaction, in the currency of the file and converted into any security that has prices, for example a fund or gold. |
-| Taxes | `taxes_germany` | Python | The German taxes on securities: the Vorabpauschale of every fund, the tax on every sale and what was paid for both, the losses of every bank, and which shares to sell for an amount of cash with the least tax. |
-| Leveraging | `leverage_key_figures` | Python | The key figures of an account with securities bought on credit: leverage, margin, excess liquidity, and how far prices may fall before positions are sold. |
-| Leveraging | `box_spread` | Python | The conditions of a loan taken by selling a box spread: what is received, what is paid back, and the interest rate per year. |
-| Fail Tests | `failing_plugin_script` | Python | Fails on purpose, to check the error page of a failed run. |
-| Fail Tests | `failing_plugin_html` | Python | Returns invalid HTML on purpose, to check the error page of a broken page. |
-| Fail Tests | `forbidden_access_python` | Python | Tries on purpose what a Python plugin cannot do, and lists what was blocked. |
-| Fail Tests | `forbidden_access_javascript` | JavaScript | Tries on purpose what the page of a plugin cannot do, and lists what was blocked. |
+| System | `show_input` | Python | Shows all the data that Portfolio Performance can pass to a plugin, section by section. A plugin only receives the sections it asks for. |
+| System | `save_input` | Python | Saves the data that Portfolio Performance passes to plugins, so that you can run a plugin on its own. Nothing is saved until you allow it in the plugin.json of this plugin. |
+| System | `elements_gallery_python` | Python | Shows every graphical element a plugin can use, with the HTML that creates it. |
+| System | `elements_gallery_javascript` | JavaScript | Shows every graphical element a plugin can use. It is the same gallery as the Python one, built with JavaScript. |
+| System | `hello_python` | Python | The shortest possible plugin in Python. Use it as a starting point for your own. |
+| System | `hello_javascript` | JavaScript | The shortest possible plugin in JavaScript. Use it as a starting point for your own. |
+| Transactions | `all_transactions` | Python | Shows every transaction in the file, on a timeline and in a table. |
+| Transactions | `search_transactions` | JavaScript | Searches your transactions while you type, even if you mistype a word, and adds up the amounts found. |
+| Transactions | `changes_since_start` | Python | Shows which transactions were added, deleted or changed since you opened the file, with the values before and now. |
+| Transactions | `sanity_check` | Python | Checks every transaction for errors, such as selling more shares than you hold, and for anything that deserves a second look. |
+| Net Worth | `progression` | Python | Shows your net worth over time, with its highest and lowest point, the largest drawdown, the longest time below a previous top, and an exponential curve with its yearly gain. |
+| Net Worth | `nw_in_fiat_and_assets` | Python | Shows your net worth over time in two ways: in the currency of the file, and in units of a security you choose, such as a fund or gold. |
+| Taxes | `taxes_germany` | Python | Calculates the German taxes on your securities: the Vorabpauschale of each fund, the tax on each sale, what you have already paid, and the losses at each bank. When you need cash, it finds the sale with the least tax. |
+| Leveraging | `leverage_key_figures` | Python | Shows the key figures of a margin account: leverage, margin, excess liquidity, and how far prices can fall before positions are sold. |
+| Leveraging | `box_spread` | Python | Calculates the loan you get by selling a box spread: what you receive, what you pay back, and the interest rate per year. |
+| Fail Tests | `failing_plugin_script` | Python | Fails on purpose, to test the error page. |
+| Fail Tests | `failing_plugin_html` | Python | Returns invalid HTML on purpose, to test the error page. |
+| Fail Tests | `forbidden_access_python` | Python | Tries things a Python plugin is not allowed to do, and lists what was blocked. |
+| Fail Tests | `forbidden_access_javascript` | JavaScript | Tries things the page of a plugin is not allowed to do, and lists what was blocked. |
 
 ## Adding a new Plugin
 

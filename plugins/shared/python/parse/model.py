@@ -215,7 +215,7 @@ class FileInfo:
 
 @dataclass(frozen=True)
 class Document:
-    api_version: int
+    api_version: str
     generated_at: datetime
     gui: Gui
     file: FileInfo

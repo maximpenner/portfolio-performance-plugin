@@ -36,7 +36,7 @@ public class BuildTabTest
         assertThat(html, containsString("<td>Portfolio Performance</td><td>1.2.3</td>"
                         + "<td><a href=\"https://example.com/commit/0123abcd\">0123abcd</a></td>" + time));
         assertThat(html, containsString("<td>Plugin system</td><td>4.5.6</td><td>4567cdef<br>"
-                        + "<span class=\"note\">and changes in overlay/ or patches/ that were not committed</span></td>"
+                        + "<span class=\"note\">plus uncommitted changes in overlay/ or patches/</span></td>"
                         + time));
         assertThat(html, not(containsString("unknown")));
         assertThat(HtmlCheck.of(PluginPages.page(html)).isValid(), is(true));

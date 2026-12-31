@@ -27,7 +27,7 @@ class TaxRateTabTest(unittest.TestCase):
         # without church tax, with 8 % and 9 % of it, and none at all
         rates = ("26.375", "27.8186", "27.9951", "0")
         self.assertIn("".join(button % (rate, rate) for rate in rates), shown)
-        self.assertIn("27.8186 % and 27.9951 %: with church tax of 8 % and 9 %. 0 %: no tax.", shown)
+        self.assertIn("With church tax it is 27.8186 % (church tax of 8 %) or 27.9951 % (9 %).", shown)
 
         german = example()
         german = replace(german, gui=replace(german.gui, format=Format(",", ".", "dd.MM.yyyy")))
@@ -53,7 +53,7 @@ class TaxRateTabTest(unittest.TestCase):
             [(UNKNOWN, "tax-base-rate-%d" % year, str(year)) for year in (2024, 2025)],
         )
         # Python calculates with it
-        self.assertIn('data-tax-notice="open-again" hidden>Something was changed: open the plugin again', shown)
+        self.assertIn('data-tax-notice="open-again" hidden>You have changed something. Open the plugin again', shown)
 
     def test_no_field_for_a_base_rate_that_is_known(self):
         shown = tab(example())

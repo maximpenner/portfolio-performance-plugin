@@ -7,7 +7,7 @@ connects the fields with the entries.
 from decimal import Decimal
 from typing import Any, List
 
-from render import Column, Formatter, Markup, button, element, markup, notice, paragraph, section, table, text_input
+from render import Column, Formatter, Markup, button, element, markup, notice, section, table, text_input
 
 from calculating import Results
 from calculating.lump_sum import PortfolioYear, Reason, Row, Year
@@ -18,6 +18,7 @@ from .figures import (
     course_of,
     due,
     figure,
+    introduction,
     scrolling,
     status,
     sum_of,
@@ -25,7 +26,6 @@ from .figures import (
     to_check,
     type_name,
     with_currency,
-    with_tax_rate,
     words,
     year_id,
 )
@@ -40,6 +40,8 @@ _FIGURES = (
     ("exempted", labels.EXEMPTION_ORDER),
     ("tax", labels.TAX_OWED),
 )
+# those that can be seen without opening a section
+_IN_THE_LINE = ("lumpSum", "exempted", "tax")
 
 
 def obligations_tab(results: Results, formatter: Formatter) -> Markup:
@@ -55,43 +57,29 @@ def obligations_tab(results: Results, formatter: Formatter) -> Markup:
     return markup(
         # shown by obligations_tab.js if there is something to do
         notice("", kind="warning", data_tax_notice="attention", hidden=True),
-        paragraph(labels.OBLIGATIONS_INTRODUCTION, muted=True),
-        with_tax_rate(labels.TAX_INTRODUCTION),
-        paragraph(labels.ORDER_INTRODUCTION, muted=True),
+        introduction(labels.OBLIGATIONS_INTRODUCTION),
         *(_year(year, currency, formatter) for year in years),
     )
 
 
 def _year(year: Year, currency: str, formatter: Formatter) -> Markup:
-    """A section: its line has what follows from the base rate and the sums, below it are the securities accounts."""
+    """A section: its line has what follows from the base rate and the sums, below it is one for each account."""
     name = year_id(year.year)
 
     return section(
         markup(
             "%s " % course_of(year),
-            sums(
-                sum_of(labels.LUMP_SUM, name, "lumpSum", currency),
-                sum_of(labels.EXEMPTION_ORDER, name, "exempted", currency),
-                sum_of(labels.TAX_OWED, name, "tax", currency),
-                *_hints(year),
-            ),
+            sums(*_sums(name, currency), *_hints(year)),
             to_check(name),
         ),
-        scrolling(
-            table(
-                [
-                    Column(labels.PORTFOLIO_AND_SECURITY),
-                    *(Column(with_currency(label, currency), numeric=True) for _, label in _FIGURES),
-                    Column(labels.STATUS),
-                    Column(""),
-                    Column(labels.REMARK),
-                ],
-                [line for portfolio in year.portfolios for line in _account(year, portfolio, currency, formatter)],
-                footer=[labels.TOTAL, *(figure(name, key) for key, _ in _FIGURES), "", "", ""],
-            )
-        ),
-        data_tax_year=name,
+        *(_account(year, portfolio, currency, formatter) for portfolio in year.portfolios),
+        data_tax_section=name,
     )
+
+
+def _sums(name: str, currency: str) -> List[Markup]:
+    """Of a year, or of a securities account in it."""
+    return [sum_of(label, name, key, currency) for key, label in _FIGURES if key in _IN_THE_LINE]
 
 
 def _hints(year: Year) -> List[Markup]:
@@ -103,25 +91,34 @@ def _hints(year: Year) -> List[Markup]:
     return [markup(labels.HINT_PRELIMINARY)] if year.is_preliminary else []
 
 
-def _account(year: Year, portfolio: PortfolioYear, currency: str, formatter: Formatter) -> List[List[Any]]:
-    """The line of the securities account with its sums, and one for each security below it."""
+def _account(year: Year, portfolio: PortfolioYear, currency: str, formatter: Formatter) -> Markup:
+    """A section too, because there can be hundreds of securities: its line has the sums, below it is each security."""
     name = account_id(year.year, portfolio.portfolio.uuid)
 
-    return [
-        [
-            element(
-                "div",
-                element("strong", words(portfolio.portfolio.name)),
-                element("div", due(name), class_="pp-muted tax-words"),
-                data_tax_line=name,
-            ),
-            *(element("strong", figure(name, key)) for key, _ in _FIGURES),
-            to_check(name),
-            button(labels.RESET_ALL, title=labels.RESET_COUNTED_HINT, data_tax_reset_all=name),
-            remark_field(name),
-        ],
-        *(_security(row, currency, formatter) for row in portfolio.rows),
-    ]
+    return section(
+        markup("%s " % portfolio.portfolio.name, sums(*_sums(name, currency)), to_check(name)),
+        element("div", due(name), class_="pp-muted"),
+        scrolling(
+            table(
+                [
+                    Column(labels.SECURITY),
+                    *(Column(with_currency(label, currency), numeric=True) for _, label in _FIGURES),
+                    Column(labels.STATUS),
+                    Column(""),
+                    Column(labels.REMARK),
+                ],
+                [_security(row, currency, formatter) for row in portfolio.rows],
+                footer=[
+                    labels.TOTAL,
+                    *(figure(name, key) for key, _ in _FIGURES),
+                    "",
+                    button(labels.RESET_ALL, title=labels.RESET_COUNTED_HINT, data_tax_reset_all=name),
+                    remark_field(name),
+                ],
+            )
+        ),
+        data_tax_section=name,
+    )
 
 
 def _security(row: Row, currency: str, formatter: Formatter) -> List[Any]:
@@ -139,7 +136,6 @@ def _security(row: Row, currency: str, formatter: Formatter) -> List[Any]:
             "div",
             words(row.security.name),
             element("div", type_name(row.security), class_="pp-muted"),
-            class_="tax-below",
             data_tax_line=row.id,
         ),
         *figures.values(),

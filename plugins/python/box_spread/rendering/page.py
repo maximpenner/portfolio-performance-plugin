@@ -19,7 +19,7 @@ def render_page(example: Conditions, gui: Gui) -> str:
 
     # no heading: Portfolio Performance shows the name of the plugin above the page
     body = markup(
-        paragraph(labels.INTRODUCTION, muted=True),
+        *(paragraph(text, muted=True) for text in labels.INTRODUCTION),
         # shown by loan_cells.js if it cannot keep what is entered
         notice(labels.NOT_KEPT, kind="warning", data_loan="not-kept", hidden=True),
         conditions(example, formatter),

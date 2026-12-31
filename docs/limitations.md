@@ -61,9 +61,9 @@ The plugin system is a draft.
 
 ## Data handed to a plugin
 
-- Only the JSON document has a version, `apiVersion`. `plugin.json` and the
-  functions for the page have none, and a plugin cannot say for which version of
-  the document it was written.
+- The JSON document has a [version](api/input.md#the-version-of-the-input), and a
+  plugin says for which one it was written. The form of `plugin.json` and the
+  functions for the page have none.
 - Not handed over: images stored in attributes, the client filter selected in
   a view, and the state of other views (sorting, selection, open tabs).
 - The calculated sections always cover the whole file, with FIFO as cost
@@ -119,10 +119,11 @@ The plugin system is a draft.
 
 ## Graphical elements and shared code
 
-- The repository and `plugins/shared/` have a version, but only people can say
-  whether a change needs a new one: `check.py` does not find a version that was
-  not raised. If it is the one of `plugins/shared/`, a plugin that uses the
-  folder can then stop working; one that is self-contained cannot.
+- The repository, the input and `plugins/shared/` each have a version, but only
+  people can say whether a change needs a new one: `check.py` does not find a
+  version that was not raised. If it is the one of the input, any plugin can
+  then stop working; if it is the one of `plugins/shared/`, only a plugin that
+  uses the folder.
 - A plugin that uses `plugins/shared/` without saying so does not get the
   files. Its page then shows an error that names what is missing.
 - The names, descriptions and texts of the plugins are English, whatever the

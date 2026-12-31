@@ -111,8 +111,17 @@ class DocumentTest(unittest.TestCase):
         self.assertEqual(parse_document(raw).errors, (("atOpening", "x"),))
 
     def test_rejects_other_versions(self):
+        for version in (None, 3, "3", "0.1", "0.0.9", "1.0.0", "v0.1.0"):
+            raw = dict(load_raw(), apiVersion=version)
+            with self.assertRaisesRegex(UnsupportedInput, "apiVersion %s, but apiVersion 0.1.0" % version):
+                parse_document(raw)
+
         with self.assertRaises(UnsupportedInput):
-            read_document(io.StringIO('{"apiVersion": 2}'))
+            read_document(io.StringIO("{}"))
+
+    def test_reads_what_was_added_or_corrected_later(self):
+        for version in ("0.1.0", "0.1.1", "0.2.0", "0.10.0"):
+            self.assertEqual(parse_document(dict(load_raw(), apiVersion=version)).api_version, version)
 
     def test_rejects_input_that_is_not_json(self):
         with self.assertRaises(UnsupportedInput):

@@ -297,8 +297,11 @@ public final class PluginRegistry
         {
             Path folder = folderOf(listFolder, element);
             PluginSettings settings = PluginSettings.read(folder);
+            VersionNumber.ofInput().mustFit(settings.inputVersion(), PluginMessages.ListInputTooNew,
+                            PluginMessages.ListInputTooOld);
             if (settings.usesShared())
-                SharedVersion.read(pluginsFolder).mustFit(settings.sharedVersion());
+                VersionNumber.ofShared(pluginsFolder).mustFit(settings.sharedVersion(),
+                                PluginMessages.ListSharedTooNew, PluginMessages.ListSharedTooOld);
 
             // each plugin has a folder of its name in "local", and this one is taken there
             String name = folder.getFileName().toString();

@@ -5,8 +5,10 @@ the tax rate into the places made here, and ``tax_status.js`` says when the tax 
 Vorabpauschale is paid, and how it stands, also the one on a sale.
 """
 
+from typing import Sequence, Tuple, Union
+
 from parse import Security
-from render import Markup, element, markup, notice, paragraph
+from render import Markup, element, key_values, markup, notice, paragraph
 
 from calculating.lump_sum import Year
 
@@ -23,12 +25,12 @@ def figure(row_id: str, name: str) -> Markup:
     """A place for one figure.
 
     :param row_id: what it is a figure of: a security in a securities account at
-        the end of a year (``Row.id``), or the total of a year (``year_id``), of a
-        securities account in it (``account_id``) or of all accounts abroad
-        (``abroad_id``); a position or a tranche (``page_data.py``), or ``HELD``;
-        a sale, a dividend, interest or a payment (the uuid of its transaction);
-        all sales and income of a year (``events_id``), or those of the banks
-        abroad (``return_id``); or the loss pots of a year (``pots_id``)
+        the end of a year (``Row.id``), or the total of a year (``year_id``) or of a
+        securities account in it (``account_id``); a position or a tranche
+        (``page_data.py``), or ``HELD``; a sale, a dividend, interest or a payment
+        (the uuid of its transaction); all sales and income of a year or of a
+        securities account in it (``events_id``); or the loss pots of a year
+        (``pots_id``)
     :param name: a field of its results, see ``results.js``
     """
     return element("span", labels.MISSING, data_tax_row=row_id, data_tax=name)
@@ -42,10 +44,6 @@ def account_id(year: int, portfolio_uuid: str) -> str:
     return "%d/%s" % (year, portfolio_uuid)
 
 
-def abroad_id(year: int) -> str:
-    return "abroad/%d" % year
-
-
 def pots_id(name: str) -> str:
     """
     :param name: of a securities account in a year: ``account_id``
@@ -53,17 +51,12 @@ def pots_id(name: str) -> str:
     return "pots/" + name
 
 
-def events_id(year: int) -> str:
-    """The sales of a year, and the dividends and the interest of the banks abroad."""
-    return "events/%d" % year
+def events_id(name: str) -> str:
+    """The sales, and the dividends and the interest of the banks abroad.
 
-
-def return_id(year: int) -> str:
-    """Those of the banks abroad.
-
-    :param year: the tax return is for it, and is made a year later
+    :param name: of a year (``year_id``), or of a securities account in it (``account_id``)
     """
-    return "return/%d" % year
+    return "events/" + name
 
 
 def received_in(name: str) -> Markup:
@@ -77,8 +70,8 @@ def received_in(name: str) -> Markup:
 def paid_in(name: str) -> Markup:
     """When the tax on it is paid: a year, or a January if a bank in Germany takes it. Missing if there is none.
 
-    :param name: the same as for ``received_in``, of the securities account
-        (``account_id``) or of all accounts abroad (``abroad_id``)
+    :param name: the same as for ``received_in``, or of the securities account
+        (``account_id``)
     """
     return element("span", labels.MISSING, data_tax_paid_in=name)
 
@@ -91,7 +84,7 @@ def due(name: str) -> Markup:
 def to_check(name: str) -> Markup:
     """How many securities of a year or of a securities account in it need attention; hidden if none does.
 
-    :param name: ``year_id`` or ``account_id``; of the sales and the income of a year ``events_id``
+    :param name: ``year_id`` or ``account_id``; of the sales and the income ``events_id``
     """
     return element("span", "", class_="pp-chip tax-to-check", data_tax_attention=name, hidden=True)
 
@@ -119,10 +112,22 @@ def tax_rate() -> Markup:
     return element("span", labels.MISSING, data_tax_rate=True)
 
 
-def with_tax_rate(text: str) -> Markup:
-    """A paragraph that explains a tab, with the tax rate in place of its "%s"."""
-    before, after = text.split("%s")
-    return paragraph(before, tax_rate(), after, muted=True)
+def introduction(parts: Sequence[Union[str, Sequence[Tuple[str, str]]]]) -> Markup:
+    """What explains a tab or a window: paragraphs, and between them names with their meanings, in two columns."""
+    return markup(
+        *(
+            paragraph(_with_tax_rate(part), muted=True)
+            if isinstance(part, str)
+            else key_values((name, _with_tax_rate(meaning)) for name, meaning in part)
+            for part in parts
+        )
+    )
+
+
+def _with_tax_rate(text: str) -> Markup:
+    """The text, with the tax rate in place of its "%s" if it has one."""
+    before, found, after = text.partition("%s")
+    return markup(before, tax_rate(), after) if found else markup(text)
 
 
 def with_currency(label: str, currency: str) -> str:
@@ -151,6 +156,12 @@ def sums(*parts: Markup) -> Markup:
 def sum_of(label: str, row_id: str, name: str, currency: str) -> Markup:
     """One of these figures with its name and its currency."""
     return markup("%s " % label, figure(row_id, name), " %s" % currency)
+
+
+def owed_and_paid(row_id: str, currency: str) -> Tuple[Markup, ...]:
+    """The sums of a year, or of a securities account in it, in the tab "Tax Payments"."""
+    names = ((labels.TAX_OWED, "tax"), (labels.TAX_PAID, "paid"), (labels.OPEN, "open"))
+    return tuple(sum_of(label, row_id, name, currency) for label, name in names)
 
 
 def listed(name: str, nothing: str, *content: Markup) -> Markup:

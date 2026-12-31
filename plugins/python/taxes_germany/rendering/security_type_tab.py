@@ -1,13 +1,13 @@
 """The tab "Security Type": what each security is, because that decides how much of its gains is free of tax."""
 
 from parse import Security
-from render import Column, Formatter, Markup, markup, notice, paragraph, select, table
+from render import Column, Formatter, Markup, markup, notice, select, table
 
 from calculating import Results
 from calculating.lump_sum import rules
 
 from . import labels
-from .figures import scrolling, words
+from .figures import introduction, scrolling, words
 
 
 def security_type_tab(results: Results, formatter: Formatter) -> Markup:
@@ -15,7 +15,7 @@ def security_type_tab(results: Results, formatter: Formatter) -> Markup:
         return notice(labels.NO_TRANSACTIONS)
 
     return markup(
-        paragraph(labels.SECURITY_TYPE_INTRODUCTION, muted=True),
+        introduction(labels.SECURITY_TYPE_INTRODUCTION),
         scrolling(
             table(
                 [Column(labels.SECURITY), Column(labels.FUND_TYPE)],

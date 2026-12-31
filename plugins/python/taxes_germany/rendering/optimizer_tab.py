@@ -31,7 +31,7 @@ from render import (
 from calculating import Results
 
 from . import labels
-from .figures import scrolling, type_name, with_tax_rate, words
+from .figures import introduction, scrolling, type_name, words
 
 # of the slider for the market, up and down, in percent
 _MARKET_LIMIT = 80
@@ -53,8 +53,7 @@ def optimizer_tab(results: Results, this_year: int, formatter: Formatter) -> Mar
 
     return element(
         "div",
-        paragraph(labels.OPTIMIZER_INTRODUCTION, muted=True),
-        with_tax_rate(labels.OPTIMIZER_LOSSES),
+        introduction(labels.OPTIMIZER_INTRODUCTION),
         _fields(results, this_year, formatter),
         _single_securities(results.held_securities, formatter),
         heading(labels.RESULT_HEADING, 2),

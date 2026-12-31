@@ -16,7 +16,8 @@ import name.abuchen.portfolio.ui.plugins.input.PluginInput;
 
 /**
  * What a plugin says about itself: "plugin.json" in its folder. A field that
- * is not given has the value that is documented for it here.
+ * is not given has the value that is documented for it here; the script and the
+ * versions must be given.
  *
  * @param displayName
  *            what the sidebar and the pages call the plugin; the name of its
@@ -34,6 +35,9 @@ import name.abuchen.portfolio.ui.plugins.input.PluginInput;
  * @param stateful
  *            true if the pages of the plugin keep a state from one run to the
  *            next; false if not given
+ * @param inputVersion
+ *            the version of the input the plugin was written for, see
+ *            {@link PluginInput#API_VERSION}
  * @param usesShared
  *            true if the plugin needs the "shared" folder; false if it is
  *            self-contained, or if not given
@@ -43,8 +47,8 @@ import name.abuchen.portfolio.ui.plugins.input.PluginInput;
  */
 @SuppressWarnings("nls")
 /* package */ record PluginSettings(String displayName, String description, Path script,
-                Set<String> sections, Duration timeout, boolean stateful, boolean usesShared,
-                SharedVersion sharedVersion)
+                Set<String> sections, Duration timeout, boolean stateful, VersionNumber inputVersion,
+                boolean usesShared, VersionNumber sharedVersion)
 {
     static final String FILE = "plugin.json";
 
@@ -97,8 +101,8 @@ import name.abuchen.portfolio.ui.plugins.input.PluginInput;
         return new PluginSettings(displayName.isBlank() ? folder.getFileName().toString() : displayName,
                         JsonFields.text(common, "description", false),
                         script(folder, common), sections(common), timeout(common),
-                        JsonFields.yesOrNo(common, "stateful"), usesShared,
-                        usesShared ? SharedVersion.of(common, "shared_version") : null);
+                        JsonFields.yesOrNo(common, "stateful"), VersionNumber.of(common, "input_version"),
+                        usesShared, usesShared ? VersionNumber.of(common, "shared_version") : null);
     }
 
     private static Path script(Path folder, JsonObject common) throws InvalidEntry

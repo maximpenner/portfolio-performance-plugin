@@ -43,7 +43,7 @@ window.ppTaxResults = (function () {
         });
     }
 
-    /** Of the sales and the income of a year. */
+    /** Of the sales and the income of a year, or of a securities account in it. */
     function totalOfEvents(some) {
         return Object.assign(events.totalOf(some), {
             attention: some.filter((event) => event.needsAttention).length,
@@ -51,8 +51,8 @@ window.ppTaxResults = (function () {
         });
     }
 
-    /** Of a securities account in a year, or of all those abroad: their tax is paid at the same time. */
-    function totalOfBank(rows) {
+    /** Of a securities account in a year: its tax is paid at the same time. */
+    function totalOfAccount(rows) {
         return Object.assign(totalOfRows(rows), {
             receivedIn: rows[0].receivedIn,
             returnPaidIn: rows[0].returnPaidIn,
@@ -65,21 +65,19 @@ window.ppTaxResults = (function () {
      * @param {object} data - see page_data.py
      * @param {object} entered - what is kept for the file, see parsing/entries.js
      * @returns {{rows: Array<object>, years: Object<string, object>, accounts: Object<string, object>,
-     *        abroad: Object<string, object>, payments: Object<string, object>, suggestions: Array<object>,
-     *        positions: Array<object>, held: object, sales: Array<(number|null)>, banks: Array<object>,
-     *        events: Array<object>, eventYears: Object<string, object>, returns: Object<string, object>,
-     *        findings: Array<object>}}
+     *        payments: Object<string, object>, suggestions: Array<object>, positions: Array<object>, held: object,
+     *        sales: Array<(number|null)>, banks: Array<object>, events: Array<object>,
+     *        eventYears: Object<string, object>, eventAccounts: Object<string, object>, findings: Array<object>}}
      *        rows, positions and sales are in the order of the data. "payments" of a row are the parts of payments that
      *        were for it, see assign() in assignment.js. Its years: "year" is the one of the base rate, "receivedIn"
      *        the one of the virtual gain, if it "hasGain", and "returnPaidIn" the one in which the tax is paid with the
-     *        tax return. Totals: years, accounts ("<year>/<securities account>") and abroad ("abroad/<year>", only the
-     *        securities accounts there) of the rows, held of what is held now. Those of the rows and events say how
-     *        many need "attention"; for "paidFrom" see sourcesOf() in assignment.js. For "sales" see taxableOf() in
-     *        sales.js, for "banks" banksOf() in banks.js. The "order" of one of their years is its exemption order as a
-     *        whole, for a sale in this year. "events" are the sales and the income abroad, see eventsOf() in events.js,
-     *        each with its "payments", what was "paid" and "paidFrom" where, the "status", whether that
-     *        "needsAttention", and what is "open". Totals of a year: "eventYears" ("events/<year>") of all, "returns"
-     *        ("return/<year>") of those abroad, which are in one tax return
+     *        tax return. Totals: years and accounts ("<year>/<securities account>") of the rows, held of what is held
+     *        now. Those of the rows and events say how many need "attention"; for "paidFrom" see sourcesOf() in
+     *        assignment.js. For "sales" see taxableOf() in sales.js, for "banks" banksOf() in banks.js. The "order" of
+     *        one of their years is its exemption order as a whole, for a sale in this year. "events" are the sales and
+     *        the income abroad, see eventsOf() in events.js, each with its "payments", what was "paid" and "paidFrom"
+     *        where, the "status", whether that "needsAttention", and what is "open". Their totals: "eventYears"
+     *        ("events/<year>") and "eventAccounts" ("events/<year>/<securities account>")
      */
     function calculate(data, entered) {
         const entries = window.ppTaxEntries(data, entered);
@@ -193,8 +191,7 @@ window.ppTaxResults = (function () {
         const results = {
             rows: rows,
             years: totals(rows, (row) => row.year, totalOfRows),
-            accounts: totals(rows, (row) => entries.potsId(row.year, row.portfolio), totalOfBank),
-            abroad: totals(rows.filter((row) => row.isAbroad), (row) => entries.potsId(row.year, null), totalOfBank),
+            accounts: totals(rows, (row) => entries.potsId(row.year, row.portfolio), totalOfAccount),
             payments: assigned.payments,
             suggestions: assigned.suggestions,
             positions: positions,
@@ -202,9 +199,9 @@ window.ppTaxResults = (function () {
             sales: sold,
             banks: banks,
             events: taxedEvents,
-            eventYears: totals(taxedEvents, (event) => 'events/' + event.year, totalOfEvents),
-            returns: totals(
-                taxedEvents.filter((event) => event.isAbroad), (event) => entries.returnId(event.year), totalOfEvents
+            eventYears: totals(taxedEvents, (event) => entries.eventsId(event.year), totalOfEvents),
+            eventAccounts: totals(
+                taxedEvents, (event) => entries.eventsId(entries.potsId(event.year, event.portfolio)), totalOfEvents
             ),
         };
 

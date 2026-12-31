@@ -1,7 +1,8 @@
 /*
  * What the lists of the tab "Tax Payments" have in common: a section for each
- * year, and lines that say what was paid and to which a payment can be added by
- * its reference. The places are made in payments_tab.py and sales_section.py.
+ * year, in most of them one for each securities account, and lines that say what
+ * was paid and to which a payment can be added by its reference. The places are
+ * made in payments_tab.py and sales_section.py.
  */
 window.ppTaxPaidLines = (function () {
     'use strict';
@@ -16,16 +17,16 @@ window.ppTaxPaidLines = (function () {
     const payments = new Map(data.payments.map((payment) => [payment.id, payment]));
 
     /**
-     * Shows the lines that have something to say, and the years that have such a line.
+     * Shows the lines that have something to say, and the sections that have such a line.
      *
-     * @param {string} name - of what is listed, see listed() in figures.py: a section with a table for each year
-     * @param {Array<{element: Element, write: function(object): boolean}>} lines - "write" gets the results, fills the
-     *        line and returns whether it is shown
+     * @param {string} name - of what is listed, see listed() in figures.py: sections, also one inside of another
+     * @param {Array<{element: Element, write: function(object): boolean}>} lines - a line of a table, or a section
+     *        that says one thing. "write" gets the results, fills it and returns whether it is shown
      */
     function showLines(name, lines) {
         // without transactions there is nothing to list either
         if (page.part(name)) {
-            const years = page.all('details', page.part(name)).map((section) => ({
+            const sections = page.all('details', page.part(name)).map((section) => ({
                 element: section,
                 // only where it says how many lines there are
                 count: page.inside(section, 'count'),
@@ -34,16 +35,16 @@ window.ppTaxPaidLines = (function () {
 
             page.show(function (results) {
                 lines.forEach((line) => { line.element.hidden = !line.write(results); });
-                years.forEach(function (year) {
-                    const count = year.lines.filter((line) => !line.element.hidden).length;
+                const counts = sections.map((one) => one.lines.filter((line) => !line.element.hidden).length);
 
-                    year.element.hidden = count === 0;
-                    if (year.count) {
-                        const text = count === 1 ? texts.payments.one : texts.payments.several;
-                        year.count.textContent = page.fill(text, { count: count });
+                sections.forEach(function (one, index) {
+                    one.element.hidden = counts[index] === 0;
+                    if (one.count) {
+                        const text = counts[index] === 1 ? texts.payments.one : texts.payments.several;
+                        one.count.textContent = page.fill(text, { count: counts[index] });
                     }
                 });
-                page.list(name, years.some((year) => !year.element.hidden));
+                page.list(name, counts.some((count) => count > 0));
             });
         }
     }

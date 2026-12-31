@@ -29,7 +29,7 @@ public class PluginViewTest
         String question = PluginView.resetQuestion("My Example", file);
 
         assertThat(question, containsString("\"My Example\""));
-        assertThat(question, containsString("This file is deleted:\n" + file.toAbsolutePath() + "\n"));
+        assertThat(question, containsString("This file will be deleted:\n" + file.toAbsolutePath() + "\n"));
     }
 
     @Test
@@ -39,8 +39,8 @@ public class PluginViewTest
 
         String question = PluginView.resetQuestion("My Example", file);
 
-        assertThat(question, containsString("no file is deleted"));
-        assertThat(question, not(containsString("This file is deleted")));
+        assertThat(question, containsString("nothing is deleted"));
+        assertThat(question, not(containsString("This file will be deleted")));
         assertThat(question, containsString(file.toAbsolutePath().toString()));
     }
 

@@ -38,6 +38,7 @@ import name.abuchen.portfolio.ui.plugins.registry.Versions;
         body.append("</tr></tbody></table>");
 
         PluginPages.note(body, PluginMessages.OverviewVersionsNote);
+        PluginPages.note(body, PluginMessages.OverviewFoldersNote);
 
         return body.toString();
     }

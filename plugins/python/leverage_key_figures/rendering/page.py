@@ -19,7 +19,7 @@ def render_page(example: Account, gui: Gui) -> str:
 
     # no heading: Portfolio Performance shows the name of the plugin above the page
     body = markup(
-        paragraph(labels.INTRODUCTION, muted=True),
+        *(paragraph(text, muted=True) for text in labels.INTRODUCTION),
         # shown by figure_cells.js if it cannot keep what is entered
         notice(labels.NOT_KEPT, kind="warning", data_margin_notice=figure_cells.NOTICE_NOT_KEPT, hidden=True),
         account(example, formatter),

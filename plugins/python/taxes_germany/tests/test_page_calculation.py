@@ -221,9 +221,9 @@ class LumpSumTest(PageCalculationTest):
             lumpSum=150, taxable=105, losses=0, exempted=10, tax=25.06, paid=16, open=9.23, attention=2,
         )  # fmt: skip
         self.assert_figures(results["accounts"]["2024/P"], lumpSum=100, tax=15.83, paid=16, open=0, attention=1)
-        self.assert_figures(results["accounts"]["2024/Q"], lumpSum=50, tax=9.23, open=9.23)
-        self.assertEqual(list(results["abroad"]), ["abroad/2024"])
-        self.assert_figures(results["abroad"]["abroad/2024"], lumpSum=50, tax=9.23, paid=0, open=9.23, attention=1)
+        # each bank has its own, also one abroad
+        self.assert_figures(results["accounts"]["2024/Q"], lumpSum=50, tax=9.23, paid=0, open=9.23, attention=1)
+        self.assertEqual(set(results["accounts"]), {"2023/P", "2024/P", "2024/Q"})
 
     def test_a_sum_is_missing_if_nothing_of_it_is_known(self):
         unknown = [row(name, None) for name in ("2024/P/T", "2024/Q/T", "2023/P/T")]
@@ -231,9 +231,9 @@ class LumpSumTest(PageCalculationTest):
         results = self.results(made, abroad={"Q": True})
 
         self.assert_figures(results["accounts"]["2024/P"], lumpSum=100, tax=18.46, open=18.46)
-        for total in (results["accounts"]["2024/Q"], results["abroad"]["abroad/2024"], results["years"]["2023"]):
+        for total in (results["accounts"]["2024/Q"], results["years"]["2023"]):
             self.assert_figures(total, lumpSum=None, taxable=None, losses=None, exempted=None, tax=None, open=None)
-        self.assertEqual((results["abroad"]["abroad/2024"]["paid"], results["years"]["2023"]["paid"]), (0, 5))
+        self.assertEqual((results["accounts"]["2024/Q"]["paid"], results["years"]["2023"]["paid"]), (0, 5))
         # no tax is something that is known
         self.assert_figures(results["years"]["2022"], lumpSum=0, taxable=0, losses=0, exempted=0, tax=0, open=0)
 
@@ -259,11 +259,6 @@ class LumpSumTest(PageCalculationTest):
         # one of the securities is enough
         self.assertEqual(times(results["accounts"]["2024/P"]), (True, 2025, 2026, False))
         self.assertEqual(times(results["accounts"]["2024/Q"]), (True, 2025, 2026, True))
-
-        # the tax return for both banks: one of them is enough
-        together = self.results(data(rows), abroad={"P": True, "Q": True})["abroad"]
-        self.assertEqual(times(together["abroad/2024"]), (True, 2025, 2026, True))
-        self.assertEqual(times(together["abroad/2023"]), (False, 2024, 2025, True))
 
         # no virtual gain; one that is not known; no fund
         for year, has_gain in ((2023, False), (2022, True), (2021, False)):
@@ -415,11 +410,11 @@ class AssignmentTest(PageCalculationTest):
             [{"account": "A", "amount": 5.6, "payments": ["first", "last", "rest"]}, other],
         )
 
-        # the same for a tax return, and for what was not paid at all
+        # the same for a bank abroad, and for what was not paid at all
         office = payment("office", 9.23, account="B")
         results, _ = self.paid([office], abroad={"Q": True}, taxTransactions={self.C: ["office"]})
         self.assertEqual(
-            results["abroad"]["abroad/2024"]["paidFrom"], [{"account": "B", "amount": 9.23, "payments": ["office"]}]
+            results["accounts"]["2024/Q"]["paidFrom"], [{"account": "B", "amount": 9.23, "payments": ["office"]}]
         )
         self.assertEqual(results["accounts"]["2024/P"]["paidFrom"], [])
 
@@ -558,7 +553,8 @@ class AssignmentTest(PageCalculationTest):
         accounts = {"P": True, "Q": True}
         office = payment("office", 812.4, says_something=False)
         results, _ = self.paid([office], abroad=accounts)
-        self.assertEqual((results["abroad"]["abroad/2024"]["open"], results["payments"]), (28.76, {}))
+        self.assertEqual((results["years"]["2024"]["open"], results["payments"]), (28.76, {}))
+        self.assertEqual([results["accounts"]["2024/" + name]["open"] for name in "QP"], [19.53, 9.23])
 
         (parts,) = run(("ppTaxAssignment", "splitByOpen", (28.76, results["rows"])))
         self.assertEqual(parts, [19.53, 9.23])
@@ -569,7 +565,7 @@ class AssignmentTest(PageCalculationTest):
             taxAmounts={self.C: {"office": parts[0]}, self.B: {"office": parts[1]}},
         )
         self.assertEqual(paid, {"Q/S": [("office", 19.53, "taxReturn")], "P/T": [("office", 9.23, "taxReturn")]})
-        self.assertEqual((results["payments"]["office"]["left"], results["abroad"]["abroad/2024"]["open"]), (783.64, 0))
+        self.assertEqual((results["payments"]["office"]["left"], results["years"]["2024"]["open"]), (783.64, 0))
 
 
 class TranchesTest(PageCalculationTest):
@@ -973,7 +969,7 @@ class EventsTest(PageCalculationTest):
         self.assertEqual([event["paid"] for event in results["events"]], [26.37, 52.74])
         self.assertEqual([one["status"] for one in results["events"] + results["rows"]], ["paid"] * 3)
         self.assertEqual(results["payments"]["office"]["left"], 0)
-        self.assert_figures(results["returns"]["return/2025"], tax=79.13, paid=79.11, open=0)
+        self.assert_figures(results["eventAccounts"]["events/2025/P"], tax=79.13, paid=79.11, open=0)
 
     def test_another_tax_takes_the_place_of_the_calculated_one(self):
         made = [self.sale(100, booked=20.0), self.sale(100, booked=26.38)]
@@ -1055,22 +1051,26 @@ class EventsTest(PageCalculationTest):
         lump_sum = self.results(data([row("2024/P/S", 36)]), fundTypes={"S": "other"})["rows"][0]
         self.assert_figures(lump_sum, tax=9.5)
 
-    def test_the_totals_of_a_year_and_of_its_tax_return(self):
+    def test_the_totals_of_a_year_and_of_its_banks(self):
         made = [self.sale(100, booked=26.38), self.sale(200, portfolio="Q"), self.sale(300, year=2024, portfolio="Q")]
         results = self.found(made, income=[income(2025, "Q", None)], abroad={"Q": True})
 
         self.assertEqual(set(results["eventYears"]), {"events/2024", "events/2025"})
-        self.assertEqual(set(results["returns"]), {"return/2024", "return/2025"})
+        self.assertEqual(set(results["eventAccounts"]), {"events/2024/Q", "events/2025/P", "events/2025/Q"})
+        self.assert_figures(results["eventAccounts"]["events/2025/P"], taxable=100, tax=26.38, paid=26.38, open=0)
         self.assert_figures(
             results["eventYears"]["events/2025"], taxable=300, tax=79.13, paid=26.38, open=52.75, attention=2
         )
         # what is not known of one is left out
-        self.assert_figures(results["returns"]["return/2025"], taxable=200, tax=52.75, paid=0, open=52.75, paidFrom=[])
+        self.assert_figures(
+            results["eventAccounts"]["events/2025/Q"],
+            taxable=200, tax=52.75, paid=0, open=52.75, paidFrom=[], attention=2,
+        )  # fmt: skip
         # what comes back does not lower what is still to be paid
         both = self.found([self.sale(100), self.sale(-40)])["eventYears"]["events/2025"]
         self.assert_figures(both, taxable=60, tax=15.83, paid=0, open=26.38)
         only = self.found(income=[income(2025, "Q", None)], abroad={"Q": True})
-        self.assert_figures(only["returns"]["return/2025"], taxable=None, tax=None, paid=0, open=None)
+        self.assert_figures(only["eventAccounts"]["events/2025/Q"], taxable=None, tax=None, paid=0, open=None)
 
     def test_before_the_flat_tax_nothing_is_owed(self):
         made = data(sales=[self.sale(100, year=2008)])
@@ -1333,10 +1333,10 @@ class EntriesTest(PageCalculationTest):
     def test_the_tax_that_is_owed_for_a_sale(self):
         returned, kept = self.entered(
             ("setOwed", "a", 5), ("setOwed", "b", 0), ("setOwed", "c", -3.5), ("setOwed", "a", None),
-            *(("owedOf", name) for name in "abcd"), ("returnId", 2024), owedTaxes={"d": "7"},
+            *(("owedOf", name) for name in "abcd"), ("eventsId", "2024/P"), owedTaxes={"d": "7"},
         )  # fmt: skip
         self.assertEqual(kept, {"owedTaxes": {"b": 0, "c": -3.5, "d": "7"}})
-        self.assertEqual(returned[4:], [None, 0, -3.5, None, "return/2024"])
+        self.assertEqual(returned[4:], [None, 0, -3.5, None, "events/2024/P"])
 
     def test_an_exemption_order_of_a_row_and_of_a_bank(self):
         returned, kept = self.entered(
@@ -1497,8 +1497,8 @@ class EntriesTest(PageCalculationTest):
             "taxAmounts": {self.A: {"tax": 5}, "sale0": {"tax": 3}},
             "deliveries": {"in": {"from": "out"}, "in2": {"on": "2020-01-01"}},
             "transfers": {"moved": {"old": 3}},
-            # a security, its bank, a payment, a tax return for both parts of the tab, and a sale
-            "remarks": {self.A: "a", "2024/P": "b", "tax": "c", "abroad/2024": "d", "return/2024": "e", "sale0": "f"},
+            # a security, its bank, a payment, a sale, and all sales of a bank
+            "remarks": {self.A: "a", "2024/P": "b", "tax": "c", "sale0": "d", "events/2025/P": "e"},
             "owedTaxes": {"sale0": 5, "income0": 0},
         }
         self.assertEqual(self.entered(("gone",), **file, **good)[0], [[]])
@@ -1527,8 +1527,10 @@ class EntriesTest(PageCalculationTest):
             ("transfers", {"moved": {"old": 3, "gone": 1}}),
             ("remarks", {"2020/P/S": "x"}),
             ("remarks", {"2024/R": "x"}),
-            ("remarks", {"abroad/2023": "x"}),
-            ("remarks", {"return/2023": "x"}),
+            ("remarks", {"events/2024/P": "x"}),
+            # of a tax return, and no bank is abroad
+            ("remarks", {"abroad/2024": "x"}),
+            ("remarks", {"return/2025": "x"}),
             ("remarks", {"gone": "x"}),
         ):
             with self.subTest(name=name, more=more):
@@ -1542,10 +1544,30 @@ class EntriesTest(PageCalculationTest):
         )
         self.assertEqual((len(gone), kept["deliveries"]), (1, {"in2": {"on": "2020-01-01"}}))
 
-    def test_a_remark_beside_the_tax_return_of_a_sale_that_is_dated_later(self):
+    def test_a_remark_beside_all_sales_of_a_year_that_has_not_begun(self):
         sales = [SalesTest.sale(lot(1, 100), year=2028)]
-        gone = self.entered(("gone",), sales=sales, remarks={"return/2028": "x"})[0]
+        gone = self.entered(("gone",), sales=sales, remarks={"events/2028/P": "x"})[0]
         self.assertEqual(gone, [[]])
+
+    def test_the_remark_of_a_tax_return_is_given_to_the_first_of_its_banks(self):
+        """It was one for all banks abroad."""
+        file = dict(sales=[SalesTest.sale(lot(1, 100))], income=[income(2025, "Q", 10), income(2024, "Q", 10)])
+        remarks = {"abroad/2024": "a", "return/2025": "b", "return/2024": "c", "return/2023": "d", self.A: "e"}
+
+        def kept(entered, *abroad):
+            return self.entered(**file, remarks=dict(entered), abroad={name: True for name in abroad})[1]["remarks"]
+
+        rows = {"2024/P": "a", self.A: "e"}
+        both = {**rows, "events/2025/P": "b", "events/2024/Q": "c", "return/2023": "d"}
+        self.assertEqual(kept(remarks, "P", "Q"), both)
+        # once
+        self.assertEqual(kept(both, "P", "Q"), both)
+        # the first one that is abroad
+        self.assertEqual(kept({"return/2025": "b"}, "Q"), {"events/2025/Q": "b"})
+        # a remark that is there already stays
+        self.assertEqual(kept({"abroad/2024": "a", "2024/P": "own"}, "P"), {"2024/P": "own; a"})
+        # none is abroad
+        self.assertEqual(kept(remarks), remarks)
 
     def test_what_is_kept_and_is_no_entry_does_no_harm(self):
         garbage = {

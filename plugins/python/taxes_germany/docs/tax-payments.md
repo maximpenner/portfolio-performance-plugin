@@ -100,9 +100,9 @@ securities account, and click **Add**. Those of the security that was booked com
 the list, and [sales and income](#sales-and-income) last. What the payment is assigned to
 already stays, also if that was done automatically.
 
-**For all funds of a payment**: enter its reference in the line of the bank under **Owed
-and paid: Vorabpauschale**, in the year of the base rate, and click **Add**. That helps with a bank that
-takes one amount for all funds. A click on a reference in the tab, or in the plugins
+**For all funds of a bank**: under **Owed and paid: Vorabpauschale**, open the year of the
+base rate and in it the securities account, enter the reference there, and click **Add**. That helps with
+a bank that takes one amount for all funds. A click on a reference in the tab, or in the plugins
 `all_transactions` and `search_transactions`, copies it, see
 [references.md](../../../../docs/references.md). Once a reference is typed, a box beside
 the field shows [the transaction](#what-a-reference-stands-for). The amount is split over
@@ -148,10 +148,12 @@ in 2025, and the tax is paid in 2026 with the tax return for 2025, see
 2. Book the payment to the tax office in PP, as **Taxes** or as **Withdrawal**, and
    copy its reference.
 3. In the tab **Tax Payments**, under **Owed and paid: Vorabpauschale**, open the year of
-   the base rate and go to the line of the tax return: it says in which year the tax is
+   the base rate and in it the securities account: it says in which year the tax is
    paid. Enter the reference, and how much of the payment was for the Vorabpauschale. If
    there were several payments, add one after the other.
-4. The rest of the same payment was for [sales and income](#sales-and-income): enter the
+4. If the tax return was for several banks abroad, enter the same reference at each of
+   them, with its part.
+5. The rest of the same payment was for [sales and income](#sales-and-income): enter the
    reference there too.
 
 The tax office does not say how much of its amount was for the Vorabpauschale.
@@ -160,15 +162,16 @@ still open by the calculation of the plugin. What the tax return comes to as a w
 sales, dividends and interest, is in the tab [Loss Pots](loss-pots.md#the-tab-loss-pots),
 column **Tax without exemption order**: the sum of all securities accounts abroad.
 
-The amount is split over the funds of all securities accounts abroad, by the tax
+The amount is split over the funds of the securities account, by the tax
 that is still open. Each part is entered as an amount of its own, can be changed in the
 window of the payment, and is marked **with the tax return**. The window of a tranche
 shows it with the reference, also after the shares were moved.
 
 ```
-Vorabpauschale 2024, two funds abroad            tax 19.53 and 9.23, together 28.76
+Vorabpauschale 2024, a fund at each of two banks  tax 19.53 and 9.23, together 28.76
 payment to the tax office in 2026                 812.40
-entered with it: 28.76, or nothing                19.53 and 9.23 were paid for the two funds
+entered at the first bank: 19.53, or nothing      19.53 was paid there
+entered at the second one: 9.23, or nothing       9.23 was paid there
 what is left, "For other taxes"                   783.64
 ```
 
@@ -203,9 +206,9 @@ amount again.
 **A payment is added** by its reference, as everywhere in this tab:
 
 - **In the line of a sale**, for this one.
-- **In the last line of a year**, "Banks abroad, tax return", for all sales and income
-  abroad of the year. The amount is split over those that are still open, by what is open of
-  each.
+- **In the last line of a bank abroad**, "Total, tax return", for all its sales and income of
+  the year. The amount is split over those that are still open, by what is open of each. If
+  the tax return was for several banks, enter the reference at each of them, with its part.
 - **In the window of the payment**, one after the other.
 - A sale can have several payments, for example two instalments, and a payment can be for
   several sales.
@@ -263,10 +266,9 @@ year: the tax that is owed, what was paid of it and what is still open. What was
 much for one security lowers no other tax, so that can be more than the difference of the
 two.
 
-Open, the section says whose tax it is, in the column **Tax of**: each securities account
-at a bank in Germany, which takes its tax in January, has a line of its own, and the tax
-return has one for all securities accounts abroad together. A line has the same figures,
-and says when the tax is paid.
+In it, each securities account has a section of its own, with its name and the same sums.
+Open, it says when the tax is paid and what it was paid from, and has the fields to add a
+payment.
 
 - What cannot be calculated, because a price or a base rate is missing, is left out of the
   sums. Where nothing else is in a sum, a dash stands in its place.
@@ -275,14 +277,15 @@ and says when the tax is paid.
 
 **Owed and paid: sales and income** has a section for every year in which something was sold,
 or a bank abroad paid a dividend or interest, the latest on top. Behind the heading are the
-same sums, and how many lines are [to check](#sales-and-income). Open, it has a line for
-each of them, the latest on top, and a last one for the tax return with all banks abroad.
-**Still open** in the line of the year is what is still to be paid: tax that comes back does
-not lower it.
+same sums, and how many lines are [to check](#sales-and-income). In it, each securities
+account has a section of its own, with the same. Open, it has a line for each sale,
+dividend and interest, the latest on top. A bank abroad has a last line for all of them
+together: this is its part of the tax return. **Still open** behind a heading is what is
+still to be paid: tax that comes back does not lower it.
 
 **Paid from** lists the payments of a line by the cash account they were booked in, with
 the sum of each account and the references. A tax can have been paid from several
-accounts, also at another bank than the one of the line.
+accounts, also at another bank than its own.
 
 **Suggestions** is shown if there are [any](#suggested).
 
@@ -313,9 +316,10 @@ for the reason why a bank took another amount. A remark changes no figure and se
 nothing in the tab **Checks**.
 
 - It belongs to a securities account in a year, to one of its securities in that year, to
-  a sale, a dividend or interest, to the tax return for a year, or to a payment.
-- A securities account at a bank in Germany has a line in both tabs. Both show the same
-  remark, and it can be changed in either of them.
+  a sale, a dividend or interest, to all of these at a bank abroad in a year, or to a
+  payment.
+- The remark on the Vorabpauschale of a securities account in a year is shown in both tabs,
+  and can be changed in either of them.
 - A remark that is longer than its field is shown in full while the pointer is on it.
 - An empty field deletes the remark. **Reset state** above the page deletes all of them,
   together with everything else that was entered.

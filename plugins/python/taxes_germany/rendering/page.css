@@ -36,6 +36,12 @@
     width: 9.5em;
 }
 
+/* only the sums of the last line are bold, not what can be clicked or entered in it */
+.tax-table tfoot .pp-button,
+.tax-table tfoot .pp-input {
+    font-weight: normal;
+}
+
 /* words, not a figure */
 .tax-table .pp-input[data-tax-remark] {
     width: 14em;
@@ -90,11 +96,6 @@
 /* what is wrong with an entry, beside the button of its line */
 .tax-table [data-part="message"]:not(:empty) {
     min-width: 14em;
-}
-
-/* a security below its securities account */
-.tax-below {
-    padding-left: 1.2em;
 }
 
 /* a list holds long names: as wide as its longest entry, not as a figure */

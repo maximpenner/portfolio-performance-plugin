@@ -1,6 +1,7 @@
 """Reads the document Portfolio Performance writes to the plugin's stdin."""
 
 import json
+import re
 import sys
 from decimal import Decimal
 from typing import Any, Mapping, Optional, Sequence, TextIO, Tuple
@@ -23,7 +24,8 @@ from .model import (
 from .transactions import parse_transactions
 from .values import to_date, to_datetime, to_decimal
 
-SUPPORTED_API_VERSION = 3
+# the version of the input that is read here
+SUPPORTED_API_VERSION = "0.1.0"
 
 # the sections read here; a plugin that reads a further one looks into Document.errors itself
 SECTIONS = ("securities", "accounts", "portfolios", "transactions", "exchangeRates", "statementOfAssets")
@@ -44,11 +46,7 @@ def read_document(stream: Optional[TextIO] = None) -> Document:
 
 def parse_document(raw: Mapping[str, Any]) -> Document:
     version = raw.get("apiVersion") if isinstance(raw, dict) else None
-    if version != SUPPORTED_API_VERSION:
-        raise UnsupportedInput(
-            "The input has apiVersion %r, this library reads apiVersion %d."
-            % (version, SUPPORTED_API_VERSION)
-        )
+    _must_fit(version)
 
     errors = tuple((e.get("section", ""), e.get("message", "")) for e in raw.get("errors", []))
     _stop_if_incomplete(errors)
@@ -74,6 +72,23 @@ def parse_document(raw: Mapping[str, Any]) -> Document:
         statement_of_assets=_statement_of_assets(raw.get("statementOfAssets"), securities, portfolios),
         raw=raw,
     )
+
+
+def _must_fit(version: Any) -> None:
+    """Portfolio Performance checks this before it runs a plugin, but not for an input that was saved."""
+    given, needed = _numbers(version), _numbers(SUPPORTED_API_VERSION)
+    # the first number stands for what was changed or removed, the others for what was added or corrected
+    if given is None or given[0] != needed[0] or given < needed:
+        raise UnsupportedInput(
+            "The input has apiVersion %s, but apiVersion %s is needed. If the input was saved to a file, save it again."
+            % (version, SUPPORTED_API_VERSION)
+        )
+
+
+def _numbers(version: Any) -> Optional[Tuple[int, ...]]:
+    """The three numbers of a version such as "0.1.0"; None if it is no version."""
+    is_version = isinstance(version, str) and re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version)
+    return tuple(int(number) for number in version.split(".")) if is_version else None
 
 
 def _stop_if_incomplete(errors: Sequence[Tuple[str, str]]) -> None:

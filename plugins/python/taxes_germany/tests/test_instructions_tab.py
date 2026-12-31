@@ -16,9 +16,10 @@ from page_parts import (
     text_lines_of,
     text_of,
 )
-from support import with_entries, without_base_rates
+from support import run, with_entries, without_base_rates
 
 from calculating.lump_sum import rules
+from page_scripts import needs_engine
 from rendering import labels
 
 
@@ -36,6 +37,7 @@ class InstructionsTabTest(unittest.TestCase):
                 "Example",
                 "How to use the plugin",
                 "How payments are assigned",
+                "When a tax counts as paid",
             ],
         )
 
@@ -64,14 +66,16 @@ class InstructionsTabTest(unittest.TestCase):
                 # written by the scripts: behind each suggestion, and beside a payment that is assigned
                 labels.PAGE_TEXTS["accept"],
                 labels.PAGE_TEXTS["change"],
+                # the status of a tax
+                labels.PAGE_TEXTS["status"]["differs"],
                 # another plugin
                 "All Transactions",
             },
         )
         # the button beside a payment, before and after it was assigned
         self.assertIn(
-            "Click \u201cAssign\u201d beside any other payment, and choose what it was for. Later the button is called "
-            "\u201cChange\u201d.",
+            "Click \u201cAssign\u201d next to any other payment, and choose what it was for. To correct it later, "
+            "click \u201cChange\u201d.",
             text_of(self.tab),
         )
 
@@ -93,6 +97,18 @@ class InstructionsTabTest(unittest.TestCase):
             "= {:,.2f} EUR".format(D(12500) - 10000 - per_share * 100),
         ):
             self.assertIn(figure, text)
+
+    @needs_engine
+    def test_the_margin_is_the_one_of_the_calculation(self):
+        examples = dict(labels.MARGIN)["Examples"]
+        expected, lowest, highest, small, small_lowest, small_highest = map(float, re.findall(r"\d+\.\d+", examples))
+
+        def is_paid(*pairs):
+            return run(*(("ppTaxAssignment", "isAbout", pair) for pair in pairs))
+
+        for tax, least, most in ((expected, lowest, highest), (small, small_lowest, small_highest)):
+            self.assertEqual(is_paid((least, tax), (most, tax)), [True, True], tax)
+            self.assertEqual(is_paid((least - 0.01, tax), (most + 0.01, tax)), [False, False], tax)
 
 
 class YearsTest(unittest.TestCase):

@@ -1,5 +1,5 @@
 {
-  "apiVersion": 3, "generatedAt": "2024-12-31T12:00:00",
+  "apiVersion": "0.1.0", "generatedAt": "2024-12-31T12:00:00",
   "app": {
     "name": "Portfolio Performance", "version": "0.91.1", "plugin": "hello_python",
     "script": "/home/me/portfolio-performance-plugin/plugins/python/hello_python/hello_python.py"

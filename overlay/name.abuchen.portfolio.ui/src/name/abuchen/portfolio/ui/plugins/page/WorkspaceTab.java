@@ -2,6 +2,7 @@ package name.abuchen.portfolio.ui.plugins.page;
 
 import java.text.MessageFormat;
 import java.text.NumberFormat;
+import java.util.List;
 
 import name.abuchen.portfolio.ui.plugins.PluginMessages;
 import name.abuchen.portfolio.ui.plugins.registry.LocalFolder;
@@ -34,17 +35,32 @@ import name.abuchen.portfolio.ui.plugins.registry.LocalFolder;
         body.append("<p>").append(PluginPages.escape(PluginMessages.WorkspaceSource)).append("<br>");
         PluginPages.path(body, folder.path());
         body.append("</p>");
-        PluginPages.note(body, PluginMessages.WorkspaceNote);
+        explain(body);
 
         if (folder.content() == null || folder.content().isEmpty() && folder.content().isReadable())
             body.append("<p>").append(PluginPages.escape(PluginMessages.WorkspaceEmpty)).append("</p>");
         else
+        {
+            PluginPages.note(body, PluginMessages.WorkspaceNamesOnly);
             tree(body, folder.content());
+        }
 
         if (!folder.isComplete())
             PluginPages.note(body, MessageFormat.format(PluginMessages.WorkspaceMore, LocalFolder.MAX_ENTRIES));
 
         return body.toString();
+    }
+
+    /** What can be in the folder. */
+    private static void explain(StringBuilder body)
+    {
+        PluginPages.note(body, PluginMessages.WorkspaceNote);
+
+        body.append("<ul class=\"note\">");
+        for (String part : List.of(PluginMessages.WorkspaceHoldsStates, PluginMessages.WorkspaceHoldsFiles,
+                        PluginMessages.WorkspaceHoldsChoice, PluginMessages.WorkspaceHoldsPlugins))
+            body.append("<li>").append(PluginPages.escape(part)).append("</li>");
+        body.append("</ul>");
     }
 
     private static void tree(StringBuilder body, LocalFolder.Folder content)

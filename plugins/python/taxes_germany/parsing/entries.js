@@ -18,7 +18,7 @@
  *     removedTaxes:    { <row>: [<payment>, ...] },
  *     transfers:       { <transfer>: { <purchase>: shares } },
  *     deliveries:      { <delivery>: { from: <delivery> } or { on: day, cost: amount, lumpSums: amount } },
- *     remarks:         { <row, bank in a year, event, tax return for a year or payment>: text }
+ *     remarks:         { <row, account in a year, its events, event or payment>: text }
  *   }
  *
  * A row is a security in a securities account at the end of a year, "Row.id"
@@ -121,16 +121,20 @@ window.ppTaxEntries = function (data, entered) {
     /**
      * The name of a securities account in a year, and so of its loss pots: account_id() in figures.py.
      *
-     * @param {string|null} portfolio - null: the tax return, for all banks abroad, abroad_id() in figures.py. It has
-     *        an exemption order and remarks, but no entries for loss pots
+     * @param {string|null} portfolio - null: the tax return, for all banks abroad. It has an exemption order, but no
+     *        entries for loss pots and no remark
      */
     function potsId(year, portfolio) {
         return portfolio === null ? 'abroad/' + year : year + '/' + portfolio;
     }
 
-    /** The name of a tax return for its remark, by the year it is made for: return_id() in figures.py. */
-    function returnId(year) {
-        return 'return/' + year;
+    /**
+     * The name of the sales and the income together: events_id() in figures.py.
+     *
+     * @param {(number|string)} name - of a year, or of a securities account in it: potsId()
+     */
+    function eventsId(name) {
+        return 'events/' + name;
     }
 
     /**
@@ -280,6 +284,28 @@ window.ppTaxEntries = function (data, entered) {
         }
     }
     moveLossesOfTaxReturn();
+
+    /**
+     * A tax return had one remark for all banks abroad, "abroad/<year>" beside its Vorabpauschalen and "return/<year>"
+     * beside its sales and income. The first of these banks that has any in this year gets it.
+     */
+    function moveRemarksOfTaxReturn() {
+        Object.keys(remarks).forEach(function (name) {
+            const [, kind, year] = name.match(/^(abroad|return)\/(\d+)$/) || [];
+            const isOfRows = kind === 'abroad';
+            const lines = isOfRows ? data.rows : data.sales.concat(data.income);
+            const first = lines.find((line) => String(line.year) === year && isAbroad(line.portfolio));
+
+            if (first) {
+                const account = potsId(first.year, first.portfolio);
+                const line = isOfRows ? account : eventsId(account);
+
+                setRemark(line, [remarkOf(line), remarkOf(name)].filter((text) => text !== '').join('; '));
+                delete remarks[name];
+            }
+        });
+    }
+    moveRemarksOfTaxReturn();
 
     // --------------------------------------------------------- payments
 
@@ -439,23 +465,22 @@ window.ppTaxEntries = function (data, entered) {
         const choices = new Map(data.departures.map((departure) => [departure.id, departure.choices]));
         const accounts = new Set();
         const known = new Set();
-        const returns = new Set();
         Object.keys(data.firstYears).forEach(function (portfolio) {
             for (let year = data.firstYears[portfolio]; year <= data.year; year++) {
                 accounts.add(potsId(year, portfolio));
                 known.add(potsId(year, portfolio)).add(potsId(year, null));
-                returns.add(returnId(year));
             }
         });
-        // a sale can be dated later than today
-        data.sales.concat(data.income).forEach((event) => returns.add(returnId(event.year)));
+        const events = new Set(
+            data.sales.concat(data.income).map((event) => eventsId(potsId(event.year, event.portfolio)))
+        );
         const found = [];
 
         Object.keys(pots).filter((id) => !accounts.has(id)).forEach(function (id) {
             found.push({ entries: pots, name: id });
         });
 
-        const isLine = (line) => known.has(line) || returns.has(line) || isPayable(line) || payments.has(line);
+        const isLine = (line) => accounts.has(line) || events.has(line) || isPayable(line) || payments.has(line);
         Object.keys(remarks).filter((line) => !isLine(line))
             .forEach((line) => found.push({ entries: remarks, name: line }));
 
@@ -516,7 +541,7 @@ window.ppTaxEntries = function (data, entered) {
         isAbroad: isAbroad,
         setAbroad: setAbroad,
         potsId: potsId,
-        returnId: returnId,
+        eventsId: eventsId,
         potsOf: potsOf,
         setPot: setPot,
         isTaxPercent: isTaxPercent,

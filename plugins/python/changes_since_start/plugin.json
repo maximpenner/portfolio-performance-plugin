@@ -2,10 +2,11 @@
   "$schema": "../../../docs/api/plugin.schema.json",
   "common_settings": {
     "display_name": "Changes since Start",
-    "description": "Which transactions are new, deleted or changed since the file was opened, with the values before and now.",
+    "description": "Shows which transactions were added, deleted or changed since you opened the file, with the values before and now.",
     "script": "changes_since_start.py",
     "timeout_seconds": 60,
     "required_data": ["securities", "accounts", "portfolios", "transactions", "atOpening"],
+    "input_version": "0.1.0",
     "uses_shared": true,
     "shared_version": "0.1.0",
     "stateful": false

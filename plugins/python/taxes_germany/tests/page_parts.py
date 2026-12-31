@@ -95,6 +95,25 @@ def text_lines_of(table: str, part: str = "tbody") -> List[List[str]]:
     return [[text_of(cell) for cell in line] for line in lines_of(table, part)]
 
 
+def sections_of(html: str) -> List[str]:
+    """The sections that can be opened, each with all that is in it. Those inside of one are not listed."""
+    found, depth, start = [], 0, 0
+    for tag in re.finditer(r"<(/?)details\b[^>]*>", html):
+        if tag.group(1):
+            depth -= 1
+            if depth == 0:
+                found.append(html[start : tag.end()])
+        else:
+            start = tag.start() if depth == 0 else start
+            depth += 1
+    return found
+
+
+def inside_of(section: str) -> str:
+    """What a section shows when it is open."""
+    return section[section.index("</summary>") + len("</summary>") : section.rindex("</details>")]
+
+
 def summaries_of(html: str) -> List[str]:
     """The lines of the sections that can be opened."""
     return [text_of(summary) for summary in re.findall(r"<summary>(.*?)</summary>", html, re.DOTALL)]

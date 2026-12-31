@@ -1,8 +1,9 @@
 /*
  * The part "Owed and paid: sales and income" of the tab "Tax Payments": the tax
  * that is owed for each of them, which can be entered, and what was paid. The
- * lines are made in sales_section.py, for every bank; those of the income of a
- * bank in Germany are hidden, because it is only listed for a bank abroad.
+ * lines are made in sales_section.py, for every bank. Two are only there for a bank
+ * abroad, and hidden for one in Germany: those of its income, and the last one,
+ * with what was paid for all of it with the tax return.
  */
 (function () {
     'use strict';
@@ -13,7 +14,7 @@
     const entries = page.entries;
     const paidLines = window.ppTaxPaidLines;
 
-    // what is said of a tax return: the first one that holds for one of its lines
+    // what is said of a bank abroad: the first one that holds for one of its lines
     const STATUSES = ['pending', 'differs', 'unknown', 'refund', 'paid', 'nothing'];
 
     /** The events of the results by their id. */
@@ -59,15 +60,17 @@
         };
     }
 
-    /** The last line of a year: all that is in one tax return. A payment for it is split over the lines above. */
+    /** The last line of a bank abroad: all it has in the tax return. A payment for it is split over the lines above. */
     function returnLine(place) {
-        const year = Number(place.dataset.taxReturn);
+        const name = place.dataset.taxReturn;
         const line = place.closest('tr');
         const status = page.inside(line, 'status');
-        const eventsOf = (results) => results.events.filter((event) => event.isAbroad && event.year === year);
+        const eventsOf = (results) => results.events.filter(
+            (event) => event.isAbroad && entries.eventsId(entries.potsId(event.year, event.portfolio)) === name
+        );
 
         paidLines.connect(line, function (results) {
-            const total = results.returns[entries.returnId(year)];
+            const total = results.eventAccounts[name];
             return { rows: eventsOf(results), open: total ? total.open : null };
         });
 
@@ -77,9 +80,9 @@
                 const own = eventsOf(results);
 
                 if (own.length > 0) {
-                    const name = STATUSES.find((one) => own.some((event) => event.status === one));
-                    window.ppTaxStatus.write(status, own.find((event) => event.status === name));
-                    paidLines.writeSources(line, results.returns[entries.returnId(year)].paidFrom);
+                    const first = STATUSES.find((one) => own.some((event) => event.status === one));
+                    window.ppTaxStatus.write(status, own.find((event) => event.status === first));
+                    paidLines.writeSources(line, results.eventAccounts[name].paidFrom);
                 }
                 return own.length > 0;
             },

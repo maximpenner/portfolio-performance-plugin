@@ -12,6 +12,7 @@ import static org.junit.Assert.assertThrows;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -20,6 +21,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import name.abuchen.portfolio.ui.plugins.input.PluginInput;
 import name.abuchen.portfolio.ui.plugins.registry.PluginRegistry.Entry;
 import name.abuchen.portfolio.ui.plugins.registry.PluginRegistry.Group;
 import name.abuchen.portfolio.ui.plugins.registry.PluginRegistry.Listing;
@@ -56,9 +58,13 @@ public class PluginRegistryTest
     /** Makes a plugin with these common settings beside its script. */
     private void plugin(String path, String... settings) throws IOException
     {
-        String common = String.join(", ", settings);
-        write(path + "/plugin.json", "{ 'common_settings': { 'script': 'run.py'" + (common.isEmpty() ? "" : ", ")
-                        + common + " }, 'specific_settings': {} }");
+        List<String> common = new ArrayList<>(List.of(settings));
+        common.add("'script': 'run.py'");
+        if (common.stream().noneMatch(setting -> setting.startsWith("'input_version'")))
+            common.add("'input_version': '" + PluginInput.API_VERSION + "'");
+
+        write(path + "/plugin.json",
+                        "{ 'common_settings': { " + String.join(", ", common) + " }, 'specific_settings': {} }");
     }
 
     /** Writes a list with one group. */
@@ -156,8 +162,8 @@ public class PluginRegistryTest
 
         for (Map.Entry<String, ScriptLanguage> script : scripts.entrySet())
         {
-            write("a/plugin.json", "{ 'common_settings': { 'script': '" + script.getKey()
-                            + "' }, 'specific_settings': {} }");
+            write("a/plugin.json", "{ 'common_settings': { 'script': '" + script.getKey() + "', 'input_version': '"
+                            + PluginInput.API_VERSION + "' }, 'specific_settings': {} }");
 
             assertThat(script.getKey(), load().plugins().get(0).language(), is(script.getValue()));
         }
@@ -403,6 +409,26 @@ public class PluginRegistryTest
         assertThat(listing.problems().get(2), containsString("(next): it needs version 3.0.0"));
         assertThat(listing.problems().get(3), containsString("(previous): it was written for version 1.9.0"));
         assertThat(listing.problems().get(3), containsString("version 2.3.1"));
+    }
+
+    @Test
+    public void testPluginForAnotherVersionOfTheInputIsLeftOut() throws IOException
+    {
+        plugin("same");
+        plugin("next", "'input_version': '99999.0.0'");
+        plugin("none", "'input_version': null");
+        plugin("../local/plugins/own", "'input_version': '99999.0.0'");
+        list("plugins.json", "Group", "next", "none", "same");
+        list("../local/plugins/plugins.json", "Group", "own");
+
+        Listing listing = load();
+
+        assertThat(names(listing.plugins()), is(List.of("same")));
+        assertThat(listing.problems(), hasSize(3));
+        assertThat(listing.problems().get(0), containsString("(next): it needs version 99999.0.0 of the input"));
+        assertThat(listing.problems().get(0), containsString("version " + PluginInput.API_VERSION));
+        assertThat(listing.problems().get(1), containsString("(none): plugin.json: the field \"input_version\""));
+        assertThat(listing.problems().get(2), containsString("(own): it needs version 99999.0.0 of the input"));
     }
 
     @Test

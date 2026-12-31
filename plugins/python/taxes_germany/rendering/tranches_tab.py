@@ -8,7 +8,17 @@ from calculating import HeldPortfolio, HeldPosition, Results
 from calculating.lots import Lot
 
 from . import labels
-from .figures import HELD, PRICE_DECIMALS, figure, scrolling, sum_of, sums, type_name, with_currency, with_tax_rate
+from .figures import (
+    HELD,
+    PRICE_DECIMALS,
+    figure,
+    introduction,
+    scrolling,
+    sum_of,
+    sums,
+    type_name,
+    with_currency,
+)
 from .moves_section import moves_section
 from .page_data import lot_id, position_id
 
@@ -38,9 +48,7 @@ def tranches_tab(results: Results, this_year: int, formatter: Formatter) -> Mark
     names = {**_FIGURES, "expected": _FIGURES["expected"] % this_year}
 
     return markup(
-        paragraph(labels.TRANCHES_INTRODUCTION, muted=True),
-        with_tax_rate(labels.VALUE_INTRODUCTION),
-        paragraph(labels.PENDING_INTRODUCTION, muted=True),
+        introduction(labels.TRANCHES_INTRODUCTION),
         _verdict(results),
         tiles((with_currency(names[key], currency), figure(HELD, key)) for key in _TILES)
         if results.portfolios

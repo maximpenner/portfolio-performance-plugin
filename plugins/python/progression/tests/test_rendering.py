@@ -95,13 +95,13 @@ class PageTest(unittest.TestCase):
         self.assertIn("no exchange rate for them: Cash USD, Dollar Fund.", content_of(render(net_worth=net_worth)))
 
     def test_a_first_transaction_too_long_ago_is_named(self):
-        self.assertIn("The first transaction is of the year 24.", content_of(render(left_out_since=date(24, 3, 1))))
+        self.assertIn("The first transaction is from the year 24.", content_of(render(left_out_since=date(24, 3, 1))))
 
     def test_without_transactions(self):
         html = render(replace(load_document(), transactions=()))
 
         self.assertIn("The file has no transactions", content_of(html))
-        self.assertNotIn(labels.EXPLANATION, content_of(html))
+        self.assertNotIn(labels.EXPLANATION[0], content_of(html))
         self.assertNotIn("<pp-", content_of(html))
         self.assertNotIn("window.progression", html)
 

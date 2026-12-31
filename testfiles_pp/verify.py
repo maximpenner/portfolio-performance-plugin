@@ -44,7 +44,7 @@ SAVED_INPUT = HERE.parent / "local" / "save_input" / "output" / "input.json"
 # the plugins that are run with the input, and what their page must say if nothing is wrong
 PAGES = {
     "taxes_germany": "All checks passed",
-    "sanity_check": "Nothing was found",
+    "sanity_check": "No problems found",
 }
 
 # a price can be a division that never ends

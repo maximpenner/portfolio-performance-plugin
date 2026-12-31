@@ -98,9 +98,9 @@ It must pass on every point. It checks that the definitions, the example and
 the documents in `docs/api/` fit each other and the names in the Java code,
 that `plugins/plugins.json`, the plugin folders and the table in the README name
 the same plugins in the same groups, that every plugin has its settings and
-fits the version of the shared files, that `VERSION` has a version, that
-`version.json` says about the shared files what is true, that the files of the
-graphical elements exist, that the links between the documents lead somewhere,
+fits the versions of the input and of the shared files, that `VERSION` has a
+version, that `version.json` says about the shared files what is true, that the
+files of the graphical elements exist, that the links between the documents lead somewhere,
 that `docs/README.md` lists every document and plugin, that every Python plugin
 turns the example input into a page, that the Python unit tests pass, and that
 the test files in `testfiles_pp/` are what their stories say. Each Python plugin and its tests
@@ -296,10 +296,11 @@ and `parse/` is `plugins/shared/python/parse/`.
 | What | Where |
 |---|---|
 | Groups of `plugins.json`, settings in `plugin.json`: names, defaults, limits; `local/plugins/` | `registry/PluginRegistry.java`, `registry/PluginSettings.java`, `check.py`, `docs/api/plugin.schema.json`, `docs/api/plugin.md`, `docs/writing-a-plugin.md`, `docs/using-plugins-in-pp.md` |
-| Sections a plugin can ask for, keys of the input, `apiVersion` | `input/*.java`, `docs/api/input.schema.json`, `docs/api/plugin.schema.json`, `docs/api/input.example.json`, `docs/api/input.md`, `plugins/shared/python/parse/` |
+| Sections a plugin can ask for, keys of the input | `input/*.java`, `docs/api/input.schema.json`, `docs/api/plugin.schema.json`, `docs/api/input.example.json`, `docs/api/input.md`, `plugins/shared/python/parse/` |
 | The overview of the interface; the shortest plugins, shown there as they are | `docs/api/README.md`, `hello_python`, `hello_javascript` |
 | Kinds and fields of a transaction | `input/TransactionList.java`, `parse/model.py`, `parse/transactions.py`, `plugins/shared/python/render/transaction_cells.py`, `docs/api/input.schema.json`, `docs/api/input.md` |
-| Version of `plugins/shared/`: its form, what fits, what it stands for | `plugins/shared/version.json`, `registry/SharedVersion.java`, `check.py`, `docs/writing-a-plugin.md`, `plugin.json` of each plugin |
+| Version of the input: `apiVersion`, `input_version` | `input/PluginInput.java`, `registry/VersionNumber.java`, `check.py`, `docs/api/input.schema.json`, `docs/api/input.example.json`, `docs/api/input.md`, `parse/document.py`, `plugins/shared/version.json`, `plugin.json` of each plugin |
+| Version of `plugins/shared/`: its form, what fits, what it stands for | `plugins/shared/version.json`, `registry/VersionNumber.java`, `check.py`, `docs/writing-a-plugin.md`, `plugin.json` of each plugin |
 | What a plugin gets from `plugins/shared/`; the files of a plugin, their places and their order | `registry/PluginFiles.java`, `registry/PythonFiles.java`, `registry/SharedAssets.java`, `runner/run_plugin.py`, `runner/python-worker.js`, `page/ScriptHostPage.java`, `page/script-host.js`, `docs/api/plugin.md`, `docs/writing-a-plugin.md`, `docs/limitations.md` |
 | The transactions at the opening of a file | `input/FileAtOpening.java`, `patches/0001-navigation-plugins-section.patch`, `docs/api/input.md`, `parsing/` and `docs/` of `changes_since_start` |
 | What a plugin can do and cannot do; the functions for its page | `page/SandboxPage.java`, `page/SandboxBrowser.java`, `page/sandbox-page.js`, `page/sandbox-frame.js`, `runner/PythonHost.java`, `view/PageBrowser.java`, `docs/api/README.md`, `docs/api/plugin.md`, `docs/using-plugins-in-pp.md`, `docs/limitations.md`, both plugins `forbidden_access_...`, "PP stays as it is" above |

@@ -25,7 +25,7 @@ def render_page(results: Results, gui: Gui) -> str:
         ),
         notice(labels.NOTHING_FOUND) if not results.findings else "",
         heading(labels.CHECKS_HEADING, 2),
-        paragraph(labels.CHECKS_INTRODUCTION, muted=True),
+        *(paragraph(text, muted=True) for text in labels.CHECKS_INTRODUCTION),
         _checks(results, formatter),
     )
 

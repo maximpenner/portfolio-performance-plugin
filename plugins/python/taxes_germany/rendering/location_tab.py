@@ -1,12 +1,12 @@
 """The tab "Location": where the bank of each securities account is, because that decides when a tax is paid."""
 
 from parse import Portfolio
-from render import Column, Markup, markup, notice, paragraph, select, table
+from render import Column, Markup, markup, notice, select, table
 
 from calculating import Results
 
 from . import labels
-from .figures import scrolling
+from .figures import introduction, scrolling
 
 # picked for a bank; location_tab.js knows the names
 _IN_GERMANY = "germany"
@@ -18,7 +18,7 @@ def location_tab(results: Results) -> Markup:
         return notice(labels.NO_TRANSACTIONS)
 
     return markup(
-        paragraph(labels.LOCATION_INTRODUCTION, muted=True),
+        introduction(labels.LOCATION_INTRODUCTION),
         scrolling(
             table(
                 [Column(labels.PORTFOLIO), Column(labels.LOCATION)],

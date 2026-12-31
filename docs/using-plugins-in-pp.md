@@ -73,21 +73,27 @@ from it:
   plugins in `local/plugins/`, if there are any,
 - the groups and plugins of the list that PP cannot use, each with its number
   in the list and the reason, for example a second plugin of the same name, or
-  one that was written for another
-  [version of the shared files](writing-a-plugin.md#the-version-of-the-shared-files).
+  one that was written for another version of the
+  [input](api/input.md#the-version-of-the-input) or of the
+  [shared files](writing-a-plugin.md#the-version-of-the-shared-files).
   They are left out of the sidebar. As long as there is such a problem, the
   overview opens on this tab; otherwise it opens on **Build** at first, and
   later on the tab on which it was left.
 
-**Workspace** shows where the folder [`local/`](writing-a-plugin.md#the-folder-local)
-is and what is in it, as a tree: its folders, which can be closed, and their
-files with name, size and the time of the last change, not what is in them. Of a
-folder in which `check.py` tests a plugin (`check-...`) only the name is shown,
-with the words "test content, not listed". The tree is brought up to date after
-a click on a checkbox and whenever one comes back to the window of PP. It has
-up to 1,000 folders and files, and says so if there are more. A link is shown as
-a file and not followed. The folder has nothing to do with the folder that PP
-itself calls its workspace.
+**Workspace** shows the folder [`local/`](writing-a-plugin.md#the-folder-local),
+which holds your own data: where it is, what it can contain, and what is in it.
+
+The files are listed as a tree, whose folders can be closed. For each file it
+shows the name, the size and the time of the last change, never what is in the
+file. The tree is brought up to date after a click on a checkbox and whenever
+you come back to the window of PP.
+
+- Up to 1,000 folders and files are listed. If there are more, the tab says so.
+- A link is shown as a file and not followed.
+- Of a folder in which `check.py` tests a plugin (`check-...`) only the name is
+  shown, with the words "test content, not listed".
+
+The folder has nothing to do with the folder that PP itself calls its workspace.
 
 After `plugins.json` or a `plugin.json` was changed, for example for a new
 plugin, close the file in PP and open it again. A click on any checkbox reads

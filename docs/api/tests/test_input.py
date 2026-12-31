@@ -2,7 +2,7 @@ import re
 import unittest
 
 from json_schema import problems_of
-from support import OVERLAY, first_column, read, read_json, section
+from support import API, OVERLAY, first_column, read, read_json, section
 
 SCHEMA = read_json("input.schema.json")
 SECTIONS = re.findall(r'builders\.put\("(\w+)"', read(OVERLAY / "input" / "PluginInput.java"))
@@ -20,8 +20,11 @@ class SchemaAndCodeTest(unittest.TestCase):
     """That a real document fits the schema is tested in Portfolio Performance, by InputSchemaTest."""
 
     def test_version(self):
-        version = re.search(r"API_VERSION = (\d+);", read(OVERLAY / "input" / "PluginInput.java")).group(1)
-        self.assertEqual(SCHEMA["properties"]["apiVersion"]["const"], int(version))
+        version = re.search(r'API_VERSION = "(.+)";', read(OVERLAY / "input" / "PluginInput.java")).group(1)
+        self.assertEqual(SCHEMA["properties"]["apiVersion"]["const"], version)
+
+    def test_the_document_names_the_version(self):
+        self.assertIn("`apiVersion` is `%s`" % SCHEMA["properties"]["apiVersion"]["const"], read(API / "input.md"))
 
     def test_sections(self):
         self.assertTrue(SECTIONS)

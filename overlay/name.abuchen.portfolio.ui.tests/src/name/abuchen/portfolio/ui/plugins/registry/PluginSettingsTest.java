@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Set;
 
 import org.junit.Before;
@@ -21,6 +22,9 @@ import org.junit.rules.TemporaryFolder;
 @SuppressWarnings("nls")
 public class PluginSettingsTest
 {
+    private static final List<String> NO_VERSIONS = List.of("null", "1.0", "3", "''", "'1'", "'1.0'", "'1.0.0.0'",
+                    "'v1.0.0'", "'01.0.0'", "'1.-1.0'", "'99999999999.0.0'");
+
     @Rule
     public TemporaryFolder temporary = new TemporaryFolder();
 
@@ -39,9 +43,15 @@ public class PluginSettingsTest
         return PluginSettings.read(folder);
     }
 
+    /** Reads these common settings, with the version of the input that every plugin names. */
     private PluginSettings readCommon(String common) throws IOException, InvalidEntry
     {
-        return read("{ 'common_settings': { " + common + " }, 'specific_settings': {} }");
+        return read(withVersion(common));
+    }
+
+    private static String withVersion(String common)
+    {
+        return "{ 'common_settings': { " + common + ", 'input_version': '0.1.0' }, 'specific_settings': {} }";
     }
 
     /** The file cannot be used, and the message says why. */
@@ -54,15 +64,16 @@ public class PluginSettingsTest
 
     private void assertInvalidCommon(String common, String reason)
     {
-        assertInvalid("{ 'common_settings': { " + common + " }, 'specific_settings': {} }", reason);
+        assertInvalid(withVersion(common), reason);
     }
 
     @Test
-    public void testScriptIsEnough() throws IOException, InvalidEntry
+    public void testScriptAndVersionOfTheInputAreEnough() throws IOException, InvalidEntry
     {
         PluginSettings settings = readCommon("'script': 'example.py'");
 
         assertThat(settings.script(), is(folder.resolve("example.py")));
+        assertThat(settings.inputVersion(), is(new VersionNumber(0, 1, 0)));
         // not given: the name of the folder
         assertThat(settings.displayName(), is("example"));
         assertThat(settings.description(), is(""));
@@ -90,7 +101,7 @@ public class PluginSettingsTest
         assertThat(settings.timeout(), is(Duration.ofSeconds(300)));
         assertThat(settings.sections(), is(Set.of("transactions", "securities")));
         assertThat(settings.usesShared(), is(true));
-        assertThat(settings.sharedVersion(), is(new SharedVersion(1, 2, 3)));
+        assertThat(settings.sharedVersion(), is(new VersionNumber(1, 2, 3)));
         assertThat(settings.stateful(), is(true));
     }
 
@@ -120,7 +131,8 @@ public class PluginSettingsTest
         assertInvalid("{ broken", "JSON");
 
         // whatever a plugin has of its own is accepted
-        read("{ 'common_settings': { 'script': 'a.py' }, 'specific_settings': { 'stateful': 5 } }");
+        read("{ 'common_settings': { 'script': 'a.py', 'input_version': '0.1.0' }, "
+                        + "'specific_settings': { 'stateful': 5 } }");
     }
 
     @Test
@@ -144,13 +156,21 @@ public class PluginSettingsTest
     public void testVersionIsNeededWithTheSharedFilesOnly() throws IOException, InvalidEntry
     {
         assertInvalidCommon("'script': 'a.py', 'uses_shared': true", "\"shared_version\"");
-        for (String version : new String[] { "null", "1.0", "''", "'1'", "'1.0'", "'1.0.0.0'", "'v1.0.0'", "'01.0.0'",
-                        "'1.-1.0'", "'99999999999.0.0'" })
+        for (String version : NO_VERSIONS)
             assertInvalidCommon("'script': 'a.py', 'uses_shared': true, 'shared_version': " + version,
                             "\"shared_version\"");
 
         assertThat(readCommon("'script': 'a.py', 'uses_shared': false, 'shared_version': null").sharedVersion(),
                         is(nullValue()));
+    }
+
+    @Test
+    public void testVersionOfTheInputIsAlwaysNeeded()
+    {
+        String settings = "{ 'common_settings': { 'script': 'a.py'%s }, 'specific_settings': {} }";
+        assertInvalid(settings.formatted(""), "\"input_version\"");
+        for (String version : NO_VERSIONS)
+            assertInvalid(settings.formatted(", 'input_version': " + version), "\"input_version\"");
     }
 
     @Test

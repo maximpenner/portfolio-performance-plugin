@@ -9,7 +9,7 @@ from calculating import Results
 from calculating.tranches import Step
 
 from . import labels
-from .figures import listed, scrolling
+from .figures import introduction, listed, scrolling
 
 
 def checks_tab(results: Results, formatter: Formatter) -> Markup:
@@ -19,7 +19,7 @@ def checks_tab(results: Results, formatter: Formatter) -> Markup:
         heading(labels.COMPARISON_HEADING, 2),
         _comparisons(results, formatter),
         heading(labels.STEPS_HEADING, 2),
-        paragraph(labels.STEPS_INTRODUCTION, muted=True),
+        introduction(labels.STEPS_INTRODUCTION),
         _steps(results, formatter) if results.booking.steps else notice(labels.NO_TRANSACTIONS),
     )
 

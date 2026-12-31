@@ -193,12 +193,16 @@ window.transactionPage = (function () {
                 ['search-transactions-words', 'Search', field, ''],
                 ...sums.map((sum, index) => ['search-transactions-sum-' + index,
                     'Sum of ' + transactionRows.COLUMNS[sum.column].label, sum.field,
-                    index ? '' : 'Of all that were found, also those not listed. Money in and out is added alike.'])
+                    index ? '' : 'The total of all transactions found, including those not listed. Incoming and '
+                        + 'outgoing money is added up alike.'])
             ]),
-            ppRender.paragraph('Every word must occur in a transaction, in any column. A word of four letters or '
-                + 'more may be mistyped; shorter words and numbers must be exact. A click on the heading of a '
-                + 'column sorts by it; the third click puts the rows back. The reference stands for a transaction: '
-                + 'click it to copy it into the note of another one, and search for it to find both.', true),
+            ppRender.paragraph('Every word you type must occur in the transaction, in any column. Words of four '
+                + 'letters or more may be mistyped. Shorter words and numbers must be exact.', true),
+            ppRender.paragraph('Click a column heading to sort by that column. The third click restores the original '
+                + 'order.', true),
+            ppRender.paragraph('Every transaction has a reference. To link two transactions, click the reference of '
+                + 'one to copy it, and paste it into the note of the other. A search for the reference then finds '
+                + 'both.', true),
             status,
             table,
             more

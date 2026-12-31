@@ -8,9 +8,10 @@ from .markup import Markup
 
 NO_TRANSACTIONS = "The file has no transactions, so there is no net worth to show."
 LEFT_OUT = (
-    "The first transaction is of the year %d. Only the last 100 years are shown; check whether its date is right."
+    "The first transaction is from the year %d. Only the last 100 years are shown. Please check whether its date "
+    "is right."
 )
-NOT_COUNTED = "Not counted, because Portfolio Performance knows no exchange rate for them: %s."
+NOT_COUNTED = "Not counted, because Portfolio Performance has no exchange rate for them: %s."
 
 
 def net_worth_notices(

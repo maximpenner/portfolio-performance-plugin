@@ -2,10 +2,11 @@
   "$schema": "../../../docs/api/plugin.schema.json",
   "common_settings": {
     "display_name": "Hello JavaScript",
-    "description": "A plugin as short as possible, written in JavaScript, to start a new one from.",
+    "description": "The shortest possible plugin in JavaScript. Use it as a starting point for your own.",
     "script": "hello_javascript.js",
     "timeout_seconds": 60,
     "required_data": ["transactions"],
+    "input_version": "0.1.0",
     "uses_shared": false,
     "shared_version": null,
     "stateful": false

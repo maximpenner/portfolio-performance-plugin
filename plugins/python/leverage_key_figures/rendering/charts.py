@@ -55,7 +55,7 @@ def _chart(
     name: str,
     kind: str,
     title: str,
-    introduction: str,
+    introduction: Sequence[str],
     series: Sequence[str],
     x_label: str,
     y_label: str,
@@ -65,6 +65,7 @@ def _chart(
 ) -> Markup:
     """
     :param name: tells ``figure_cells.js`` which figures belong here
+    :param introduction: its paragraphs
     :param series: the names of the lines or parts, in the order in which the script fills them
     :param x_label: what stands along the lower axis, with its unit
     :param y_label: what the values are; an amount gets its currency from the script
@@ -82,6 +83,6 @@ def _chart(
             number_format=number_format,
             stacked=stacked,
         ),
-        paragraph(introduction, muted=True),
+        *(paragraph(text, muted=True) for text in introduction),
         data_margin_chart=name,
     )

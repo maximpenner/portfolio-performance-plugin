@@ -1,8 +1,7 @@
 /*
  * When a virtual gain is made, when the tax on it is paid and how it stands: the
  * same wherever it is shown. The places are made in figures.py. "entry" is a row
- * of results.js, or the total of a securities account in a year or of all those
- * abroad:
+ * of results.js, or the total of a securities account in a year:
  *
  *   window.ppTaxStatus.receivedIn(entry);    // "January 2025"
  *   window.ppTaxStatus.paidIn(entry);        // "2026"
@@ -57,8 +56,10 @@ window.ppTaxStatus = (function () {
 
     page.show(function (results) {
         const rows = new Map(results.rows.concat(results.events).map((row) => [row.id, row]));
-        const totals = Object.assign({}, results.years, results.accounts, results.abroad, results.eventYears);
-        // without a bank abroad there is none for the tax return
+        const totals = Object.assign(
+            {}, results.years, results.accounts, results.eventYears, results.eventAccounts
+        );
+        // a bank in Germany with nothing but income has no sales to add up
         const entryOf = (name) => rows.get(name) || totals[name] || {};
 
         statuses.forEach(function (place) {

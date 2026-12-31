@@ -67,7 +67,7 @@ smallest self-contained plugins.
 
 The shared files are a part of the plugin system with a version of their own,
 beside [the one of the whole repository](patching-and-building.md#the-version-of-the-repository):
-`plugins/shared/version.json` has it, `0.2.0` at present. A plugin that uses them
+`plugins/shared/version.json` has it, `0.3.0` at present. A plugin that uses them
 says in `shared_version` for which version it was written. If it were 1.2.0 in
 `version.json`:
 
@@ -109,7 +109,7 @@ The other fields of the file are for people:
 | In `version.json` | Meaning |
 |---|---|
 | `description` | what the folder is |
-| `input_api_version` | the `apiVersion` of the [input](api/input.md) that `parse` reads |
+| `input_version` | the [version of the input](api/input.md#the-version-of-the-input) that `parse` reads |
 | `libraries` | the third-party libraries in `plugins/shared/web/vendor/` and their versions |
 | `history` | the versions, the latest first, each with its `date` and what `changes` it brought |
 
@@ -144,7 +144,7 @@ added to the `plugins` of a group, by its folder as seen from the list:
   "groups": [
     {
       "display_name": "Taxes",
-      "description": "Plugins about the taxes on securities.",
+      "description": "Taxes on securities, calculated from the data in Portfolio Performance.",
       "plugins": [
         "python/taxes_germany"
       ]
@@ -171,8 +171,9 @@ open it again; PP needs no restart and no rebuild.
 
 A plugin PP cannot use, for example one without `plugin.json`, without a
 script in it, in another language, with a section that does not exist or for
-another version of the shared files, is left out, and so is a group without `display_name` or
-without `plugins`. The page behind **Plugins** names what was left out and
+another version of the [input](api/input.md#the-version-of-the-input) or of the
+shared files, is left out, and so is a group without `display_name` or without
+`plugins`. The page behind **Plugins** names what was left out and
 what is wrong with it; the other groups and plugins are still offered.
 
 ### Plugins that Git ignores

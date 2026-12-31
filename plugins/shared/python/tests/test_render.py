@@ -227,7 +227,7 @@ class NetWorthNoticesTest(unittest.TestCase):
 
     def test_what_is_missing(self):
         left_out, not_counted = net_worth_notices(self.DAYS, date(24, 3, 1), ("Cash USD", "A & B"))
-        self.assertIn("The first transaction is of the year 24.", left_out)
+        self.assertIn("The first transaction is from the year 24.", left_out)
         self.assertIn("no exchange rate for them: Cash USD, A &amp; B.", not_counted)
 
 

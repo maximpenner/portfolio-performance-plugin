@@ -19,7 +19,6 @@ from render import (
     key_values,
     markup,
     notice,
-    paragraph,
     section,
     table,
     text_input,
@@ -28,7 +27,7 @@ from render import (
 from calculating import Results
 
 from . import labels
-from .figures import account_id, figure, pots_id, scrolling, sum_of, sums, with_currency
+from .figures import account_id, figure, introduction, pots_id, scrolling, sum_of, sums, with_currency
 
 # what is entered for a year, see potsOf() in entries.js
 _AT_START = (("company", labels.COMPANY_AT_START), ("other", labels.OTHER_AT_START))
@@ -71,7 +70,7 @@ def loss_pots_tab(results: Results, this_year: int, formatter: Formatter) -> Mar
         )
 
     return markup(
-        paragraph(labels.LOSS_POTS_INTRODUCTION, muted=True),
+        introduction(labels.LOSS_POTS_INTRODUCTION),
         heading(labels.ENTRIES_HEADING, 2),
         key_values(labels.ENTRIES),
         *(account(held) for held in results.accounts),

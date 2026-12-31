@@ -28,6 +28,7 @@ def render_page(changes: Optional[Changes], opening: Optional[Opening], gui: Gui
 
     body = markup(
         paragraph(labels.INTRODUCTION % formatter.date_time(opening.opened_at), muted=True),
+        paragraph(labels.STARTS_OVER, muted=True),
         tiles([(label, len(entries)) for label, entries, _ in lists]),
         notice(labels.NOTHING_CHANGED) if changes.is_empty else "",
         *(

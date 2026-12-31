@@ -432,25 +432,25 @@ class SimulationTest(unittest.TestCase):
                 used = sum((one.payments.get(name, Decimal(0)) for one in simulation.events), Decimal(0))
                 self.assert_about(results["payments"][name]["left"], amount - used, name)
 
-    def test_the_totals_of_every_year_and_of_its_tax_return(self):
+    def test_the_totals_of_every_year_and_of_its_banks(self):
         for simulation, results in self.each():
-            for name_of, totals, events in (
-                ("events/%d", results["eventYears"], simulation.events),
-                ("return/%d", results["returns"], [one for one in simulation.events if one.is_abroad]),
+            for name_of, totals in (
+                (lambda one: "events/%d" % one.day.year, results["eventYears"]),
+                (lambda one: "events/%d/%s" % (one.day.year, one.depot), results["eventAccounts"]),
             ):
-                by_year = defaultdict(list)
-                for one in events:
-                    by_year[one.day.year].append(one)
-                self.assertEqual(set(totals), {name_of % year for year in by_year})
-                for year, of_year in by_year.items():
+                groups = defaultdict(list)
+                for one in simulation.events:
+                    groups[name_of(one)].append(one)
+                self.assertEqual(set(totals), set(groups))
+                for group, events in groups.items():
                     for name, total in (
-                        ("taxable", sum(one.taxable for one in of_year)),
-                        ("tax", sum(one.owed for one in of_year)),
-                        ("paid", sum(one.paid for one in of_year)),
+                        ("taxable", sum(one.taxable for one in events)),
+                        ("tax", sum(one.owed for one in events)),
+                        ("paid", sum(one.paid for one in events)),
                         # without what is to come back
-                        ("open", sum(max(one.open, 0) for one in of_year)),
+                        ("open", sum(max(one.open, 0) for one in events)),
                     ):
-                        self.assert_about(totals[name_of % year][name], total, (year, name), delta=0.01 * len(of_year))
+                        self.assert_about(totals[group][name], total, (group, name), delta=0.01 * len(events))
 
     def test_what_needs_attention(self):
         for simulation, results in self.each():

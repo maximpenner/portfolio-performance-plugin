@@ -46,7 +46,7 @@ One euro costs 1.25 USD on these days, so an ounce costs 1,600 EUR on the 2nd an
 - **Asset**: the securities that have a price on at least one day of the chart, in
   the order of their names. The remark behind the list says from when to when
   the chosen one has prices.
-- **Start both y-axis at 0**: a checkbox that makes the left and the right axis
+- **Start both y-axes at 0**: a checkbox that makes the left and the right axis
   start exactly at 0, so that the height of a line shows how large the net worth
   is. Only if the net worth was negative on a day, the axes reach further down,
   because the line would be cut off otherwise.

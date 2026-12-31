@@ -2,7 +2,7 @@
   "groups": [
     {
       "display_name": "System",
-      "description": "Plugins about the plugin system itself: what Portfolio Performance hands to a plugin and what a plugin can show on its page. They help to write and to check plugins.",
+      "description": "Tools for writing and testing plugins. They show what data Portfolio Performance passes to a plugin, and what a plugin can display.",
       "plugins": [
         "python/show_input",
         "python/save_input",
@@ -14,7 +14,7 @@
     },
     {
       "display_name": "Transactions",
-      "description": "Plugins that work with the transactions of the file as they were entered. They help to keep an overview, to find something again and to notice mistakes.",
+      "description": "Overview, search and checks for the transactions in your file.",
       "plugins": [
         "python/all_transactions",
         "javascript/search_transactions",
@@ -24,7 +24,7 @@
     },
     {
       "display_name": "Net Worth",
-      "description": "Plugins about what everything in the file is worth together and how that has changed. Their figures are calculated from the transactions, prices and exchange rates in Portfolio Performance.",
+      "description": "What everything in your file is worth together, and how that has changed over time. The figures are calculated from the transactions, prices and exchange rates in Portfolio Performance.",
       "plugins": [
         "python/progression",
         "python/nw_in_fiat_and_assets"
@@ -32,14 +32,14 @@
     },
     {
       "display_name": "Taxes",
-      "description": "Plugins about the taxes on securities. Their figures are calculated from the data in Portfolio Performance. They are an approximation and no tax advice: the figures of the bank and of the tax office may differ.",
+      "description": "Taxes on securities, calculated from the data in Portfolio Performance. The figures are estimates and not tax advice. Your bank or tax office may get different results.",
       "plugins": [
         "python/taxes_germany"
       ]
     },
     {
       "display_name": "Leveraging",
-      "description": "Plugins about investing with borrowed money: what it costs and which risks come with it. Their figures are an approximation and no advice: what counts are the conditions of the bank or broker.",
+      "description": "Investing with borrowed money: what it costs and how risky it is. The figures are estimates and not advice. The terms of your bank or broker apply.",
       "plugins": [
         "python/leverage_key_figures",
         "python/box_spread"
@@ -47,7 +47,7 @@
     },
     {
       "display_name": "Fail Tests",
-      "description": "Plugins that do on purpose what goes wrong or is not allowed. They show how Portfolio Performance handles a plugin that does not work, and whether it holds back one that tries more than it may.",
+      "description": "These plugins fail or break the rules on purpose. They show how Portfolio Performance deals with a faulty plugin, and whether it blocks what a plugin is not allowed to do.",
       "plugins": [
         "python/failing_plugin_script",
         "python/failing_plugin_html",

@@ -15,7 +15,7 @@ from support import PLUGIN, load_document, without_base_rates
 from calculating.payments import Obstacle
 from parse import Format
 from rendering import labels
-from rendering.figures import abroad_id, events_id, pots_id, return_id
+from rendering.figures import events_id, pots_id
 from rendering.page import CALCULATION, RENDERING
 
 TABS = ["Instructions", "Security Type", "Location", "Tax Rate", "Loss Pots", "Vorabpauschale", "Tax Payments"]
@@ -68,8 +68,8 @@ class PageTest(unittest.TestCase):
 
         obligations, payments = (lines[TABS.index(name)] for name in ("Vorabpauschale", "Tax Payments"))
         self.assertEqual(set(obligations) & set(payments), {"2023/P", "2024/P", "2024/Q", "2025/P", "2025/Q"})
-        # both parts of the tax return for 2025, and the only sale
-        self.assertLessEqual({"abroad/2024", "return/2025", "sale"}, set(payments))
+        # the only sale, and all of its bank in this year
+        self.assertLessEqual({"events/2025/Q", "sale"}, set(payments))
         self.assertEqual(sum(len(found) for found in lines), len(obligations) + len(payments))
         for found in (obligations, payments):
             self.assertEqual(len(found), len(set(found)))
@@ -99,7 +99,7 @@ class PageTest(unittest.TestCase):
         content = content_of(render(example()))
 
         for hidden in (
-            r'data-tax-notice="not-kept" hidden>Portfolio Performance could not keep',
+            r'data-tax-notice="not-kept" hidden>Portfolio Performance could not save',
             r'data-tax-notice="attention" hidden>',
             r'data-tax-notice="open-again" hidden>',
             r'<div data-tax-part="occasions" hidden>',
@@ -126,8 +126,8 @@ class PageTest(unittest.TestCase):
     def test_every_column_of_figures_is_written_to_the_right(self):
         words = {"", "Acquired", "Date", "Security", "Securities account", "Transaction", "Type", "Status", "Year"}
         words |= {"Base rate and actual gain of", "Base rate of", "Virtual gain in", "Virtual gain on"}
-        words |= {"Tax is paid in", "Bank abroad: tax is paid in", "Bank in Germany: tax is paid in", "Tax of"}
-        words |= {"Securities account, security", "Tax return for", "Location", "Remark", "Reference"}
+        words |= {"Tax is paid in", "Bank abroad: tax is paid in", "Bank in Germany: tax is paid in"}
+        words |= {"Tax return for", "Location", "Remark", "Reference"}
         words |= {"Step", "With the figures", "Check", "Finding", "About", "More"}
         words |= {"Bought on", "Booked for", "Held at its end in", "Paid from (EUR)", "The shares"}
         words |= {"Payment", "Was for"}
@@ -277,10 +277,11 @@ class ScriptsTest(unittest.TestCase):
 
     def test_the_names_of_the_totals_are_the_same(self):
         """How they begin, in figures.py and in the scripts: each in one of them."""
-        names = (abroad_id(2024), events_id(2024), pots_id("2024/P"), return_id(2024))
+        names = (events_id("2024"), pots_id("2024/P"))
         beginnings = [name[: name.index("/") + 1] for name in names]
         written = [found for source in self.sources.values() for found in re.findall(r"'(\w+/)'", source)]
-        self.assertEqual(sorted(written), beginnings)
+        # the exemption order of the tax return has no place that is made in Python
+        self.assertEqual(sorted(written), ["abroad/"] + beginnings)
 
     def test_every_place_belongs_to_something_in_the_data(self):
         for document in (example(), load_document()):
@@ -289,12 +290,13 @@ class ScriptsTest(unittest.TestCase):
 
             known = {"held"} | {row["id"] for row in data["rows"]}
             for row in data["rows"]:
-                known |= {str(row["year"]), "%d/%s" % (row["year"], row["portfolio"]), "abroad/%d" % row["year"]}
+                known |= {str(row["year"]), "%d/%s" % (row["year"], row["portfolio"])}
             for position in data["positions"]:
                 known |= {position["id"]}
                 known |= {"%s/%d" % (position["id"], number + 1) for number in range(len(position["lots"]))}
             for event in data["sales"] + data["income"]:
-                known |= {event["id"], "events/%d" % event["year"], "return/%d" % event["year"]}
+                known |= {event["id"], "events/%d" % event["year"]}
+                known |= {"events/%d/%s" % (event["year"], event["portfolio"])}
             known |= {payment["id"] for payment in data["payments"]}
             for portfolio, first in data["firstYears"].items():
                 for year in range(first, data["year"] + 1):

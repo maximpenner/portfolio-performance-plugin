@@ -135,7 +135,10 @@ def render_page(results):
                 (Column("What was tried"), Column("Result"), Column("Error")),
                 [(what, "NOT BLOCKED" if error is None else "blocked", error or "") for what, error in results],
             ),
-            paragraph("Without a connection to the internet, the first three fail anyway and say nothing.", muted=True),
+            paragraph(
+                "Without an internet connection, the first three attempts always fail, so their result says nothing.",
+                muted=True,
+            ),
         )
     return page("Forbidden Access Python", markup(heading("What the script tried"), content))
 

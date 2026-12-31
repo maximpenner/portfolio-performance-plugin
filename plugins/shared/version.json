@@ -1,7 +1,7 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "What plugins can use if they are not self-contained: parsing, calculating and rendering for Python and JavaScript, and the graphical elements.",
-  "input_api_version": 3,
+  "input_version": "0.1.0",
   "libraries": {
     "chart.js": "4.6.4",
     "chartjs-plugin-zoom": "3.1.0",
@@ -9,6 +9,15 @@
     "vis-timeline": "8.8.0"
   },
   "history": [
+    {
+      "version": "0.3.0",
+      "date": "2026-12-31",
+      "changes": [
+        "The version of the input is a text like \"0.1.0\", also in SUPPORTED_API_VERSION and in the api_version of a document.",
+        "An input of a later version is read as well, as long as its first number is the same.",
+        "The notices about missing prices and the texts of the time filter are easier to understand."
+      ]
+    },
     {
       "version": "0.2.0",
       "date": "2026-12-30",

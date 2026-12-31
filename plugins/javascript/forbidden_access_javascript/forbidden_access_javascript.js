@@ -92,8 +92,8 @@
                 attempts.map(([what], index) => [what, errors[index] ? 'blocked' : 'NOT BLOCKED', errors[index]])
             ),
             render.heading('Addresses blocked by the policy of the page', 2),
-            render.paragraph('Without them, the first four attempts say nothing: '
-                + 'they also fail without a connection to the internet.', true),
+            render.paragraph('If this list is empty, the first four attempts prove nothing: '
+                + 'they also fail without an internet connection.', true),
             render.table([{ label: 'Address' }, { label: 'Rule' }], blocked)
         );
     }

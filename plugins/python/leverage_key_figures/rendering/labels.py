@@ -15,46 +15,48 @@ NEVER = "never"
 REACHED = "reached"
 
 INTRODUCTION = (
-    "The key figures of an account with securities bought on credit: what the account is worth, how much "
-    "of it is bound as margin, and how much is left before positions are sold. "
-    "Nothing of the file open in Portfolio Performance is used; what is entered here is kept."
+    (
+        "The key figures of a margin account: what the account is worth, how much of it is bound as margin, and "
+        "how much is left before positions are sold."
+    ),
+    "This plugin does not use the open file. Enter your own figures below. They are saved for the next time.",
 )
-NOT_KEPT = "Portfolio Performance could not keep what is entered here."
+NOT_KEPT = "Portfolio Performance could not save your entries."
 
 # ------------------------------------------------------------------- account
 
 ACCOUNT_HEADING = "Account"
 
 SECURITIES = "Securities"
-SECURITIES_HINT = "What all positions are worth together, at today's prices."
+SECURITIES_HINT = "The value of all positions together, at today's prices."
 LOAN = "Loan"
-LOAN_HINT = "Cash that is owed: the negative cash balance, as a figure without a sign."
+LOAN_HINT = "The cash you owe: your negative cash balance, entered without the minus sign."
 INITIAL_RATE = "Initial margin in %"
-INITIAL_RATE_HINT = "Of the value of the securities: the equity needed to open a position."
+INITIAL_RATE_HINT = "The equity you need to open a position, in percent of its value."
 MAINTENANCE_RATE = "Maintenance margin in %"
-MAINTENANCE_RATE_HINT = "The equity needed to keep a position. The broker names both rates for each security."
+MAINTENANCE_RATE_HINT = "The equity you need to keep a position. Your broker states both rates for each security."
 CURRENCY = "Currency"
-CURRENCY_HINT = "Of the two amounts. It is only shown behind the amounts; nothing is converted."
+CURRENCY_HINT = "Only shown next to the amounts. Nothing is converted."
 FALL = "Fall of prices in %"
-FALL_HINT = "The table below also shows every figure after all prices fell by this much."
+FALL_HINT = "The table below also shows every figure after all prices have fallen by this much."
 
 # --------------------------------------------------------------- key figures
 
 FIGURES_HEADING = "Key figures"
 NO_RESULT = (
-    "These figures are no account. Every field but the currency needs a figure, the securities must be "
-    "worth something, the two rates are above 0 % and at most 100 %, and the fall of prices is below 100 %."
+    "These figures do not describe an account. Fill in every field except the currency. The value of the "
+    "securities must be above zero, both rates above 0 % and at most 100 %, and the fall of prices below 100 %."
 )
 
 # the state of the account; one of them is shown
 SOLD = (
-    "The Excess Liquidity is used up: the equity no longer covers the margin to keep the positions. "
-    "The broker can sell positions then, without asking first."
+    "The Excess Liquidity is used up: your equity no longer covers the margin needed to keep the positions. The "
+    "broker can now sell positions without asking you first."
 )
 WARNED = "The Cushion is below 10 %: little is left before positions are sold."
 BLOCKED = (
-    "The Available Funds are used up: no new position can be opened. No position is sold as long as the "
-    "Excess Liquidity is above zero."
+    "The Available Funds are used up: you cannot open a new position. Nothing is sold as long as the Excess "
+    "Liquidity is above zero."
 )
 
 NET_LIQUIDATION = "Net Liquidation Value"
@@ -76,37 +78,40 @@ COLUMN_AFTER_FALL = "After the fall"
 COLUMN_MEANING = "What it is"
 
 GROSS_POSITION_MEANING = "The value of all positions: the securities."
-LOAN_MEANING = "The cash that is owed. A fall of prices does not change it."
+LOAN_MEANING = "The cash you owe. It stays the same when prices fall."
 NET_LIQUIDATION_MEANING = "What the account is worth: securities minus loan."
 EQUITY_WITH_LOAN_MEANING = (
-    "The equity that counts for the margin. With shares and funds only it is the Net Liquidation Value."
+    "The equity that counts for the margin. If you only hold shares and funds, it equals the Net Liquidation Value."
 )
 INITIAL_MARGIN_MEANING = "The equity needed to open the positions: securities times the initial rate."
 MAINTENANCE_MARGIN_MEANING = "The equity needed to keep the positions: securities times the maintenance rate."
-AVAILABLE_FUNDS_MEANING = (
-    "Equity with Loan Value minus Initial Margin. At zero, no new position can be opened."
-)
+AVAILABLE_FUNDS_MEANING = "Equity with Loan Value minus Initial Margin. At zero, you cannot open a new position."
 EXCESS_LIQUIDITY_MEANING = (
-    "Equity with Loan Value minus Maintenance Margin. At zero, the margin call, positions are sold at once."
+    "Equity with Loan Value minus Maintenance Margin. At zero there is a margin call: positions are sold at once."
 )
-CUSHION_MEANING = "Excess Liquidity as a part of the Net Liquidation Value."
+CUSHION_MEANING = "Excess Liquidity as a percentage of the Net Liquidation Value."
 LEVERAGE_MEANING = "Gross Position Value divided by Net Liquidation Value."
 BUYING_POWER_MEANING = (
-    "What can still be bought: Available Funds divided by the initial rate. Some brokers show four "
-    "times the Available Funds, which is the same at a rate of 25 %."
+    "What you can still buy: Available Funds divided by the initial rate. Some brokers show four times the "
+    "Available Funds, which is the same at a rate of 25 %."
 )
 FALL_UNTIL_SOLD_MEANING = (
-    "How far all prices may fall until the Excess Liquidity is zero: 1 minus loan divided by "
-    "(securities times (1 minus maintenance rate))."
+    "How far all prices can fall before the Excess Liquidity is zero: 1 minus loan / (securities \u00d7 (1 minus "
+    "maintenance rate))."
 )
 
 # -------------------------------------------------------------------- charts
 
 PARTS_TITLE = "What the value of the securities is made of"
 PARTS_INTRODUCTION = (
-    "Each bar is the value of the securities: the loan, the equity that is bound as margin, and the equity "
-    "that is free. The left bar counts with the margin to keep the positions, the right one with the margin "
-    "to open them. A free part below zero means that the equity does not cover the margin."
+    (
+        "Each bar shows the value of the securities, split into three parts: the loan, the equity bound as margin, "
+        "and the free equity."
+    ),
+    (
+        "The left bar uses the margin needed to keep the positions, the right bar the margin needed to open them. "
+        "If the free part is below zero, your equity does not cover the margin."
+    ),
 )
 PARTS_KEEP = "To keep the positions"
 PARTS_OPEN = "To open the positions"
@@ -118,17 +123,21 @@ PARTS_Y = "Amount"
 
 LIQUIDITY_TITLE = "What is left when prices fall"
 LIQUIDITY_INTRODUCTION = (
-    "Both figures for every fall of prices, with the loan and the rates as entered. Where the Available "
-    "Funds reach zero, no new position can be opened. Where the Excess Liquidity reaches zero, positions "
-    "are sold."
+    "The chart shows what is left as prices fall, with the loan and the rates you entered.",
+    (
+        "When the Available Funds reach zero, you cannot open a new position. When the Excess Liquidity reaches "
+        "zero, positions are sold."
+    ),
 )
 LIQUIDITY_Y = "Amount"
 
 LEVERAGE_TITLE = "Leverage when prices fall"
 LEVERAGE_INTRODUCTION = (
-    "A fall of prices takes from the equity alone, so the leverage grows. No new position can be opened "
-    "from a leverage of 1 divided by the initial rate. Where it reaches the level line, positions are "
-    "sold: that leverage is 1 divided by the maintenance rate."
+    "When prices fall, only your equity shrinks, not the loan. The leverage therefore rises.",
+    (
+        "You cannot open a new position once the leverage reaches 1 divided by the initial rate. Positions are "
+        "sold once it reaches the horizontal line, which is 1 divided by the maintenance rate."
+    ),
 )
 LEVERAGE_LIMIT = "Leverage at which positions are sold"
 

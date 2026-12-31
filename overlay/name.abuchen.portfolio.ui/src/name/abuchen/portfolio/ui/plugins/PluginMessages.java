@@ -28,6 +28,8 @@ public class PluginMessages extends NLS
     public static String ListGroupNoPlugins;
     public static String ListHiddenNoList;
     public static String ListInFile;
+    public static String ListInputTooNew;
+    public static String ListInputTooOld;
     public static String ListNameReserved;
     public static String ListNameTwice;
     public static String ListNoGroups;
@@ -53,6 +55,7 @@ public class PluginMessages extends NLS
     public static String OverviewColumnState;
     public static String OverviewColumnVersion;
     public static String OverviewCommitChanged;
+    public static String OverviewFoldersNote;
     public static String OverviewGroupEmpty;
     public static String OverviewLeftOut;
     public static String OverviewNoFolder;
@@ -107,7 +110,12 @@ public class PluginMessages extends NLS
     public static String WorkspaceColumnFile;
     public static String WorkspaceColumnSize;
     public static String WorkspaceEmpty;
+    public static String WorkspaceHoldsChoice;
+    public static String WorkspaceHoldsFiles;
+    public static String WorkspaceHoldsPlugins;
+    public static String WorkspaceHoldsStates;
     public static String WorkspaceMore;
+    public static String WorkspaceNamesOnly;
     public static String WorkspaceNote;
     public static String WorkspaceSource;
     public static String WorkspaceTest;

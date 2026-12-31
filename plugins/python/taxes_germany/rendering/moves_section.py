@@ -26,7 +26,7 @@ from calculating import Results
 from calculating.tranches import Arrival, Choice, Departure
 
 from . import labels
-from .figures import open_again_notice, scrolling, with_currency, words
+from .figures import introduction, open_again_notice, scrolling, with_currency, words
 
 # picked for shares that were bought before their delivery; moves_section.js knows the name
 _EARLIER = "earlier"
@@ -45,7 +45,7 @@ def moves_section(results: Results, formatter: Formatter) -> Markup:
     if results.arrivals:
         content += [
             heading(labels.ARRIVALS_HEADING, 3),
-            paragraph(labels.ARRIVALS_INTRODUCTION, muted=True),
+            introduction(labels.ARRIVALS_INTRODUCTION),
             _arrivals(results.arrivals, results.currencies.base_currency, formatter),
         ]
     if results.departures:

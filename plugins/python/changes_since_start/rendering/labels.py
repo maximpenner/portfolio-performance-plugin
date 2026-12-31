@@ -12,14 +12,14 @@ from calculating import Field
 
 TITLE = "Changes since Start"
 
-NOT_KEPT = "Portfolio Performance could not say how the file was when it was opened, so nothing can be compared."
-
-INTRODUCTION = (
-    "The transactions of the file as they are now, compared with those it had when it was opened, on %s. "
-    "Saving the file does not start over; closing and opening it does."
+NOT_KEPT = (
+    "There is nothing to compare: Portfolio Performance could not say what the file contained when it was opened."
 )
 
-NOTHING_CHANGED = "No transaction is new, deleted or changed."
+INTRODUCTION = "All transactions that were added, deleted or changed since you opened the file on %s."
+STARTS_OVER = "Saving the file does not clear this list. Closing and opening the file does."
+
+NOTHING_CHANGED = "No transaction was added, deleted or changed."
 
 # tiles at the top, and the headings of the lists
 NEW = "New"

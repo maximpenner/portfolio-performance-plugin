@@ -56,7 +56,7 @@ def _content(results: Results, number_format: Format) -> List[Any]:
         # shown by page.js in place of the figures
         notice(kind="warning", data_progression="nothing", hidden=True),
         element("div", _chart(results, number_format), _found(), data_progression="figures"),
-        paragraph(labels.EXPLANATION, muted=True),
+        *(paragraph(text, muted=True) for text in labels.EXPLANATION),
         _data(results, number_format),
     ]
 

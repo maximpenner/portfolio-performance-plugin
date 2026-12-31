@@ -37,7 +37,7 @@ class PageTest(unittest.TestCase):
         self.html = render(self.document)
 
     def test_says_since_when_and_how_many(self):
-        self.assertIn("when it was opened, on 12/31/2024 09:15.", self.html)
+        self.assertIn("since you opened the file on 12/31/2024 09:15.", self.html)
         self.assertEqual(re.findall(r'<div class="pp-tile-value">(.*?)</div>', self.html), ["1", "1", "1"])
         self.assertEqual(headings_of(self.html), ["New", "Deleted", "Changed"])
 
@@ -64,15 +64,15 @@ class PageTest(unittest.TestCase):
     def test_without_a_difference_it_says_so_and_has_no_list(self):
         html = render(self.document, now=parse_opening(self.document).transactions)
 
-        self.assertIn("No transaction is new, deleted or changed.", html)
+        self.assertIn("No transaction was added, deleted or changed.", html)
         self.assertEqual(headings_of(html), [])
-        self.assertNotIn("No transaction is new", self.html)
+        self.assertNotIn("No transaction was added", self.html)
 
     def test_without_an_opening_it_does_not_say_that_nothing_was_changed(self):
         html = render_page(None, None, self.document.gui)
 
-        self.assertIn("nothing can be compared", html)
-        self.assertNotIn("No transaction is new", html)
+        self.assertIn("There is nothing to compare", html)
+        self.assertNotIn("No transaction was added", html)
 
 
 class ValueTest(unittest.TestCase):

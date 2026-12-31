@@ -17,8 +17,8 @@ from .timeline_tab import timeline_tab
 
 TITLE = "Elements"
 INTRODUCTION = (
-    "Every graphical element of plugins/shared/web, with made-up data. Below each one is the HTML "
-    "that makes it: a plugin in any language shows the element by writing this HTML. Theme: %s."
+    "All graphical elements of plugins/shared/web with made-up data. The HTML of each element is shown below it. "
+    "A plugin in any language can use an element by writing this HTML. Current theme: %s."
 )
 
 

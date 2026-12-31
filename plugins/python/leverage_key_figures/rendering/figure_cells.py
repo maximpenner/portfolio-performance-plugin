@@ -5,7 +5,6 @@ Every figure of the page depends on what is entered in it. ``margin.js`` in
 results into the cells made here.
 """
 
-from decimal import Decimal
 from pathlib import Path
 from typing import Any, Dict
 

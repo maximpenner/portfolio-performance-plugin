@@ -295,8 +295,9 @@ closed at first, so their lines are the overview:
 - whether the base rate was not above zero or is not known yet, or the year is not over;
 - how many securities are to be checked.
 
-A click on the line opens the table with every securities account and, below it,
-every security it held at the end of the year:
+A click on the line opens the year. In it, each securities account has a section of its
+own, with the same sums and how many of its securities are to be checked. Open, that one
+says when the tax is paid, and lists every security it held at the end of the year:
 
 | Column | Shows |
 |---|---|
@@ -308,12 +309,12 @@ every security it held at the end of the year:
 | **Status** | how the tax stands, see below |
 | **Remark** | a field for a note of your own, see [tax-payments.md](tax-payments.md#remarks) |
 
-- The line of a securities account says when its tax is paid. That depends on where its
-  bank is, and not on how much is owed.
+- When the tax is paid depends on where the bank is, and not on how much is owed.
+- The last line has the sums of the securities account, and a remark on it as a whole.
 - What [counts](#what-counts) is entered for each security on its own, in
-  **Details**. Once something was entered, the securities account has the button
-  **Reset all**: the calculated amounts count again for all of its securities in that
-  year.
+  **Details**. Once something was entered, the last line has the button
+  **Reset all**: the calculated amounts count again for all securities of this
+  securities account in that year.
 - A security that is no fund is listed only if a tax payment was assigned to it.
 - What cannot be calculated is left out of the sums. Where nothing else is in a sum, a
   dash stands in its place.
@@ -336,8 +337,8 @@ step. Each step has its rule, the rule with the figures of the year, and the res
 | no fund | there is no Vorabpauschale on this security. Only the window of a tranche says so, in the tab **Tranches** |
 
 To be checked are the securities whose tax is open, whose Vorabpauschale cannot be
-calculated, or for which another amount was paid. The line of a securities account
-says how many of its own there are.
+calculated, or for which another amount was paid. The year and the securities account say
+how many of them there are.
 
 ## Where the figures come from
 

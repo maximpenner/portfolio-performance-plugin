@@ -47,11 +47,10 @@
         results.rows.forEach((row) => write(row.id, row));
         writeAll(results.years);
         writeAll(results.accounts);
-        writeAll(results.abroad);
 
         results.events.forEach((event) => write(event.id, event));
         writeAll(results.eventYears);
-        writeAll(results.returns);
+        writeAll(results.eventAccounts);
 
         data.positions.forEach(function (position, place) {
             write(position.id, results.positions[place].total);

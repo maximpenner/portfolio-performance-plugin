@@ -2,10 +2,11 @@
   "$schema": "../../../docs/api/plugin.schema.json",
   "common_settings": {
     "display_name": "Forbidden Access JavaScript",
-    "description": "Tries on purpose what the page of a plugin cannot do, and lists what was blocked.",
+    "description": "Tries things the page of a plugin is not allowed to do, and lists what was blocked.",
     "script": "forbidden_access_javascript.js",
     "timeout_seconds": 60,
     "required_data": [],
+    "input_version": "0.1.0",
     "uses_shared": true,
     "shared_version": "0.1.0",
     "stateful": false

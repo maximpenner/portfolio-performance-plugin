@@ -24,10 +24,15 @@ DETAIL_REFERS_TO = "Refers to"
 
 # above the table
 TABLE_INTRODUCTION = (
-    "Latest first; a click on the heading of a column sorts by it. A purchase, a sale and a transfer are one "
-    "row each, although Portfolio Performance books them in two accounts. Fees and taxes are part of the amount. "
-    "The reference stands for the transaction: click it to copy it, and paste it into the note of another one. "
-    "Below that note the table then says which transaction is meant."
+    "The newest transactions come first. Click a column heading to sort by that column.",
+    (
+        "A purchase, a sale and a transfer each take one row, although Portfolio Performance books them in two "
+        "accounts. The amount includes fees and taxes."
+    ),
+    (
+        "Every transaction has a reference. To link two transactions, click the reference of one to copy it, and "
+        "paste it into the note of the other. The table then shows below the note which transaction is meant."
+    ),
 )
 
 # what a reference in a note stands for: day, type, security or account, and amount of the transaction

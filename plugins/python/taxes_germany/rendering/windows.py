@@ -9,7 +9,7 @@ from typing import List, Sequence, Tuple
 from render import Column, Markup, button, dialog, element, heading, key_values, markup, paragraph, table
 
 from . import labels
-from .figures import scrolling, with_currency
+from .figures import introduction, scrolling, with_currency
 from .payment_form import amount_field, choice_list, message_place
 
 
@@ -44,7 +44,7 @@ def _tranche(currency: str) -> Markup:
             ],
         ),
         heading(labels.YEARS_HEADING, 3),
-        paragraph(labels.YEARS_INTRODUCTION, muted=True),
+        introduction(labels.YEARS_INTRODUCTION),
         _table(
             "tranche-years",
             [
@@ -110,9 +110,9 @@ def _pots(currency: str) -> Markup:
         _table(
             "pots-steps",
             [*columns, *_amounts((labels.COMPANY_LOSSES, labels.OTHER_LOSSES), currency)],
-            paragraph(labels.POTS_WINDOW_INTRODUCTION, muted=True),
+            introduction(labels.POTS_WINDOW_INTRODUCTION),
         ),
-        _table("pots-share", columns, paragraph(labels.SHARE_WINDOW_INTRODUCTION, muted=True)),
+        _table("pots-share", columns, introduction(labels.SHARE_WINDOW_INTRODUCTION)),
     )
 
 

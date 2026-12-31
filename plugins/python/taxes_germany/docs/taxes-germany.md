@@ -23,7 +23,7 @@ not tax advice.
 
 | Tab | Shows | Described in |
 |---|---|---|
-| **Instructions** | in short: what the Vorabpauschale is, the base rate of each year and when the tax on it is paid, an example, and how to use the tabs | the tab itself |
+| **Instructions** | in short: what the Vorabpauschale is, the base rate of each year and when the tax on it is paid, an example, how to use the tabs, and how much a payment may differ from the calculated tax to count as paid | the tab itself |
 | **Security Type** | what each security is: which kind of fund, a stock, or something else | [vorabpauschale.md](vorabpauschale.md#the-tab-security-type) |
 | **Location** | where the bank of each securities account is: in Germany or abroad | [vorabpauschale.md](vorabpauschale.md#the-tab-location) |
 | **Tax Rate** | the tax rate, and a base rate that is still missing | [vorabpauschale.md](vorabpauschale.md#the-tab-tax-rate) |
@@ -67,7 +67,7 @@ Every tab lists the accounts by name.
 | what counts of a Vorabpauschale: zero, or another amount than the calculated one | the same | **Vorabpauschale**, **Details** |
 | the tax that is owed, if it is not the calculated one | a sale, or a dividend or interest of a bank abroad | **Tax Payments** |
 | which payment was for it, and how much of it | a Vorabpauschale, or one of these | **Tax Payments** |
-| a [remark](tax-payments.md#remarks) | a line of the tables: a securities account in a year, one of its securities, a sale, a dividend or interest, the tax return for a year, or a payment | **Vorabpauschale**, **Tax Payments** |
+| a [remark](tax-payments.md#remarks) | a line of the tables: a securities account in a year, one of its securities, a sale, a dividend or interest, all of these at a bank abroad in a year, or a payment | **Vorabpauschale**, **Tax Payments** |
 | where delivered shares came from, or when they were bought | an inbound delivery | **Tranches** |
 | which shares were moved, if not the oldest | a transfer or an outbound delivery | **Tranches** |
 | the whole exemption order for this year | a securities account in Germany, or all those abroad, and a year | **Sale Optimizer** |
@@ -107,7 +107,7 @@ findings also stands in the tab **Vorabpauschale**.
 | More was assigned than was paid | the parts entered for a payment are more than the payment |
 | Tax on sales and income to check | it is open, another amount was paid, it is still pending once the year is over, or a dividend or interest cannot be calculated, see [tax-payments.md](tax-payments.md#sales-and-income) |
 | Payments that may be for a Vorabpauschale | there are [suggestions](tax-payments.md#suggested) |
-| Entries that belong to nothing in the file any more | see [above](#what-is-entered) |
+| Entries that no longer match anything in the file | see [above](#what-is-entered) |
 | The cost of some shares is unknown | they came from a securities account that did not hold them, or their currency has no exchange rate |
 | The value is unknown | the security has no price, or its currency no exchange rate |
 | Shares bought before 2018 | further rules hold for a fund, see [below](#what-is-not-covered) |
@@ -182,7 +182,7 @@ Python before the page is made, the rest in the page by the scripts (`.js`).
 | | `rendering/loss_pots_tab.py`, `.js` | the tab **Loss Pots** |
 | | `rendering/obligations_tab.py`, `.js`, `obligation_window.py`, `lump_sum_math.py` | the tab **Vorabpauschale**, the window of a security in a year, and the calculation step by step |
 | | `rendering/payments_tab.py`, `.js`, `sales_section.py`, `.js` | the tab **Tax Payments**, and its part for sales and income |
-| | `rendering/paid_lines.js` | what both lists **Owed and paid** share: their years, adding a payment to a line, and what it was paid from |
+| | `rendering/paid_lines.js` | what both lists **Owed and paid** share: their sections, adding a payment, and what it was paid from |
 | | `rendering/tranches_tab.py`, `.js`, `moves_section.py`, `.js`, `history.py` | the tab **Tranches** with its deliveries and transfers, and the history of a tranche |
 | | `rendering/instructions_tab.py`, `optimizer_tab.py`, `.js`, `checks_tab.py`, `.js` | the other tabs |
 | | `rendering/windows.py`, `.js`, `payment_window.js` | the windows of a tranche, a payment and the losses of a year |

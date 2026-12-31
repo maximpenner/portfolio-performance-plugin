@@ -12,6 +12,7 @@ COMMON = SCHEMA["properties"]["common_settings"]["properties"]
 SETTINGS = read(OVERLAY / "registry" / "PluginSettings.java")
 HELLO_PYTHON = ROOT / "plugins" / "python" / "hello_python"
 HELLO_JAVASCRIPT = ROOT / "plugins" / "javascript" / "hello_javascript"
+SHORTEST = {"script": "example.py", "input_version": "0.1.0"}
 
 
 def problems(common, **others):
@@ -51,25 +52,28 @@ class SchemaAndCodeTest(unittest.TestCase):
 
 
 class SchemaTest(unittest.TestCase):
-    def test_the_script_is_enough(self):
-        self.assertEqual(problems({"script": "example.py"}), [])
+    def test_the_script_and_the_version_of_the_input_are_enough(self):
+        self.assertEqual(problems(SHORTEST), [])
 
     def test_what_is_wrong_is_found(self):
         wrong = [
-            {},
-            {"script": "../example.py"},
-            {"script": "example.exe"},
-            {"script": "example.py", "timeout_seconds": 0},
-            {"script": "example.py", "timeout_seconds": 3601},
-            {"script": "example.py", "required_data": "some"},
-            {"script": "example.py", "required_data": ["prices"]},
-            {"script": "example.py", "shared_version": "1.0"},
-            {"script": "example.py", "stateful": "yes"},
-            {"script": "example.py", "statefull": True},
+            {"input_version": "0.1.0"},
+            {"script": "example.py"},
+            dict(SHORTEST, script="../example.py"),
+            dict(SHORTEST, script="example.exe"),
+            dict(SHORTEST, timeout_seconds=0),
+            dict(SHORTEST, timeout_seconds=3601),
+            dict(SHORTEST, required_data="some"),
+            dict(SHORTEST, required_data=["prices"]),
+            dict(SHORTEST, input_version="1.0"),
+            dict(SHORTEST, input_version=3),
+            dict(SHORTEST, shared_version="1.0"),
+            dict(SHORTEST, stateful="yes"),
+            dict(SHORTEST, statefull=True),
         ]
         for common in wrong:
             self.assertEqual(len(problems(common)), 1, common)
-        self.assertEqual(len(problems({"script": "example.py"}, other_settings={})), 1)
+        self.assertEqual(len(problems(SHORTEST, other_settings={})), 1)
 
 
 class DocumentTest(unittest.TestCase):

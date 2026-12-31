@@ -38,7 +38,11 @@ def _content(results: Results, gui: Gui, file: FileInfo) -> List[Any]:
     if not results.days:
         return notices
 
-    content: List[Any] = [paragraph(labels.INTRODUCTION % results.currency, muted=True), *notices]
+    content: List[Any] = [
+        paragraph(labels.INTRODUCTION, muted=True),
+        paragraph(labels.AXES % results.currency, muted=True),
+        *notices,
+    ]
 
     if results.assets:
         # shown by page.js if the choice cannot be kept

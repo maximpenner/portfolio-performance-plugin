@@ -21,10 +21,11 @@ What a plugin is and what it needs is in the file `plugin.json` of its folder:
   "$schema": "../../../docs/api/plugin.schema.json",
   "common_settings": {
     "display_name": "Taxes Germany",
-    "description": "The German taxes on securities",
+    "description": "Calculates the German taxes on your securities.",
     "script": "taxes_germany.py",
     "timeout_seconds": 60,
     "required_data": ["securities", "transactions"],
+    "input_version": "0.1.0",
     "uses_shared": true,
     "shared_version": "0.1.0",
     "stateful": true
@@ -52,14 +53,15 @@ the plugin is called, how it is run, and what it gets:
 | `script` | the entry script, a file directly in the folder of the plugin. Its file ending, `.py` or `.js`, says which language it is written in. |
 | `timeout_seconds` | how long a Python script may run, from 1 to 3600; usually 60. A JavaScript plugin has no time limit. |
 | `required_data` | the data the plugin needs, named by the sections of the input, for example `["securities", "transactions"]`. PP builds only these, which is faster. `"all"` asks for all sections, `[]` for none. See [input.md](input.md#sections-on-request). |
+| `input_version` | the version of the input the plugin was written for, for example `"0.1.0"`. PP leaves out a plugin that does not fit. See [The version of the input](input.md#the-version-of-the-input) |
 | `uses_shared` | `true` if the plugin uses files of `plugins/shared/`, `false` if it is self-contained; see [Self-contained or not](../writing-a-plugin.md#self-contained-or-not) |
 | `shared_version` | the version of `plugins/shared/` the plugin was written for, for example `"0.1.0"`; `null` if it is self-contained. See [The version of the shared files](../writing-a-plugin.md#the-version-of-the-shared-files) |
 | `stateful` | `true` if the plugin keeps a state from one run to the next, `false` if not; see [Keeping what is entered](#keeping-what-is-entered) |
 
 For a plugin of this repository, `check.py` wants `$schema` and every common
 setting to be there, in this order, and the script to be named like the folder.
-PP itself needs only `script`, and `shared_version` if the plugin uses the
-shared files. For the others it has a default: the plugin is called like its
+PP itself needs only `script` and `input_version`, and `shared_version` if the
+plugin uses the shared files. For the others it has a default: the plugin is called like its
 folder, the description is empty, it is stateless, self-contained, gets all
 sections and may run for 60 seconds.
 

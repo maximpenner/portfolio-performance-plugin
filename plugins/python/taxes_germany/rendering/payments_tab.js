@@ -16,35 +16,24 @@
 
     // ------------------------------------------------------- owed and paid
 
-    /** The rows one line stands for: those of a bank in Germany, or all those of a tax return. */
-    function rowsOf(name, results) {
-        return results.rows.filter((row) => row.isFund
-            && entries.potsId(row.year, row.isAbroad ? null : row.portfolio) === name);
+    /** The funds of a securities account in a year. */
+    function fundsOf(account, results) {
+        return results.rows.filter((row) => row.isFund && entries.potsId(row.year, row.portfolio) === account);
     }
 
-    function totalOf(name, results) {
-        return results.abroad[name] || results.accounts[name];
-    }
+    paidLines.showLines('occasions', page.all('[data-tax-occasion]').map(function (section) {
+        const account = section.dataset.taxOccasion;
 
-    paidLines.showLines('occasions', page.all('[data-tax-occasion]').map(function (place) {
-        const name = place.dataset.taxOccasion;
-        const line = place.closest('tr');
-
-        paidLines.connect(line, function (results) {
-            const total = totalOf(name, results);
-            return { rows: rowsOf(name, results), open: total ? total.open : null };
-        });
+        paidLines.connect(section, (results) => ({
+            rows: fundsOf(account, results), open: results.accounts[account].open,
+        }));
 
         return {
-            element: line,
+            element: section,
             write: function (results) {
+                paidLines.writeSources(section, results.accounts[account].paidFrom);
                 // whatever is owed: a fund was held at the end of the year
-                const isShown = rowsOf(name, results).length > 0;
-
-                if (isShown) {
-                    paidLines.writeSources(line, totalOf(name, results).paidFrom);
-                }
-                return isShown;
+                return fundsOf(account, results).length > 0;
             },
         };
     }));

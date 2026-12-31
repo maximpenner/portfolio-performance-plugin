@@ -3,17 +3,27 @@
 TITLE = "Progression"
 
 EXPLANATION = (
-    "The net worth at the end of each day: all cash accounts, and all securities at their price of that day. "
-    "Only the days of the period count, so a top before it is ignored. The largest drawdown is the largest fall "
-    "in percent of the top before it. The exponential curve gains the same percentage every year: it is the one "
-    "that comes closest to the net worth, from the first transaction of the period on. Deposits and withdrawals "
-    "are part of the net worth: a withdrawal lowers the line like a loss does, and a deposit adds to the gain per year "
-    "of the curve, which is therefore not the return of the investments."
+    (
+        "The chart shows your net worth at the end of each day: all cash accounts, plus all securities at their "
+        "price on that day. Only the days of the selected period count."
+    ),
+    (
+        "The largest drawdown is the largest fall in percent, measured from the top before it. A top before the "
+        "period does not count."
+    ),
+    (
+        "The exponential curve gains the same percentage every year. It is the curve that comes closest to your "
+        "net worth, starting with the first transaction of the period."
+    ),
+    (
+        "Deposits and withdrawals are part of your net worth: a withdrawal lowers the line like a loss, and a "
+        "deposit raises it. The yearly gain of the curve is therefore not the return of your investments."
+    ),
 )
 
 # instead of the chart
 BACKWARDS = "The period ends before it begins."
-NO_DAY = "There is no day in this period."
+NO_DAY = "This period contains no day."
 
 # ------------------------------------------------------------------- chart
 
@@ -43,7 +53,7 @@ BELOW = {
     "point": "{amount} on {day}",
     "drawdown": "{share} ({change}), from {before} on {from} to {after} on {to}",
     "recovery": "{days}, the top of {amount} on {from} was reached again on {to}",
-    "open": "The top of {amount} on {from} was not reached again until the end of the period, for {days}.",
+    "open": "The top of {amount} on {from} was not reached again in this period, for {days}.",
     "curve": "{gain} per year, from {before} on {from} to {after} on {to}",
     "none": "None in this period",
     "noCurve": "None: it needs a transaction, some days after it, and a net worth above zero",

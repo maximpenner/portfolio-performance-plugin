@@ -73,10 +73,11 @@ The [plugin.json](../../plugins/python/hello_python/plugin.json) of the first on
   "$schema": "../../../docs/api/plugin.schema.json",
   "common_settings": {
     "display_name": "Hello Python",
-    "description": "A plugin as short as possible, written in Python, to start a new one from.",
+    "description": "The shortest possible plugin in Python. Use it as a starting point for your own.",
     "script": "hello_python.py",
     "timeout_seconds": 60,
     "required_data": ["transactions"],
+    "input_version": "0.1.0",
     "uses_shared": false,
     "shared_version": null,
     "stateful": false

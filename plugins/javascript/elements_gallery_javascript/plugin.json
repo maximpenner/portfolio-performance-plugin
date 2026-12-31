@@ -2,10 +2,11 @@
   "$schema": "../../../docs/api/plugin.schema.json",
   "common_settings": {
     "display_name": "Elements Gallery JavaScript",
-    "description": "The same gallery of graphical elements, built by a JavaScript plugin.",
+    "description": "Shows every graphical element a plugin can use. It is the same gallery as the Python one, built with JavaScript.",
     "script": "elements_gallery_javascript.js",
     "timeout_seconds": 60,
     "required_data": [],
+    "input_version": "0.1.0",
     "uses_shared": true,
     "shared_version": "0.1.0",
     "stateful": false

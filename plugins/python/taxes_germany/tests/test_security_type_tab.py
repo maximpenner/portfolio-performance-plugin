@@ -20,7 +20,7 @@ def tab(file) -> str:
 class SecurityTypeTest(unittest.TestCase):
     def test_a_list_for_every_security_by_name(self):
         share = booking(BUY, "2023-04-01", "3", SHARE, P, amount="300", uuid="share", account=CASH)
-        table = table_after(tab(example(share)), "What each security is")
+        table = table_after(tab(example(share)), "Choose the type of each security")
         lines = lines_of(table)
 
         self.assertEqual(columns_of(table), ["Security", "Type"])
@@ -44,7 +44,7 @@ class SecurityTypeTest(unittest.TestCase):
                 ("not_a_fund", "", "Other security (no Vorabpauschale)"),
             ],
         )
-        self.assertIn("every security is an equity fund until another type is chosen", shown)
+        self.assertIn("Every security therefore counts as an equity fund until you choose another type.", shown)
 
     def test_also_for_one_that_was_sold_within_a_year(self):
         """It has no Vorabpauschale, but the tax on its sale depends on the type."""

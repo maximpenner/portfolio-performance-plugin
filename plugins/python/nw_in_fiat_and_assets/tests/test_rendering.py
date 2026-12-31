@@ -60,7 +60,7 @@ class PageTest(unittest.TestCase):
         self.assertIn('<option value="S1">Example &lt;AG&gt;</option>', content_of(html))
         asset = data_of(html)["assets"]["S1"]
         self.assertEqual(asset["series"], "In Example <AG> (right axis)")
-        self.assertIn("Prices from 01/02/2023 to 12/30/2024.", asset["remark"])
+        self.assertIn("There are prices from 01/02/2023 to 12/30/2024.", asset["remark"])
         self.assertEqual((asset["start"], asset["prices"][0], asset["prices"][-1]), (0, 50.0, 58.5))
 
     def test_dates_and_separators_of_the_language(self):
@@ -68,7 +68,7 @@ class PageTest(unittest.TestCase):
 
         self.assertEqual(chart_of(html)["categories"][0], "02.01.2023")
         self.assertEqual(data_of(html)["format"], {"decimalSeparator": ",", "groupingSeparator": "."})
-        self.assertIn("Prices from 02.01.2023", data_of(html)["assets"]["S1"]["remark"])
+        self.assertIn("There are prices from 02.01.2023", data_of(html)["assets"]["S1"]["remark"])
 
     def test_the_choice_is_kept_for_the_file(self):
         document = load_document()
@@ -95,7 +95,7 @@ class PageTest(unittest.TestCase):
     def test_the_axes_start_at_zero_only_if_that_is_chosen(self):
         html = render()
 
-        self.assertRegex(content_of(html), r'<label for="nw-in-fiat-and-assets-zero">Start both y-axis at 0</label>')
+        self.assertRegex(content_of(html), r'<label for="nw-in-fiat-and-assets-zero">Start both y-axes at 0</label>')
         self.assertNotIn("checked", content_of(html))
         self.assertNotIn("startAtZero", chart_of(html))
 
@@ -114,7 +114,7 @@ class PageTest(unittest.TestCase):
 
     def test_a_first_transaction_too_long_ago_is_named(self):
         self.assertNotIn("100 years", content_of(render()))
-        self.assertIn("The first transaction is of the year 24.", content_of(render(left_out_since=date(24, 3, 1))))
+        self.assertIn("The first transaction is from the year 24.", content_of(render(left_out_since=date(24, 3, 1))))
 
 
 class NothingToShowTest(unittest.TestCase):
@@ -129,7 +129,7 @@ class NothingToShowTest(unittest.TestCase):
         deposit = booking(TransactionKind.DEPOSIT, "2024-01-01", "5", EURO)
         html = render(replace(load_document(), transactions=(deposit,), securities=(security(),)))
 
-        self.assertIn("No security of the file has a price", content_of(html))
+        self.assertIn("No security in the file has a price", content_of(html))
         self.assertNotIn("<select", content_of(html))
         self.assertEqual(len(chart_of(html)["series"]), 1)
         self.assertNotIn("rightAxis", chart_of(html))

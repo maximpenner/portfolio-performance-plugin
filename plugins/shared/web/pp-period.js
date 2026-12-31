@@ -34,8 +34,8 @@
     const times = window.ppPeriodTimes;
 
     const NAME = 'Time Filter';
-    const FROM = { name: 'From', hint: 'At first the earliest transaction. Time as 09:30.' };
-    const TO = { name: 'To', hint: 'At first the latest transaction. This minute is included.' };
+    const FROM = { name: 'From', hint: 'Starts with the earliest transaction. Enter a time like 09:30.' };
+    const TO = { name: 'To', hint: 'Ends with the latest transaction. This minute is included.' };
     const MAXIMIZE = { name: 'Maximize time range', hint: 'From the earliest to the latest transaction.' };
 
     // four digits for the year; without it, some browsers have room for six

@@ -68,7 +68,7 @@ class ComparisonTest(unittest.TestCase):
         shown = tab(self.document)
         table = table_after(shown, "Result against Portfolio Performance")
 
-        self.assertIn("both on 12/31/2024.", shown)
+        self.assertIn("both on 12/31/2024: the shares of all tranches", shown)
         self.assertEqual(
             columns_of(table),
             ["Securities account", "Security", "In tranches", "Portfolio Performance", "Check"],
@@ -88,7 +88,7 @@ class ComparisonTest(unittest.TestCase):
 
     def test_nothing_to_compare_with(self):
         shown = tab(replace(self.document, statement_of_assets=None))
-        self.assertIn("Portfolio Performance handed over no figures of its own to compare with.", shown)
+        self.assertIn("Portfolio Performance provided no figures of its own to compare with.", shown)
 
         nothing = replace(self.document.statement_of_assets, positions=())
         shown = tab(replace(self.document, transactions=(), statement_of_assets=nothing))
@@ -102,9 +102,7 @@ class FindingsTest(unittest.TestCase):
         table = table_after(shown, '<div data-tax-part="findings" hidden>')
         self.assertEqual((columns_of(table), lines_of(table)), (["Finding", "About", "More"], []))
         self.assertIn(">Nothing was found.<", shown)
-        self.assertEqual(
-            re.findall(r'data-tax-part="forget" hidden>([^<]*)<', shown), ["Remove entries that belong to nothing"]
-        )
+        self.assertEqual(re.findall(r'data-tax-part="forget" hidden>([^<]*)<', shown), ["Remove these entries"])
 
 
 if __name__ == "__main__":
