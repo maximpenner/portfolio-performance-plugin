@@ -13,6 +13,13 @@
       ]
     },
     {
+      "display_name": "Securities",
+      "description": "Checks for the securities in your file and for their prices.",
+      "plugins": [
+        "python/price_check"
+      ]
+    },
+    {
       "display_name": "Transactions",
       "description": "Overview, search and checks for the transactions in your file.",
       "plugins": [

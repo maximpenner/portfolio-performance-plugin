@@ -116,6 +116,7 @@ How to use them in PP: [docs/using-plugins-in-pp.md](docs/using-plugins-in-pp.md
 | System | `elements_gallery_javascript` | JavaScript | Shows every graphical element a plugin can use. It is the same gallery as the Python one, built with JavaScript. |
 | System | `hello_python` | Python | The shortest possible plugin in Python. Use it as a starting point for your own. |
 | System | `hello_javascript` | JavaScript | The shortest possible plugin in JavaScript. Use it as a starting point for your own. |
+| Securities | `price_check` | Python | Shows how complete the prices of each security are: the number of prices per year, the largest gaps between prices, and where prices are missing while you held shares. |
 | Transactions | `all_transactions` | Python | Shows every transaction in the file, on a timeline and in a table. |
 | Transactions | `search_transactions` | JavaScript | Searches your transactions while you type, even if you mistype a word, and adds up the amounts found. |
 | Transactions | `changes_since_start` | Python | Shows which transactions were added, deleted or changed since you opened the file, with the values before and now. |

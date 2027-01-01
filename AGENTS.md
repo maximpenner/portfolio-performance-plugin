@@ -273,8 +273,8 @@ after every change in `overlay/` or `patches/`.
   the browser around the Python in PP. No unused import, name or parameter,
   no line longer than 120 characters. In a plugin that calculates
   (`all_transactions`, `changes_since_start`, `sanity_check`,
-  `progression`, `nw_in_fiat_and_assets`, `taxes_germany`, `box_spread`,
-  `leverage_key_figures`) the texts of the page are in
+  `price_check`, `progression`, `nw_in_fiat_and_assets`, `taxes_germany`,
+  `box_spread`, `leverage_key_figures`) the texts of the page are in
   `rendering/labels.py`; texts that several plugins write alike are in
   `plugins/shared/python/render/`.
 - Java: as said under "Java code in `overlay/`". `PluginMessages.java` and

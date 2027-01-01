@@ -18,6 +18,8 @@ Plugins
     ...
     Hello Python
     Hello JavaScript
+  Securities
+    Price Check
   Transactions
     All Transactions
     Search Transactions

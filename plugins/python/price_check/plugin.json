@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Price Check",
+    "description": "Shows how complete the prices of each security are: the number of prices per year, the largest gaps between prices, and where prices are missing while you held shares.",
+    "script": "price_check.py",
+    "timeout_seconds": 60,
+    "required_data": ["securities", "accounts", "portfolios", "transactions"],
+    "input_version": "0.1.0",
+    "uses_shared": true,
+    "shared_version": "0.4.0",
+    "stateful": false
+  },
+  "specific_settings": {}
+}

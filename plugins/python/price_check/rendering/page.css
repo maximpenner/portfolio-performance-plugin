@@ -1,0 +1,16 @@
+/* The parts of the page that only this plugin has. */
+
+/* the long names of the columns of figures in the overview may take two lines: the figures below them are short */
+.price-check-overview th.pp-number {
+    white-space: normal;
+}
+
+.price-check-overview th {
+    vertical-align: bottom;
+}
+
+/* what is missing, the second column: sentences, which may take several lines */
+.price-check-overview td:nth-child(2) {
+    white-space: normal;
+    min-width: 20em;
+}
