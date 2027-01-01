@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Private Property",
+    "description": "Calculates how expensive a property to live in may be: from your income, your costs and your equity to the loan you can pay and the highest purchase price, with the loan year by year.",
+    "script": "private_property.py",
+    "timeout_seconds": 60,
+    "required_data": [],
+    "input_version": "0.1.0",
+    "uses_shared": true,
+    "shared_version": "0.4.0",
+    "stateful": true
+  },
+  "specific_settings": {}
+}

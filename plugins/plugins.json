@@ -53,6 +53,14 @@
       ]
     },
     {
+      "display_name": "Real Estate",
+      "description": "Buying a property with a loan, to live in it or to rent it out: what you can afford, what it costs and what it earns. The figures are estimates and not advice. The terms of your bank and your own taxes apply.",
+      "plugins": [
+        "python/private_property",
+        "python/rental_property"
+      ]
+    },
+    {
       "display_name": "Fail Tests",
       "description": "These plugins fail or break the rules on purpose. They show how Portfolio Performance deals with a faulty plugin, and whether it blocks what a plugin is not allowed to do.",
       "plugins": [

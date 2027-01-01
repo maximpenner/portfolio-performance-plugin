@@ -9,8 +9,7 @@
     vertical-align: bottom;
 }
 
-/* what is missing, the second column: sentences, which may take several lines */
-.price-check-overview td:nth-child(2) {
+/* what is missing, the second column of its tab: sentences, which may take several lines */
+.price-check-missing td:nth-child(2) {
     white-space: normal;
-    min-width: 20em;
 }

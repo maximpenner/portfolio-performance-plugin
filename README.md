@@ -126,6 +126,8 @@ How to use them in PP: [docs/using-plugins-in-pp.md](docs/using-plugins-in-pp.md
 | Taxes | `taxes_germany` | Python | Calculates the German taxes on your securities: the Vorabpauschale of each fund, the tax on each sale, dividend and interest, what you have already paid, and the losses and the exemption order at each bank. When you need cash, it finds the sale with the least tax. |
 | Leveraging | `leverage_key_figures` | Python | Shows the key figures of a margin account: leverage, margin, excess liquidity, and how far prices can fall before positions are sold. |
 | Leveraging | `box_spread` | Python | Calculates the loan you get by selling a box spread: what you receive, what you pay back, and the interest rate per year. |
+| Real Estate | `private_property` | Python | Calculates how expensive a property to live in may be: from your income, your costs and your equity to the loan you can pay and the highest purchase price, with the loan year by year. |
+| Real Estate | `rental_property` | Python | Calculates what a property earns that you buy with a loan, rent out and sell again: the loan, the rent, the taxes and the cash flow of each year, the gain and the return on your equity. |
 | Fail Tests | `failing_plugin_script` | Python | Fails on purpose, to test the error page. |
 | Fail Tests | `failing_plugin_html` | Python | Returns invalid HTML on purpose, to test the error page. |
 | Fail Tests | `forbidden_access_python` | Python | Tries things a Python plugin is not allowed to do, and lists what was blocked. |

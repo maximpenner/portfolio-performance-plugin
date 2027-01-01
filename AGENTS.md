@@ -106,9 +106,10 @@ turns the example input into a page, that the Python unit tests pass, and that
 the test files in `testfiles_pp/` are what their stories say. Each Python plugin and its tests
 run alone in a folder, without the other plugins and, unless it says that it
 uses them, without the shared files (rule 5). The tests of what `taxes_germany`,
-`nw_in_fiat_and_assets`, `progression`, `box_spread` and `leverage_key_figures`
-calculate in their pages, of how a figure is written, of what `box_spread` writes
-into its cells, of what the time filter reads, and of the part of a chart that is
+`nw_in_fiat_and_assets`, `progression`, `box_spread`, `leverage_key_figures`,
+`private_property` and `rental_property` calculate in their pages, of how a figure
+is written, of what `box_spread`, `private_property` and `rental_property` write
+into their cells, of what the time filter reads, and of the part of a chart that is
 shown after zooming in, need `node` or `gjs`; "not run" below the unit tests says that they were skipped.
 
 ### With PP
@@ -274,7 +275,8 @@ after every change in `overlay/` or `patches/`.
   no line longer than 120 characters. In a plugin that calculates
   (`all_transactions`, `changes_since_start`, `sanity_check`,
   `price_check`, `progression`, `nw_in_fiat_and_assets`, `taxes_germany`,
-  `box_spread`, `leverage_key_figures`) the texts of the page are in
+  `box_spread`, `leverage_key_figures`, `private_property`,
+  `rental_property`) the texts of the page are in
   `rendering/labels.py`; texts that several plugins write alike are in
   `plugins/shared/python/render/`.
 - Java: as said under "Java code in `overlay/`". `PluginMessages.java` and

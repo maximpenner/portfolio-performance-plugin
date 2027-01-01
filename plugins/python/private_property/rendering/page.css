@@ -1,0 +1,77 @@
+/* The parts of the page that only this plugin has. */
+
+/* the entries on the left, what follows from them on the right */
+.property-page {
+    display: grid;
+    grid-template-columns: 25em minmax(0, 1fr);
+    gap: 0 20px;
+    align-items: start;
+}
+
+/* the entries stay in view while the results are scrolled, and scroll on their own if the window is lower */
+.property-entries {
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+}
+
+.property-entries .pp-section:first-child {
+    margin-top: 0;
+}
+
+/* the name of a field and the field; what is said about it stands below both */
+.property-entries .pp-fields {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 6px 10px;
+}
+
+.property-entries .pp-fields .pp-input,
+.property-entries .pp-fields .pp-select {
+    width: 8em;
+}
+
+.property-entries .pp-field-hint {
+    grid-column: 1 / -1;
+    margin-top: -4px;
+}
+
+.property-entries .pp-field-hint:empty {
+    display: none;
+}
+
+.property-results .pp-tiles {
+    margin-top: 0;
+}
+
+/* the figures of the summary stand below each other, whatever the names before them */
+.property-results .pp-key-values {
+    grid-template-columns: 24em 11em;
+}
+
+.property-results .pp-key-values dd {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* a figure with its sign and its unit stays in one line */
+[data-property-row] {
+    white-space: nowrap;
+}
+
+/* the table of the years is wider than a narrow window */
+.property-table {
+    overflow-x: auto;
+}
+
+/* in a narrow window the results follow below the entries */
+@media (max-width: 60em) {
+    .property-page {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .property-entries {
+        position: static;
+        max-height: none;
+    }
+}

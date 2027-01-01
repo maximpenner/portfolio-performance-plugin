@@ -401,8 +401,8 @@ file say how each is used:
 | `show`, `cells`, `rows` | write figures into cells of the page, and lines into a table |
 | `chart` | hands new figures to a chart |
 
-The plugins `box_spread`, `leverage_key_figures`, `nw_in_fiat_and_assets` and
-`taxes_germany` use it, and `progression` writes its figures with it.
+The plugins `box_spread`, `leverage_key_figures`, `nw_in_fiat_and_assets`,
+`private_property`, `rental_property` and `taxes_germany` use it, and `progression` writes its figures with it.
 
 ### Time filter
 

@@ -1,4 +1,4 @@
-"""The page as a whole: the overview, the prices per year and the long gaps, one tab each."""
+"""The page as a whole: the overview, the missing prices, the prices per year and the long gaps, one tab each."""
 
 from pathlib import Path
 
@@ -9,10 +9,11 @@ from calculating import Results
 
 from . import labels
 from .gaps_tab import gaps_tab
+from .missing_tab import missing_tab
 from .overview_tab import overview_tab
 from .years_tab import years_tab
 
-# how the overview lets its sentences and the names of its columns take several lines
+# how the names of the columns of the overview and the sentences of the missing prices take several lines
 _STYLES = Path(__file__).resolve().parent / "page.css"
 
 
@@ -26,6 +27,7 @@ def render_page(results: Results, gui: Gui) -> str:
     body = tabs(
         [
             (labels.TAB_OVERVIEW, overview_tab(results, formatter)),
+            (labels.TAB_MISSING, missing_tab(results, formatter)),
             (labels.TAB_YEARS, years_tab(results, formatter)),
             (labels.TAB_GAPS, gaps_tab(results, formatter)),
         ]

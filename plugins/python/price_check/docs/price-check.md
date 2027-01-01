@@ -16,11 +16,13 @@ order of their names. Every table can be sorted by a click on a heading.
 
 - **Overview**: at the top the number of securities, the number of prices of
   all of them together, and the number of securities with missing prices.
-  Below, a table with a line per security: what is missing, the shares held
+  Below, a table with a line per security: the shares held
   today, the number of prices, their average per year, the day of the first
   and of the last price,
   the days since the last price, the largest gap with the days of the two
   prices around it, and the number of long gaps.
+- **Missing Prices**: a line for every security with missing prices, with
+  what is missing, or one sentence if nothing is.
 - **Prices per Year**: a line per security with the number of its prices,
   their average per year, and a column per year, the latest year first, from
   the first year in which a security has a price or a red 0 to the last such
@@ -55,9 +57,9 @@ A transfer from one securities account into another changes nothing.
 
 ## What is missing
 
-Prices are missing in four cases. The overview names each one that applies:
+Prices are missing in four cases. The tab **Missing Prices** names each one that applies:
 
-| Case | When | The overview says |
+| Case | When | The tab says |
 |---|---|---|
 | No prices | The security has no price at all, with or without shares. | "No prices." or "No prices, although you held shares." |
 | At the start | The first shares came more than 7 days before the first price. | the day the first shares came and the day of the first price |
@@ -144,7 +146,7 @@ transactions. The plugin is run on 2024-06-30.
 | `calculating/holdings.py` | The shares of each security, and the periods in which they were held. |
 | `calculating/coverage.py` | The figures of one security: its days with a price, the prices per year and their average, the gaps, what is missing, and the years that get a red 0. The limit of 7 days and the number of gaps listed are set here. |
 | `calculating/__init__.py` | The figures of all securities together: the order, the sums, the years, and the long gaps of all. |
-| `rendering/` | `page.py` for the page and its tabs, `overview_tab.py`, `years_tab.py` and `gaps_tab.py` for one tab each, `cells.py` for a number, an average and a day as a cell of a table, `labels.py` with every text, `page.css` for the sentences and the long names of columns in the overview, which may take several lines. |
+| `rendering/` | `page.py` for the page and its tabs, `overview_tab.py`, `missing_tab.py`, `years_tab.py` and `gaps_tab.py` for one tab each, `cells.py` for a number, an average and a day as a cell of a table, `labels.py` with every text, `page.css` for the sentences of the missing prices and the long names of columns in the overview, which may take several lines. |
 
 The order of the transactions and the shares a transaction moves are in
 `plugins/shared/python/calculate/`, shared with other plugins.

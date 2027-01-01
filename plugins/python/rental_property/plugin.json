@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Rental Property",
+    "description": "Calculates what a property earns that you buy with a loan, rent out and sell again: the loan, the rent, the taxes and the cash flow of each year, the gain and the return on your equity.",
+    "script": "rental_property.py",
+    "timeout_seconds": 60,
+    "required_data": [],
+    "input_version": "0.1.0",
+    "uses_shared": true,
+    "shared_version": "0.4.0",
+    "stateful": true
+  },
+  "specific_settings": {}
+}

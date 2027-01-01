@@ -33,6 +33,9 @@ Plugins
   Leveraging
     Leverage Key Figures
     Box Spread
+  Real Estate
+    Private Property
+    Rental Property
   Fail Tests
     Failing Plugin Script
     Failing Plugin HTML

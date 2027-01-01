@@ -2,9 +2,9 @@
 
 from typing import Any, List
 
-from render import Cell, Column, Formatter, Markup, element, markup, notice, paragraph, table, tiles
+from render import Cell, Column, Formatter, Markup, element, markup, paragraph, table, tiles
 
-from calculating import Coverage, Missing, Results
+from calculating import Coverage, Results
 
 from . import labels
 from .cells import average, count, day
@@ -12,10 +12,8 @@ from .cells import average, count, day
 # the table of the overview is inside an element of this class, which page.css gives its looks
 OVERVIEW_CLASS = "price-check-overview"
 
-# what is missing stands near the front: the table can be wider than the page
 _COLUMNS = (
     Column(labels.SECURITY),
-    Column(labels.WHAT_IS_MISSING),
     Column(labels.SHARES, numeric=True),
     Column(labels.PRICES, numeric=True),
     Column(labels.AVERAGE_PER_YEAR, numeric=True),
@@ -38,7 +36,6 @@ def overview_tab(results: Results, formatter: Formatter) -> Markup:
                 (labels.WITH_MISSING_PRICES, _standing_out(results.with_missing_prices)),
             ]
         ),
-        notice(labels.NOTHING_MISSING) if not results.with_missing_prices else "",
         *(paragraph(text, muted=True) for text in labels.OVERVIEW_INTRODUCTION),
         element(
             "div",
@@ -58,7 +55,6 @@ def _row(coverage: Coverage, formatter: Formatter) -> List[Any]:
 
     return [
         coverage.security.name,
-        what_is_missing(coverage, formatter),
         Cell(formatter.shares(coverage.shares), sort=coverage.shares) if coverage.shares else "",
         count(coverage.prices, formatter),
         average(coverage.average_per_year, formatter),
@@ -71,21 +67,3 @@ def _row(coverage: Coverage, formatter: Formatter) -> List[Any]:
         count(coverage.long_gaps, formatter),
     ]
 
-
-def what_is_missing(coverage: Coverage, formatter: Formatter) -> str:
-    """One sentence for each place where prices are missing; empty if none are."""
-    return " ".join(_sentence(missing, coverage, formatter) for missing in coverage.missing)
-
-
-def _sentence(missing: Missing, coverage: Coverage, formatter: Formatter) -> str:
-    if missing is Missing.ALL:
-        return labels.NO_PRICES if coverage.held_from is None else labels.NO_PRICES_WITH_SHARES
-    if missing is Missing.AT_THE_START:
-        return labels.MISSING_AT_THE_START % (formatter.date(coverage.held_from), formatter.date(coverage.first_price))
-    if missing is Missing.IN_BETWEEN:
-        return labels.MISSING_IN_BETWEEN % coverage.long_gaps_with_shares
-
-    last_price = formatter.date(coverage.last_price)
-    if coverage.held_until is None:
-        return labels.MISSING_AT_THE_END_HELD % last_price
-    return labels.MISSING_AT_THE_END_SOLD % (formatter.date(coverage.held_until), last_price)

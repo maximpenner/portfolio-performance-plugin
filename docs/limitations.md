@@ -176,6 +176,11 @@ What a single plugin does not cover is said in its own document, in the folder
   calculation in nearly the same way: `rendering/loan_cells.py` and `.js`, and
   `rendering/figure_cells.py` and `.js`. Both collect the cells of a row
   themselves, which `cells` of `pp-fields.js` does too.
+- `private_property` and `rental_property` are built alike. Their
+  `rendering/cells.js`, `rendering/page.css` and `tests/page.js` are the same but
+  for the names of the plugin and of its calculation, `tests/support.py` and
+  `rendering/cells.py` differ little, and both calculation scripts follow a
+  loan period by period. A plugin never uses a file of another plugin.
 - The Python plugins whose page uses `pp-fields.js` each hand it the two
   separators of a figure with the same few lines. `render/elements.py` has them
   as well, for charts.
@@ -189,9 +194,10 @@ What a single plugin does not cover is said in its own document, in the folder
 - Scripts inside a page returned by a Python plugin have no tests, also where
   they calculate, and the JavaScript plugins have none. The document of each
   plugin says what was compared or tried by hand instead. The exceptions are
-  what `taxes_germany`, `nw_in_fiat_and_assets`, `progression`, `box_spread` and
-  `leverage_key_figures` calculate in their pages, and what `box_spread` writes
-  into its cells: these tests need `node` or `gjs`, and `check.py` says how many
+  what `taxes_germany`, `nw_in_fiat_and_assets`, `progression`, `box_spread`,
+  `leverage_key_figures`, `private_property` and `rental_property` calculate in
+  their pages, and what `box_spread`, `private_property` and `rental_property`
+  write into their cells: these tests need `node` or `gjs`, and `check.py` says how many
   were skipped without them.
 - The scripts of the graphical elements (`plugins/shared/web/`) have none
   either. The exceptions are how `pp-fields.js` writes a figure,

@@ -11,6 +11,7 @@ TITLE = "Price Check"
 NO_SECURITIES = "The file has no securities."
 
 TAB_OVERVIEW = "Overview"
+TAB_MISSING = "Missing Prices"
 TAB_YEARS = "Prices per Year"
 TAB_GAPS = "Long Gaps"
 
@@ -18,8 +19,6 @@ TAB_GAPS = "Long Gaps"
 SECURITIES = "Securities"
 PRICES = "Prices"
 WITH_MISSING_PRICES = "Securities with missing prices"
-
-NOTHING_MISSING = "No prices are missing: every security has prices for the time you held shares of it."
 
 OVERVIEW_INTRODUCTION = (
     (
@@ -30,15 +29,11 @@ OVERVIEW_INTRODUCTION = (
         "A gap is the time from one price to the next: 3 days over a weekend, a few more over public holidays. A "
         "gap of more than %d days is a long gap." % LONG_GAP_DAYS
     ),
-    (
-        "Prices are missing if a security has none, or if you held shares more than %d days before the first "
-        "price, in a long gap, or more than %d days after the last price." % (LONG_GAP_DAYS, LONG_GAP_DAYS)
-    ),
+    "The tab %s lists the securities with missing prices." % TAB_MISSING,
 )
 
 # columns of the overview
 SECURITY = "Security"
-WHAT_IS_MISSING = "What is missing"
 SHARES = "Shares held"
 # also a column of the prices per year
 AVERAGE_PER_YEAR = "Average per year"
@@ -49,6 +44,15 @@ LARGEST_GAP = "Largest gap (days)"
 GAP_FROM = "Gap from"
 GAP_TO = "Gap to"
 LONG_GAPS = "Long gaps"
+
+# the tab of the missing prices
+MISSING_INTRODUCTION = (
+    "Prices are missing if a security has none, or if you held shares more than %d days before the first price, in "
+    "a long gap, or more than %d days after the last price. Only securities with missing prices are listed."
+    % (LONG_GAP_DAYS, LONG_GAP_DAYS)
+)
+NOTHING_MISSING = "No prices are missing: every security has prices for the time you held shares of it."
+WHAT_IS_MISSING = "What is missing"
 
 # column "What is missing"; %s is filled in the order given in the comment
 NO_PRICES = "No prices."

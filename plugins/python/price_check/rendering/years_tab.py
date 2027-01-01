@@ -1,4 +1,4 @@
-"""Tab 2: how many prices every security has in every year, as one table with a column per year."""
+"""Tab 3: how many prices every security has in every year, as one table with a column per year."""
 
 from typing import Any
 

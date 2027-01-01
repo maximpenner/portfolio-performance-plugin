@@ -10,7 +10,7 @@ from render import Formatter
 
 from calculating import Missing, calculate
 from rendering import labels, render_page
-from rendering.overview_tab import what_is_missing
+from rendering.missing_tab import what_is_missing
 
 FORMATTER = Formatter(load_document().gui.format)
 
@@ -55,10 +55,13 @@ def missing_of(security, *transactions, today: str = "2024-12-31") -> str:
 
 
 class PageTest(unittest.TestCase):
-    def test_the_page_has_three_tabs(self):
+    def test_the_page_has_four_tabs(self):
         html = render([priced("2024-12-30")])
 
-        self.assertEqual(re.findall(r'<pp-tab label="([^"]*)">', html), ["Overview", "Prices per Year", "Long Gaps"])
+        self.assertEqual(
+            re.findall(r'<pp-tab label="([^"]*)">', html),
+            ["Overview", "Missing Prices", "Prices per Year", "Long Gaps"],
+        )
         self.assertTrue(html.startswith("<body><pp-tabs><pp-tab"))
 
     def test_a_file_without_securities_says_so(self):
@@ -83,7 +86,6 @@ class OverviewTest(unittest.TestCase):
             headings_of(tab),
             [
                 "Security",
-                "What is missing",
                 "Shares held",
                 "Prices",
                 "Average per year",
@@ -101,7 +103,6 @@ class OverviewTest(unittest.TestCase):
             [
                 [
                     "Example &lt;AG&gt;",
-                    "Long gaps while you held shares: 2.",
                     "1.5",
                     "4",
                     # three gaps in the 728 days from the first price to the last
@@ -122,27 +123,26 @@ class OverviewTest(unittest.TestCase):
 
     def test_the_introduction_names_the_days_that_count(self):
         self.assertIn("more than 7 days is a long gap", labels.OVERVIEW_INTRODUCTION[1])
-        self.assertIn("more than 7 days before the first price", labels.OVERVIEW_INTRODUCTION[2])
-        self.assertIn("more than 7 days after the last price", labels.OVERVIEW_INTRODUCTION[2])
+        self.assertIn("The tab Missing Prices lists", labels.OVERVIEW_INTRODUCTION[2])
+        self.assertIn("more than 7 days before the first price", labels.MISSING_INTRODUCTION)
+        self.assertIn("more than 7 days after the last price", labels.MISSING_INTRODUCTION)
 
     def test_a_security_without_prices_and_without_shares(self):
         tab = tab_of(render([priced()]), "Overview")
 
-        self.assertEqual(rows_of(tab), [["Example ETF", "No prices.", "", "0", "", "", "", "", "", "", "", "0"]])
+        self.assertEqual(rows_of(tab), [["Example ETF", "", "0", "", "", "", "", "", "", "", "0"]])
 
     def test_securities_with_missing_prices_stand_out(self):
         tab = tab_of(render([priced()]), "Overview")
 
         self.assertIn('<div class="pp-tile-value"><span class="pp-negative">1</span></div>', tab)
-        self.assertNotIn("pp-notice", tab)
 
-    def test_a_file_with_nothing_missing_says_so(self):
+    def test_a_file_with_nothing_missing_has_a_zero_that_does_not_stand_out(self):
         tab = tab_of(render([priced("2024-12-30", "2024-12-31")]), "Overview")
 
         self.assertEqual(tiles_of(tab)["Securities with missing prices"], "0")
-        self.assertIn('<div class="pp-notice pp-notice-info">No prices are missing', tab)
         self.assertNotIn("pp-negative", tab)
-        self.assertEqual(rows_of(tab)[0][1], "")
+        self.assertNotIn("pp-notice", tab)
 
     def test_figures_and_days_are_sorted_by_what_they_are(self):
         first = date(2015, 1, 1)
@@ -162,23 +162,49 @@ class OverviewTest(unittest.TestCase):
         german = Format(decimal_separator=",", grouping_separator=".", date_pattern="dd.MM.yyyy")
         html = content_of(render_page(calculate(document), replace(document.gui, format=german)))
 
-        self.assertEqual(rows_of(tab_of(html, "Overview"))[0][4:7], ["365,3", "01.12.2024", "30.12.2024"])
+        self.assertEqual(rows_of(tab_of(html, "Overview"))[0][3:6], ["365,3", "01.12.2024", "30.12.2024"])
 
     def test_the_sentences_and_the_names_of_the_columns_may_take_several_lines(self):
         document = load_document()
         html = render_page(calculate(document), document.gui)
 
         self.assertIn('<div class="price-check-overview"><table class="pp-table pp-sortable">', html)
+        self.assertIn('<div class="price-check-missing"><table class="pp-table pp-sortable">', html)
         styles = html[: html.index("<body>")]
-        self.assertIn(".price-check-overview td:nth-child(2) {\n    white-space: normal;", styles)
+        self.assertIn(".price-check-missing td:nth-child(2) {\n    white-space: normal;", styles)
         self.assertIn(".price-check-overview th.pp-number {\n    white-space: normal;", styles)
         self.assertEqual(content_of(html).count("price-check-overview"), 1)
+        self.assertEqual(content_of(html).count("price-check-missing"), 1)
 
     def test_the_securities_are_listed_by_name(self):
         tab = tab_of(render([priced(name="Zeta"), priced(name="alpha"), priced(name="Beta")]), "Overview")
 
         self.assertEqual([row[0] for row in rows_of(tab)], ["alpha", "Beta", "Zeta"])
         self.assertEqual(tiles_of(tab)["Securities"], "3")
+
+
+class MissingPricesTest(unittest.TestCase):
+    def test_only_securities_with_missing_prices_are_listed(self):
+        complete = priced("2024-12-30", "2024-12-31", name="Complete")
+        tab = tab_of(render([priced(name="Zeta"), complete, priced(name="alpha")]), "Missing Prices")
+
+        self.assertEqual(headings_of(tab), ["Security", "What is missing"])
+        self.assertEqual(rows_of(tab), [["alpha", "No prices."], ["Zeta", "No prices."]])
+        self.assertIn('<p class="pp-muted">%s</p>' % labels.MISSING_INTRODUCTION, tab)
+        self.assertNotIn("pp-notice", tab)
+
+    def test_a_file_with_nothing_missing_says_so(self):
+        tab = tab_of(render([priced("2024-12-30", "2024-12-31")]), "Missing Prices")
+
+        self.assertIn('<div class="pp-notice pp-notice-info">No prices are missing', tab)
+        self.assertIn('<p class="pp-muted">%s</p>' % labels.MISSING_INTRODUCTION, tab)
+        self.assertNotIn("<table", tab)
+
+    def test_the_example_document(self):
+        document = load_document()
+        tab = tab_of(content_of(render_page(calculate(document), document.gui)), "Missing Prices")
+
+        self.assertEqual(rows_of(tab), [["Example &lt;AG&gt;", "Long gaps while you held shares: 2."]])
 
 
 class WhatIsMissingTest(unittest.TestCase):
@@ -249,9 +275,6 @@ class ExampleOfTheDocumentTest(unittest.TestCase):
             [
                 [
                     "Example ETF",
-                    "You held shares from 12/20/2023, but the first price is from 01/02/2024. "
-                    "Long gaps while you held shares: 2. "
-                    "You hold shares, but the last price is from 06/21/2024.",
                     "4",
                     "6",
                     "10.7",
@@ -262,6 +285,19 @@ class ExampleOfTheDocumentTest(unittest.TestCase):
                     "03/28/2024",
                     "06/21/2024",
                     "3",
+                ]
+            ],
+        )
+
+    def test_the_missing_prices(self):
+        self.assertEqual(
+            rows_of(tab_of(self.html, "Missing Prices")),
+            [
+                [
+                    "Example ETF",
+                    "You held shares from 12/20/2023, but the first price is from 01/02/2024. "
+                    "Long gaps while you held shares: 2. "
+                    "You hold shares, but the last price is from 06/21/2024.",
                 ]
             ],
         )
