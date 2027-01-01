@@ -40,6 +40,16 @@ class IncomeTest(unittest.TestCase):
         dividend = paid(Kind.DIVIDEND, "2024-05-02", "7", FUND, fee="1", tax="2")
         self.assertEqual(income(booking(BUY, "2024-01-10", "1", FUND, P), dividend), [("2024-05-02", "P", D(10))])
 
+    def test_the_tax_that_was_booked_with_it(self):
+        bought = booking(BUY, "2024-01-10", "1", FUND, P)
+        dividend = paid(Kind.DIVIDEND, "2024-05-02", "7", FUND, fee="1", tax="2")
+        interest = paid(Kind.INTEREST, "2024-12-31", "3")
+        foreign = paid(Kind.DIVIDEND, "2024-05-03", "7", FUND, tax="2", currency="CHF")
+
+        found = calculate(document([bought, dividend, interest, foreign], "2025-06-01")).income
+        # without an exchange rate it is not known
+        self.assertEqual([one.taxes for one in found], [D(2), None, D(0)])
+
     def test_of_several_accounts_it_is_the_one_that_held_most_on_that_day(self):
         q = portfolio("Q", CASH)
         found = income(

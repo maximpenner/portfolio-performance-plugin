@@ -175,7 +175,7 @@
                   <uuid>d42a8bda-414e-5214-af4b-4aed3da64176</uuid>
                   <date>2023-03-15T00:00</date>
                   <currencyCode>EUR</currencyCode>
-                  <amount>258482</amount>
+                  <amount>258483</amount>
                   <security reference="2"/>
                   <crossEntry class="buysell" id="14">
                     <portfolio reference="11"/>
@@ -185,7 +185,7 @@
                       <uuid>d3b9ca27-90ce-50f5-8d28-74b7250535e4</uuid>
                       <date>2023-03-15T00:00</date>
                       <currencyCode>EUR</currencyCode>
-                      <amount>258482</amount>
+                      <amount>258483</amount>
                       <security reference="2"/>
                       <crossEntry class="buysell" reference="14"/>
                       <shares>0</shares>
@@ -199,7 +199,7 @@
                       <amount currency="EUR" amount="2000"/>
                     </unit>
                     <unit type="TAX">
-                      <amount currency="EUR" amount="19518"/>
+                      <amount currency="EUR" amount="19517"/>
                     </unit>
                   </units>
                   <updatedAt>2026-01-01T00:00:00Z</updatedAt>
@@ -1464,7 +1464,7 @@
           <uuid>500c3084-7c6b-54f6-8fd9-75a5ee18eff1</uuid>
           <date>2023-09-04T00:00</date>
           <currencyCode>EUR</currencyCode>
-          <amount>12133</amount>
+          <amount>12132</amount>
           <shares>0</shares>
           <updatedAt>2026-01-01T00:00:00Z</updatedAt>
           <type>TAX_REFUND</type>
@@ -1510,7 +1510,7 @@
           <uuid>af368f14-c71a-58e5-b5ef-0504f217f973</uuid>
           <date>2026-08-20T00:00</date>
           <currencyCode>EUR</currencyCode>
-          <amount>6145</amount>
+          <amount>5275</amount>
           <shares>0</shares>
           <updatedAt>2026-01-01T00:00:00Z</updatedAt>
           <type>TAX_REFUND</type>

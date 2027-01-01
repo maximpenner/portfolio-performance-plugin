@@ -13,7 +13,7 @@ The securities and accounts in them are invented.
 | `tranches_special.xml` | Two securities accounts, three securities, 2019 to 2024: parts of a share, two purchases at the same moment, a sale without a time on the day of a purchase, deliveries in and out, a security in US dollars. | The cases that are easy to get wrong. |
 | `long_history.xml` | A savings plan from 2015 to 2026 in an accumulating and a distributing fund, a change of bank in 2021 with a full and a partial transfer, three sales, dividends; 444 bookings. | Positions of more than a hundred tranches. Also the file for `taxes_germany`. |
 | `loss_pots.xml` | Two banks in Germany and one abroad, two stocks and two equity funds, 2022 to 2025: sales with a gain and with a loss, a dividend and a Vorabpauschale. | Which losses lower the tax on which gains, for the tab **Loss Pots** of `taxes_germany`. The document of the plugin [explains every step](../plugins/python/taxes_germany/docs/loss-pots.md#example). |
-| `sales.xml` | Two banks in Germany and two abroad, three stocks and two equity funds, 2023 to 2026: 22 sales, a gain before a loss and a loss before a gain, losses that are carried over, fees, a stock in US dollars, sales around the end of a year. Seven payments and refunds: tax that comes back, two instalments, an advance payment, a tax return with other taxes in it. | The tax on sales. In the tab **Loss Pots** of `taxes_germany`: losses stay at a bank in Germany, and count for all banks abroad together. In the tab **Tax Payments**: what is [owed and paid](../plugins/python/taxes_germany/docs/tax-payments.md#sales-and-income) for each sale. |
+| `sales.xml` | Two banks in Germany and two abroad, three stocks and two equity funds, 2023 to 2026: 22 sales, a gain before a loss and a loss before a gain, losses that are carried over, fees, a stock in US dollars, sales around the end of a year. Seven payments and refunds: tax that comes back, two instalments, an advance payment, a tax return with other taxes in it. | The tax on sales. In the tab **Loss Pots** of `taxes_germany`: losses stay at their bank, in Germany and abroad. In the tab **Taxable Events**: what is [owed and paid](../plugins/python/taxes_germany/docs/tax-payments.md#sales-and-income) for each sale. |
 | `impossible.xml` | More shares are sold and transferred than the securities account holds. | The checks of a plugin fail, and the page says so. `sanity_check` lists both transactions. |
 
 Except for `impossible.xml`, every position consists of several tranches. No file
@@ -37,7 +37,7 @@ plugin `taxes_germany` does. The price is the one without the fees of the purcha
 the page shows it in the window behind **Details**.
 
 For `loss_pots.xml` and `sales.xml` it also lists what has to be entered in the plugin, and
-what the tab **Loss Pots** must show then; for `sales.xml` the tab **Tax Payments** too.
+what the tab **Loss Pots** must show then; for `sales.xml` the tab **Taxable Events** too.
 
 ## Checking a plugin with the script
 
@@ -62,8 +62,8 @@ belongs to. It checks:
 | bookings read by Portfolio Performance | the bookings PP hands to a plugin are those of the test file: every one, and no other |
 | tranches | the plugin `taxes_germany` calculates the tranches that must be left: day, shares and price |
 | checks of the plugin | the checks of `taxes_germany` fail where they must (only in `impossible.xml`), and its shares equal those PP counts |
-| loss pots (only for `loss_pots.xml` and `sales.xml`) | with everything entered that the story names, `taxes_germany` calculates the losses, the gains and the tax of every bank and year. Needs `node` or `gjs`; "not run" says that this check was skipped |
-| tax on the sales (only for `sales.xml`) | with the payments entered that the story names, it calculates for every sale the tax that is owed, what was paid, what is still open and the status. It is skipped like the one above |
+| loss pots (only for `loss_pots.xml` and `sales.xml`) | with everything entered that the story names, `taxes_germany` calculates the losses of every bank and year: the new ones, what was used, what is left, and what is taxed after them. Needs `node` or `gjs`; "not run" says that this check was skipped |
+| tax on the sales (only for `sales.xml`) | with the payments and the exemption order entered that the story names, it calculates for every sale the tax that is owed, what was paid, what is still open and the status. It is skipped like the one above |
 | pages of the plugins | `taxes_germany` and `sanity_check` turn the input into a page that says whether something is wrong |
 
 Inputs saved elsewhere are given as arguments:
@@ -88,7 +88,7 @@ character. `python3 check.py` fails if a file differs from its story.
 | In `testfiles_pp/` | Content |
 |---|---|
 | `scenarios/` | The stories, one module for each test file. |
-| `writer/story.py` | What a story consists of, and the words to tell it: `buy`, `sell`, `transfer`, `expect`, for the losses `enter_losses`, `expect_losses`, and for the tax on sales `pay_tax`, `enter_payment`, `expect_taxes`. |
+| `writer/story.py` | What a story consists of, and the words to tell it: `buy`, `sell`, `transfer`, `expect`, for the losses `enter_losses`, `expect_losses`, and for the tax on sales `pay_tax`, `enter_payment`, `enter_order`, `expect_taxes`. |
 | `writer/pp_xml.py` | Writes a story as a file of PP: XML with id attributes. |
 | `writer/settings.xml` | What PP puts into every new file: links to websites and the attributes it knows. Also the columns of the view PP shows first, so that PP does not count a file as changed after opening it. |
 | `writer/expectation.py` | Writes what must come out of a story. |

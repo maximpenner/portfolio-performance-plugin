@@ -139,6 +139,29 @@ def text_input(value: str = "", numeric: bool = False, invalid: bool = False, **
     return element("input", type="text", value=value, class_=" ".join(classes), **attributes)
 
 
+def long_text_input(
+    heading: str, value: str = "", label: Optional[str] = None, close_label: Optional[str] = None, **attributes: Any
+) -> Markup:
+    """A field for a text that can be long: it shows the first words, and a button behind it opens a window with all.
+
+    A script of the plugin finds both in the ``<textarea>``, which has the further attributes.
+
+    :param heading: the heading of the window
+    :param label: replaces the English text that the button shows while the pointer is on it
+    :param close_label: replaces the English text of the button that closes the window
+    :param attributes: as for ``text_input``
+    """
+    # a browser drops a line break right after the start of a <textarea>: a text that begins with one gets a second
+    text = "\n" + value if value[:1] in ("\n", "\r") else value
+    return element(
+        "pp-long-text",
+        element("textarea", text, class_="pp-input", rows=1, **attributes),
+        heading=heading,
+        label=label,
+        close_label=close_label,
+    )
+
+
 def select(options: Iterable[Tuple[str, Any]], selected: Optional[str] = None, **attributes: Any) -> Markup:
     """A list to pick one entry from.
 
@@ -250,11 +273,15 @@ def dialog(label: str, heading: str, *content: Any, close_label: Optional[str] =
     return element("pp-dialog", *content, label=label, heading=heading, close_label=close_label)
 
 
-def tabs(pages: Iterable[Tuple[str, Any]]) -> Markup:
+def tabs(pages: Iterable[Sequence[Any]]) -> Markup:
     """
-    :param pages: label and content of each tab; the first one is shown initially
+    :param pages: label and content of each tab; the first one is shown initially. A third entry is the name of
+        its group: tabs that follow each other with the same one stand under it
     """
-    return element("pp-tabs", *(element("pp-tab", content, label=label) for label, content in pages))
+    return element(
+        "pp-tabs",
+        *(element("pp-tab", page[1], label=page[0], group=page[2] if len(page) > 2 else None) for page in pages),
+    )
 
 
 @dataclass(frozen=True)

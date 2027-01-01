@@ -1,8 +1,9 @@
 """The places in the page that its scripts fill, because what stands there depends on what is entered.
 
-``figures.js`` writes the figures of ``results.js``, the type of each security and
-the tax rate into the places made here, and ``tax_status.js`` says when the tax on a
-Vorabpauschale is paid, and how it stands, also the one on a sale.
+``figures.js`` writes the figures of ``results.js``, the accounts in a sum, the type
+of each security and the tax rate into the places made here, and ``tax_status.js`` says when the tax on a
+Vorabpauschale is paid, and how it stands, also the one on a sale, a dividend and
+interest.
 """
 
 from typing import Sequence, Tuple, Union
@@ -28,9 +29,11 @@ def figure(row_id: str, name: str) -> Markup:
         the end of a year (``Row.id``), or the total of a year (``year_id``) or of a
         securities account in it (``account_id``); a position or a tranche
         (``page_data.py``), or ``HELD``; a sale, a dividend, interest or a payment
-        (the uuid of its transaction); all sales and income of a year or of a
-        securities account in it (``events_id``); or the loss pots of a year
-        (``pots_id``)
+        (the uuid of its transaction); losses from elsewhere (``external_id``);
+        all that is taxed in a year or at a
+        securities account in it (``events_id``); the loss pots and the
+        exemption order of a year (``pots_id``); or the exemption orders of all
+        securities accounts in a year (``orders_id``)
     :param name: a field of its results, see ``results.js``
     """
     return element("span", labels.MISSING, data_tax_row=row_id, data_tax=name)
@@ -46,13 +49,54 @@ def account_id(year: int, portfolio_uuid: str) -> str:
 
 def pots_id(name: str) -> str:
     """
-    :param name: of a securities account in a year: ``account_id``
+    :param name: of a securities account in a year: ``account_id``; of all of them together: ``year_id``
     """
     return "pots/" + name
 
 
+def years_with_pots(first_year: int, this_year: int) -> range:
+    """The years of a securities account that have loss pots, the oldest first.
+
+    The last one is the next year: it shows what is carried into it. ``gone()`` in ``entries.js`` and ``bankOf()``
+    in ``banks.js`` have the same years.
+
+    :param first_year: of the account, see ``Results.first_years``
+    """
+    return range(min(first_year, this_year), this_year + 2)
+
+
+def orders_id(year: int) -> str:
+    """The exemption orders of all securities accounts together in a year."""
+    return "orders/%d" % year
+
+
+def accounts_in(name: str) -> Markup:
+    """The names of the securities accounts that have an amount in the sums of a year; empty if none has.
+
+    :param name: of the loss pots of all securities accounts together (``pots_id`` of a ``year_id``), or of their
+        exemption orders (``orders_id``)
+    """
+    return element("span", "", class_="tax-words", data_tax_accounts=name)
+
+
+def tranche_id(acquisition: str) -> str:
+    """Names a tranche for its remark, also after a sale changed its place or a transfer its securities account.
+
+    :param acquisition: the uuid of the transaction that brought the shares
+    """
+    return "tranche/" + acquisition
+
+
+def external_id(name: str) -> str:
+    """The losses from elsewhere that are entered for a securities account in a year, where they are taxed.
+
+    :param name: of the securities account in the year: ``account_id``
+    """
+    return "external/" + name
+
+
 def events_id(name: str) -> str:
-    """The sales, and the dividends and the interest of the banks abroad.
+    """Everything that is taxed: each Vorabpauschale whose virtual gain is made then, the sales and the income.
 
     :param name: of a year (``year_id``), or of a securities account in it (``account_id``)
     """
@@ -84,9 +128,17 @@ def due(name: str) -> Markup:
 def to_check(name: str) -> Markup:
     """How many securities of a year or of a securities account in it need attention; hidden if none does.
 
-    :param name: ``year_id`` or ``account_id``; of the sales and the income ``events_id``
+    :param name: ``year_id`` or ``account_id``; of all that is taxed ``events_id``
     """
     return element("span", "", class_="pp-chip tax-to-check", data_tax_attention=name, hidden=True)
+
+
+def attention(tab: str) -> Markup:
+    """How many findings refer to a tab, at its top; hidden if none does. ``checks_tab.js`` writes it.
+
+    :param tab: its name, as ``findingTabs`` in ``labels.PAGE_TEXTS`` has it
+    """
+    return notice("", kind="warning", data_tax_notice="attention", data_tax_tab=tab, hidden=True)
 
 
 def status(row_id: str) -> Markup:
@@ -108,7 +160,7 @@ def tax_free_part(security: Security) -> Markup:
 
 
 def tax_rate() -> Markup:
-    """The tax rate every tab calculates with, in percent."""
+    """Both tax rates in one, in percent: what estimates are calculated with, and what the texts name."""
     return element("span", labels.MISSING, data_tax_rate=True)
 
 
@@ -136,7 +188,7 @@ def with_currency(label: str, currency: str) -> str:
 
 
 def course_of(year: Year) -> str:
-    """The heading of a year in every tab: what follows from its base rate.
+    """The heading of a year in the tab "Vorabpauschale": what follows from its base rate.
 
     It stays the same whatever is entered: only the sums behind it change.
     """
@@ -159,7 +211,7 @@ def sum_of(label: str, row_id: str, name: str, currency: str) -> Markup:
 
 
 def owed_and_paid(row_id: str, currency: str) -> Tuple[Markup, ...]:
-    """The sums of a year, or of a securities account in it, in the tab "Tax Payments"."""
+    """The sums of a year, or of a securities account in it, in the tab "Taxable Events"."""
     names = ((labels.TAX_OWED, "tax"), (labels.TAX_PAID, "paid"), (labels.OPEN, "open"))
     return tuple(sum_of(label, row_id, name, currency) for label, name in names)
 

@@ -75,7 +75,6 @@ window.ppTaxPaymentWindow = (function () {
             show: function (now) {
                 amount = now.amount;
                 how.textContent = texts[now.how];
-                field.classList.toggle('pp-entered', entries.amountOf(now.row, now.payment) !== undefined);
                 // what is being typed stays as it is
                 if (document.activeElement !== field) {
                     field.classList.remove('pp-invalid');

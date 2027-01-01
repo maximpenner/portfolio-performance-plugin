@@ -1,8 +1,8 @@
 """Gains and losses from sales at two banks in Germany and two abroad, for the plugin ``taxes_germany``.
 
-A bank in Germany takes the tax with each sale, and has loss pots of its own. The
-gains and losses at both banks abroad are in one tax return, made in the next
-year. ``docs/loss-pots.md`` of the plugin has the rules, and
+A bank in Germany takes the tax with each sale. With a bank abroad it is paid
+with the tax return, made in the next year. Every bank has loss pots of its
+own, in Germany and abroad. ``docs/loss-pots.md`` of the plugin has the rules, and
 ``docs/tax-payments.md`` how the tax on a sale is paid.
 """
 
@@ -33,8 +33,8 @@ def story() -> Story:
     # --------------------------------------------------------- German Bank A
     # 51 for a share, with the fee
     story.buy("2023-01-10", german_a, alpha, 100, 50, fee=100)
-    # a gain first: 2,800 - 20 - 2,040 = 740, taxed at once
-    story.sell("2023-03-15", german_a, alpha, 40, 70, fee=20, tax="195.18")
+    # a gain first: 2,800 - 20 - 2,040 = 740, taxed at once: a flat tax of 185.00 and a surcharge of 10.17
+    story.sell("2023-03-15", german_a, alpha, 40, 70, fee=20, tax="195.17")
     story.buy("2023-05-02", german_a, epsilon, 50, 100)
     # then a loss: 840 - 1,020 = -180; tax comes back
     story.sell("2023-06-20", german_a, alpha, 20, 42)
@@ -92,7 +92,8 @@ def story() -> Story:
     story.buy("2023-03-01", foreign_a, epsilon, 10, 100)
     story.sell("2023-12-29", foreign_a, epsilon, 10, 140)
 
-    # a gain of 240 in the first days of 2024: into the one for 2024, where a later loss at the other bank covers it
+    # a gain of 240 in the first days of 2024: into the one for 2024. The loss of 40 from 2023 lowers it; the later
+    # loss at the other bank does not
     story.buy("2023-11-01", foreign_a, alpha, 10, 60)
     story.sell("2024-01-02", foreign_a, alpha, 10, 84)
 
@@ -122,17 +123,18 @@ def story() -> Story:
     story.sell("2026-10-01", foreign_b, delta, 20, 148)
 
     # --------------------------------------------------- paid and refunded
-    # German Bank A: both losses of 2023 bring back tax of the gain in March, 47.48 and 73.85, in one refund
-    story.refund_tax("2023-09-04", "121.33")
+    # German Bank A: both losses of 2023 bring back tax of the gain in March, 47.47 and 73.85, in one refund
+    story.refund_tax("2023-09-04", "121.32")
     # the tax return for 2023, in two instalments
     story.pay_tax("2024-07-01", 40)
     story.pay_tax("2024-08-01", "33.85")
     # German Bank B: the Vorabpauschale of 2024, 80.15 x 70 % x 26.375 %. Only suggested, because it says nothing
     story.pay_tax("2025-01-15", "14.80", delta)
-    # the one for 2025, with other taxes in it. Many book such a payment as a withdrawal
+    # the ones for 2024 and 2025, with other taxes in it. Many book such a payment as a withdrawal
     story.withdraw("2026-08-03", 500)
-    # The same tax return brings back a part of what German Bank A took in 2025: its exemption order was not used
-    story.refund_tax("2026-08-20", "61.45")
+    # The one for 2025 also brings back a part of what German Bank A took in that year: its exemption order was not
+    # used
+    story.refund_tax("2026-08-20", "52.75")
     # in advance for 2026
     story.pay_tax("2026-12-10", 60)
 
@@ -146,62 +148,66 @@ def story() -> Story:
     story.enter_company_share(alpha, beta, gamma)
     story.enter_abroad(foreign_a, foreign_b)
 
-    story.enter_payment("2023-09-04", (german_a, "2023-06-20", "-47.48"), (german_a, "2023-09-01", "-73.85"))
+    story.enter_payment("2023-09-04", (german_a, "2023-06-20", "-47.47"), (german_a, "2023-09-01", "-73.85"))
     story.enter_payment("2024-07-01", (foreign_a, "2023-12-29", 40))
     story.enter_payment("2024-08-01", (foreign_a, "2023-12-29", "33.85"))
-    story.enter_payment("2026-08-03", (foreign_a, "2025-07-01", "73.85"))
-    story.enter_payment("2026-08-20", (german_a, "2025-03-10", "-61.45"))
-    # as the line of the tax return splits it, by what is open: 60 x 42.20 / 137.74 and 60 x 95.54 / 137.74
-    story.enter_payment("2026-12-10", (foreign_b, "2026-09-01", "18.38"), (foreign_b, "2026-10-01", "41.62"))
-    # the exemption order that was not used is in it
-    story.enter_tax(german_a, "2025-03-10", 350)
+    story.enter_payment("2026-08-03", (foreign_a, "2024-01-02", "52.75"), (foreign_a, "2025-07-01", "163.52"))
+    story.enter_payment("2026-08-20", (german_a, "2025-03-10", "-52.75"))
+    story.enter_payment("2026-12-10", (foreign_b, "2026-10-01", 60))
+    # The exemption order that the bank did not use is in it: 200 of the 1,560 of the sale are covered, which
+    # brings back 52.75 of its tax
+    story.enter_order(german_a, 2025, 200)
 
     # ------------------------------------------------------ what is left
     story.expect(german_a, alpha, [("2026-07-01", 10, 62), ("2026-08-03", 5, 65)])
 
-    # The year; the losses at its start; the gains on company shares and all others; the losses from
-    # elsewhere; the tax; the losses at its end. Always first those on company shares, then all others.
+    # The year; the losses at its start; the new ones from the sales; the losses from elsewhere; what was used;
+    # what the losses leave to be taxed; the losses at its end. Always first those on company shares, then
+    # all others.
     story.expect_losses(
         german_a,
-        (2023, 0, 0, 560, -280, 0, "73.85", 0, 0),
-        (2024, 0, 0, -600, 560, 0, "147.70", 600, 0),
-        (2025, 600, 0, 2160, 40, 0, 422, 0, 0),
-        (2026, 0, 0, -600, 0, 0, 0, 600, 0),
+        (2023, 0, 0, 180, 280, 0, 180, 280, 280, 0, 0),
+        (2024, 0, 0, 600, 0, 0, 0, 0, 560, 600, 0),
+        (2025, 600, 0, 0, 0, 0, 600, 0, 1600, 0, 0),
+        (2026, 0, 0, 600, 0, 0, 0, 0, 0, 600, 0),
     )
     story.expect_losses(
         german_b,
-        (2023, 0, 0, 160, 0, 0, "42.20", 0, 0),
-        (2024, 0, 0, 800, 0, 0, 211, 0, 0),
-        (2025, 0, 0, 0, 1050, 0, "276.94", 0, 0),
-        (2026, 0, 0, 400, -280, 0, "31.65", 0, 0),
+        (2023, 0, 0, 200, 0, 0, 200, 0, 160, 0, 0),
+        (2024, 0, 0, 0, 0, 0, 0, 0, 800, 0, 0),
+        # 993.895 and the 56.11 that count of the Vorabpauschale of 2024
+        (2025, 0, 0, 0, 0, 0, 0, 0, "1050.005", 0, 0),
+        (2026, 0, 0, 0, 280, 0, 0, 280, 120, 0, 0),
     )
-    # With the tax return, paid in the year after. 2024: 240 less 400, so with the 40 of 2023 200 are left, at the
-    # bank with the loss. 2025: 620 less 140 less these 200. 2026: 500 less 340, and 392
+    # With the tax return, paid in the year after. A bank abroad has its own losses as well. 2024: 240 less the 40
+    # of 2023. 2025: nothing lowers the 620
     story.expect_losses(
         foreign_a,
-        (2023, 0, 0, -40, 280, 0, "73.85", 40, 0),
-        (2024, 40, 0, 240, 0, 0, 0, 0, 0),
-        (2025, 0, 0, 620, 0, 0, "73.85", 0, 0),
-        (2026, 0, 0, -340, 0, 0, 0, 0, 0),
+        (2023, 0, 0, 40, 0, 0, 0, 0, 280, 40, 0),
+        (2024, 40, 0, 0, 0, 0, 40, 0, 200, 0, 0),
+        (2025, 0, 0, 0, 0, 0, 0, 0, 620, 0, 0),
+        # carried over: it lowers nothing at the other bank
+        (2026, 0, 0, 340, 0, 0, 0, 0, 0, 340, 0),
     )
+    # 2026: the 29.75 that count of the Vorabpauschale of 2025, 500 and 362.25, less the 400 and the 140
     story.expect_losses(
         foreign_b,
-        (2024, 0, 0, -400, 0, 0, 0, 200, 0),
-        (2025, 200, 0, 0, -140, 0, 0, 0, 0),
-        (2026, 0, 0, 500, 392, 0, "145.59", 0, 0),
+        (2024, 0, 0, 400, 0, 0, 0, 0, 0, 400, 0),
+        (2025, 400, 0, 0, 140, 0, 0, 0, 0, 400, 140),
+        (2026, 400, 140, 0, 0, 0, 400, 140, 352, 0, 0),
     )
 
     # The sale; the tax on it; what is paid; what is still open; how it stands. A loss owes nothing: it lowers the tax
     # on what comes after it, or brings back what was taken before in the same year
     story.expect_taxes(
         german_a,
-        ("2023-03-15", "195.18", "195.18", 0, "paid"),
-        ("2023-06-20", "-47.48", "-47.48", 0, "paid"),
+        ("2023-03-15", "195.17", "195.17", 0, "paid"),
+        ("2023-06-20", "-47.47", "-47.47", 0, "paid"),
         ("2023-09-01", "-73.85", "-73.85", 0, "paid"),
         ("2024-04-10", 0, 0, 0, "nothing"),
         ("2024-08-01", "147.70", "147.70", 0, "paid"),
-        # 411.45 were taken, and 61.45 came back
-        ("2025-03-10", 350, 350, 0, "paid"),
+        # 411.45 were taken, and 52.75 came back
+        ("2025-03-10", "358.70", "358.70", 0, "paid"),
         ("2026-06-01", 0, 0, 0, "nothing"),
     )
     story.expect_taxes(
@@ -214,21 +220,21 @@ def story() -> Story:
         ("2026-12-28", "31.65", "31.65", 0, "paid"),
     )
     # In a tax return the losses come first. 2023: the loss is one on stocks and does not lower the 280 of the fund.
-    # 2025: 620 less 140 less the 200 of the year before
+    # 2024: 240 less that loss. 2025: the whole 620
     story.expect_taxes(
         foreign_a,
         ("2023-10-02", 0, 0, 0, "nothing"),
         ("2023-12-29", "73.85", "73.85", 0, "paid"),
-        ("2024-01-02", 0, 0, 0, "nothing"),
-        ("2025-07-01", "73.85", "73.85", 0, "paid"),
+        ("2024-01-02", "52.75", "52.75", 0, "paid"),
+        ("2025-07-01", "163.52", "163.52", 0, "paid"),
         ("2026-03-16", 0, 0, 0, "nothing"),
     )
-    # 2026: 500 less the 340 of the other bank, then 392 less the 29.75 that count of the Vorabpauschale of 2025
+    # 2026: the losses of this bank cover the Vorabpauschale of 2025, the 500, and 10.25 of the 362.25 of the fund
     story.expect_taxes(
         foreign_b,
         ("2024-11-15", 0, 0, 0, "nothing"),
         ("2025-10-01", 0, 0, 0, "nothing"),
-        ("2026-09-01", "42.20", "18.38", "23.82", "pending"),
-        ("2026-10-01", "95.54", "41.62", "53.92", "pending"),
+        ("2026-09-01", 0, 0, 0, "nothing"),
+        ("2026-10-01", "92.84", 60, "32.84", "pending"),
     )
     return story

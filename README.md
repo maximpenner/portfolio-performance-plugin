@@ -122,7 +122,7 @@ How to use them in PP: [docs/using-plugins-in-pp.md](docs/using-plugins-in-pp.md
 | Transactions | `sanity_check` | Python | Checks every transaction for errors, such as selling more shares than you hold, and for anything that deserves a second look. |
 | Net Worth | `progression` | Python | Shows your net worth over time, with its highest and lowest point, the largest drawdown, the longest time below a previous top, and an exponential curve with its yearly gain. |
 | Net Worth | `nw_in_fiat_and_assets` | Python | Shows your net worth over time in two ways: in the currency of the file, and in units of a security you choose, such as a fund or gold. |
-| Taxes | `taxes_germany` | Python | Calculates the German taxes on your securities: the Vorabpauschale of each fund, the tax on each sale, what you have already paid, and the losses at each bank. When you need cash, it finds the sale with the least tax. |
+| Taxes | `taxes_germany` | Python | Calculates the German taxes on your securities: the Vorabpauschale of each fund, the tax on each sale, dividend and interest, what you have already paid, and the losses and the exemption order at each bank. When you need cash, it finds the sale with the least tax. |
 | Leveraging | `leverage_key_figures` | Python | Shows the key figures of a margin account: leverage, margin, excess liquidity, and how far prices can fall before positions are sold. |
 | Leveraging | `box_spread` | Python | Calculates the loan you get by selling a box spread: what you receive, what you pay back, and the interest rate per year. |
 | Fail Tests | `failing_plugin_script` | Python | Fails on purpose, to test the error page. |

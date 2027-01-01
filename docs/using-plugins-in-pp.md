@@ -48,7 +48,8 @@ them, the three parts are shown one below the other.
 
 **Build** names the versions that work together: of PP, of the plugin system,
 which is [this repository as a whole](patching-and-building.md#the-version-of-the-repository),
-and below it, as a part of the plugin system, of the shared library, the
+and below it, as parts of the plugin system, of the
+[input for plugins](api/input.md#the-version-of-the-input) and of the shared library, the
 [shared files](writing-a-plugin.md#the-version-of-the-shared-files). For PP and
 the plugin system it also names the commit with its date and time; a click on
 the commit opens its page in the browser, after a question. Both are named

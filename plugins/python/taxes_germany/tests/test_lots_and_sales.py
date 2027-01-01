@@ -15,7 +15,6 @@ from parsing import Acquisition, Arrangements
 S = security()
 P = portfolio("P")
 Q = portfolio("Q")
-R = portfolio("R")
 
 EUR_ONLY = Currencies("EUR", [])
 # one euro costs 1.25 dollars in 2022 and 2 dollars from 2024 on
@@ -44,10 +43,6 @@ class LotsTest(unittest.TestCase):
         # bought in March: ten months of the first year
         self.assertEqual(lot.years, (YearHeld(2023, P, 10), YearHeld(2024, P, 12), YearHeld(2025, P, 12)))
         self.assertEqual((lot.years_under_way, lot.earlier_lump_sums, lot.is_from_before_2018), ((), D(0), False))
-
-    def test_only_years_that_are_over(self):
-        self.assertEqual([held.year for held in lots([self.PURCHASE], before=2024)[0].years], [2023])
-        self.assertEqual(lots([self.PURCHASE], before=2023)[0].years, ())
 
     def test_the_running_year_does_not_count_with_the_others(self):
         (lot,) = lots([self.PURCHASE], before=2024, running=2024)

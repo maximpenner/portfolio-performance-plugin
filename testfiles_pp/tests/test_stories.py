@@ -19,6 +19,9 @@ from writer import Story, to_expectation, to_xml  # noqa: E402
 from writer.story import Kind  # noqa: E402
 
 
+# capital gains tax with the solidarity surcharge
+TAX_RATE = Decimal("0.26375")
+
 # the names under which a transaction is written in full, depending on where it stands first
 TRANSACTION_ELEMENTS = (
     "account-transaction",
@@ -126,11 +129,11 @@ class SaleTaxesTest(unittest.TestCase):
     def test_the_tax_of_the_sales_is_a_part_of_the_one_of_the_year(self):
         """The rest is the one on dividends and on the Vorabpauschale, which is never below zero."""
         for story in self.stories:
-            replaced = {(entered.bank, entered.sale) for entered in story.entered_taxes}
             for year in story.loss_years:
                 told = [one for one in story.sale_taxes if (one.bank, one.sale.year) == (year.bank, year.year)]
-                if not any((one.bank, one.sale) in replaced for one in told):
-                    self.assertLessEqual(sum(one.tax for one in told), year.tax, year)
+                # each tax is rounded to a cent; an exemption order lowers it
+                most = year.taxed * TAX_RATE + len(told) * Decimal("0.005")
+                self.assertLessEqual(sum(one.tax for one in told), most, year)
 
 
 class LossPotsTest(unittest.TestCase):

@@ -11,6 +11,7 @@ HTML and no formatting: a module here can be tested without a page.
 - ``income.py``   dividends, distributions and interest, which are set off against losses
 - ``accounts.py`` which securities account a cash account belongs to
 - ``optimizer/``  which shares to sell when cash is needed
+- ``listing.py``  the order in which accounts and securities are listed
 
 What depends on what is entered in the page is calculated in the page, by the
 scripts of this folder: ``results.js`` calls them one after the other.
@@ -19,7 +20,7 @@ scripts of this folder: ``results.js`` calls them one after the other.
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Dict, List, Mapping, Optional, Tuple
+from typing import Dict, List, Mapping, Optional, Set, Tuple
 
 from calculate import Currencies
 from parse import Document, Portfolio, Security
@@ -103,6 +104,22 @@ class Results:
         for year, portfolio in dated + [(income.transaction.date.year, income.portfolio) for income in self.income]:
             years[portfolio.uuid] = max(rules.FIRST_YEAR_OF_LOSSES, min(year, years.get(portfolio.uuid, year)))
         return years
+
+    @property
+    def taxed_years(self) -> Set[Tuple[int, str]]:
+        """Each year in which something of a securities account can be taxed, with the uuid of the account.
+
+        A Vorabpauschale is taxed in the year of its virtual gain, the one after its base rate. So the year after
+        the running one is one of them if the account holds anything, and so can be the year of a transaction that
+        is later than today.
+        """
+        lump_sums = {
+            (year.received_on.year, held.portfolio.uuid) for year in self.lump_sum.years for held in year.portfolios
+        }
+        sold = {(sale.transaction.date.year, sale.transaction.portfolio.uuid) for sale in self.sales}
+        received = {(income.transaction.date.year, income.portfolio.uuid) for income in self.income}
+        # no losses were set off before the flat tax
+        return {taxed for taxed in lump_sums | sold | received if taxed[0] >= rules.FIRST_YEAR_OF_LOSSES}
 
     @property
     def positions(self) -> Tuple[HeldPosition, ...]:

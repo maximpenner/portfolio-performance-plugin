@@ -1,7 +1,7 @@
 /*
- * The tab "Tax Payments": what was owed and paid for the Vorabpauschale, the
- * payments that are only suggested, and what every payment was for. The sales
- * have a script of their own, sales_section.js.
+ * The tab "Taxable Events": the payments that are only suggested, and what every
+ * payment was for. What is owed and paid has a script of its own,
+ * owed_section.js.
  */
 (function () {
     'use strict';
@@ -13,30 +13,6 @@
     const paidLines = window.ppTaxPaidLines;
 
     const payments = new Map(data.payments.map((payment) => [payment.id, payment]));
-
-    // ------------------------------------------------------- owed and paid
-
-    /** The funds of a securities account in a year. */
-    function fundsOf(account, results) {
-        return results.rows.filter((row) => row.isFund && entries.potsId(row.year, row.portfolio) === account);
-    }
-
-    paidLines.showLines('occasions', page.all('[data-tax-occasion]').map(function (section) {
-        const account = section.dataset.taxOccasion;
-
-        paidLines.connect(section, (results) => ({
-            rows: fundsOf(account, results), open: results.accounts[account].open,
-        }));
-
-        return {
-            element: section,
-            write: function (results) {
-                paidLines.writeSources(section, results.accounts[account].paidFrom);
-                // whatever is owed: a fund was held at the end of the year
-                return fundsOf(account, results).length > 0;
-            },
-        };
-    }));
 
     // --------------------------------------------------------- suggestions
 

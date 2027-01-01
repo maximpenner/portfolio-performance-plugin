@@ -143,8 +143,9 @@ plugins have no tests and run only inside PP.
   name and its description. The page of "Plugins" has three tabs that look
   like those of a plugin:
   - **Build** names the version of PP and the one in `VERSION`, each with its
-    commit as `git log` shows it, and below the latter, moved in as a part of
-    it, the version of `plugins/shared/`.
+    commit as `git log` shows it, and below the latter, moved in as parts of
+    it, the version of the input (`apiVersion`) and the one of
+    `plugins/shared/`.
   - **Add/Remove** lists every group and plugin of `plugins.json` with
     language, state and a checkbox. A click on a checkbox takes the plugin out
     of the sidebar or puts it back at once, and changes `local/sidebar.json`
@@ -310,7 +311,7 @@ and `parse/` is `plugins/shared/python/parse/`.
 | How a Python script is run: stdin and stdout, the version of Python, the timeout, the limit of the output | `runner/ScriptRunner.java`, `runner/PythonHost.java`, `runner/run_plugin.py`, `runner/python-host.js`, `runner/python-worker.js`, `runner/pyodide/README.md`, `docs/api/plugin.md`, `docs/using-plugins-in-pp.md`, `docs/limitations.md` |
 | Colors and fonts handed to a page | `theme/PluginTheme.java`, `plugins/shared/web/pp-elements.css`, `docs/api/input.schema.json`, `docs/api/input.md`, `docs/writing-a-plugin.md` |
 | Graphical elements and their attributes | `plugins/shared/web/*.js` and `*.css`, `plugins/shared/python/render/`, `plugins/shared/web/README.md`, both gallery plugins, `page/PluginOverviewPage.java` for what is in `pp-elements.js` and `pp-elements.css` |
-| Versions on the page of **Plugins**: names in the generated file, where they come from; the version of the repository | `VERSION`, `apply.sh`, `check.py`, `registry/Versions.java`, `page/BuildTab.java`, `docs/patching-and-building.md`, `docs/using-plugins-in-pp.md` |
+| Versions on the page of **Plugins**: names in the generated file, where they come from; the version of the repository | `VERSION`, `apply.sh`, `check.py`, `registry/Versions.java`, `input/PluginInput.java`, `page/BuildTab.java`, `docs/patching-and-building.md`, `docs/using-plugins-in-pp.md` |
 | The page of **Plugins** and its tabs | `view/PluginOverviewView.java`, `page/PluginOverviewPage.java`, `page/BuildTab.java`, `page/AddRemoveTab.java`, `page/WorkspaceTab.java`, `registry/LocalFolder.java`, `check.py` for the name of its folders, `docs/using-plugins-in-pp.md` |
 | Texts shown by PP | `PluginMessages.java`, `messages.properties`, `docs/using-plugins-in-pp.md` |
 | What `apply.sh`, `build.sh` and `make-launchers.sh` do | the scripts, the comment at their top, `docs/patching-and-building.md`, the README |

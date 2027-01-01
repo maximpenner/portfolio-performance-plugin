@@ -1,6 +1,7 @@
 /*
  * What needs attention: a Vorabpauschale or a sale without a payment, a payment without
- * its Vorabpauschale, entries that contradict each other, and figures that are missing.
+ * its Vorabpauschale, entries that contradict each other or use more losses or more of an
+ * exemption order than there is, and figures that are missing.
  * Whether the tranches add up is checked in Python, see booking.py.
  *
  * Only figures in, findings out: nothing here knows the page or has a text.
@@ -38,6 +39,24 @@ window.ppTaxChecks = (function () {
         return day < row.openFrom ? 'later' : 'open';
     }
 
+    /**
+     * What is special about how a Vorabpauschale is calculated, whatever was paid for it.
+     *
+     * @returns {string|null} "running", "noFund", "unknown" or "zero", as for statusOf(); null: nothing
+     */
+    function calculationOf(row) {
+        if (row.isPreliminary) {
+            return 'running';
+        }
+        if (!row.isFund) {
+            return 'noFund';
+        }
+        if (row.lumpSum === null) {
+            return 'unknown';
+        }
+        return row.isEntered && row.counted === 0 ? 'zero' : null;
+    }
+
     /** The tax on a Vorabpauschale is not settled, or contradicts what was paid. */
     function needsAttention(row) {
         return row.status === 'open' || row.status === 'unknown' || row.status === 'differs';
@@ -48,7 +67,8 @@ window.ppTaxChecks = (function () {
      * @param {object} entries - of ppTaxEntries()
      * @param {object} results - of calculate() in results.js, without the findings
      * @returns {Array<{kind: string}>} each with what it is about, by its place in the data: "row", "payment",
-     *        "position", "sale" or "arrival"; or with a "count" of what was found
+     *        "position", "sale" or "arrival"; or with a "count" of what was found; or with the "year" and the
+     *        "portfolio" of a bank, null for the exemption order of all those abroad, and the "amount" that is too much
      */
     function findingsOf(data, entries, results) {
         const findings = [];
@@ -96,6 +116,18 @@ window.ppTaxChecks = (function () {
             ([year, count]) => find('events', { year: year, count: count })
         );
 
+        // what is entered for the lines of a year is more than the bank has
+        results.banks.forEach((bank) => bank.years.forEach(function (year) {
+            if (year.overused >= window.ppTaxCents.NOTHING) {
+                find('lossesOverused', { year: year.year, portfolio: bank.portfolio, amount: year.overused });
+            }
+            // the banks abroad have one amount together: it is found once, for all of them
+            if (year.hasOrder && -year.orderLeft >= window.ppTaxCents.NOTHING) {
+                const owner = year.isAbroad ? null : bank.portfolio;
+                find('orderOverused', { year: year.year, portfolio: owner, amount: -year.orderLeft });
+            }
+        }));
+
         const gone = entries.gone().length;
         if (gone > 0) {
             find('gone', { count: gone });
@@ -132,5 +164,10 @@ window.ppTaxChecks = (function () {
         return findings;
     }
 
-    return { statusOf: statusOf, needsAttention: needsAttention, findingsOf: findingsOf };
+    return {
+        statusOf: statusOf,
+        calculationOf: calculationOf,
+        needsAttention: needsAttention,
+        findingsOf: findingsOf,
+    };
 })();

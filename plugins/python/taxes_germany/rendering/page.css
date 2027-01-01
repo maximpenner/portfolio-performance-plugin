@@ -42,19 +42,19 @@
     font-weight: normal;
 }
 
+/* nothing can be entered for a loss: it reads as a figure, not as a field */
+.tax-table .pp-input[data-part="losses"]:disabled {
+    background: transparent;
+    border-color: transparent;
+}
+
+.tax-table .pp-input[data-part="losses"]:disabled::placeholder {
+    color: var(--ppe-foreground);
+}
+
 /* words, not a figure */
 .tax-table .pp-input[data-tax-remark] {
     width: 14em;
-}
-
-/* the table with the most columns: all of them fit into a wide window */
-[data-tax-part="sales"] .pp-input[data-tax-remark],
-[data-tax-part="sales"] .pp-input[data-part="reference"] {
-    width: 8.8em;
-}
-
-[data-tax-part="sales"] .pp-input.pp-number {
-    width: 5.6em;
 }
 
 /* the rule of a step of the calculation, below its name */
@@ -104,9 +104,16 @@
     max-width: 100%;
 }
 
-/* nothing can be entered here: the security is no fund */
+/* nothing can be entered here: the security is no fund, or there is no flat tax */
 .tax-unused {
     visibility: hidden;
+}
+
+/* a section that adds up those above it, set apart from them */
+.tax-apart {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 2px solid var(--ppe-line);
 }
 
 /* a tax that is not settled yet */

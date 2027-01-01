@@ -6,11 +6,11 @@
 
 Each test file is told once, as a story in scenarios/: the securities, the
 accounts, what was booked, and the tranches that must be left; for loss_pots
-and sales also what is entered in the plugin, and the losses of each year. From a story
-come two files:
+and sales also what is entered in the plugin, and the losses of each year; for sales the
+tax on them as well. From a story come two files:
 
     <name>.xml             the file for Portfolio Performance
-    expected/<name>.json   the bookings, the tranches and the losses, for verify.py
+    expected/<name>.json   the bookings, the tranches, the losses and the taxes, for verify.py
 
 Running the script again writes the same files, character for character.
 """

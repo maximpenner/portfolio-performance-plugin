@@ -3,7 +3,7 @@
 The *Vorabpauschale* is a yearly German tax on investment funds that keep
 their income instead of distributing it. When the shares are sold, the gain is
 smaller by what was taxed before. This document says how the plugin calculates
-both, which years belong to it, and what the tabs **Security Type**, **Location**,
+both, which years belong to it, and what the tabs **Location**, **Security Type**,
 **Tax Rate** and **Vorabpauschale** show.
 
 The figures are an approximation from the data in Portfolio Performance (PP),
@@ -50,10 +50,11 @@ tax     = (taxable - losses - exemption order) x tax rate
   is 30 % for equity funds, 15 % for mixed funds, 60 % for real estate funds, 80 % for
   foreign real estate funds and nothing for other funds.
 - Which **losses** there are says [loss-pots.md](loss-pots.md). They come first.
-- How much of an **exemption order** was used is
-  [entered for each security](#the-exemption-order).
-- The **tax rate** is 26.375 %: the flat tax of 25 % plus the solidarity surcharge of
-  5.5 % of it. With church tax it is [another one](#the-tab-tax-rate).
+- What the **exemption order** of the bank covers of the rest says
+  [exemption-order.md](exemption-order.md).
+- The **tax rate** is 26.375 %: the flat tax of 25 % and the solidarity surcharge of
+  5.5 % of it. They are calculated one after the other, as a bank does it: see
+  [the tab Tax Rate](#the-tab-tax-rate). Church tax is not covered.
 
 ## Which year is which
 
@@ -100,22 +101,32 @@ tax     = (taxable - losses - exemption order) x tax rate
 - The deduction can turn a gain into a loss. A loss brings back tax of the same year or
   is kept for later gains, see [loss-pots.md](loss-pots.md).
 - What was taxed of a past sale is in the tab
-  [Loss Pots](loss-pots.md#the-tab-loss-pots), under **Details** of its year.
+  [Taxable Events](tax-payments.md#sales-and-income), and in the tab
+  [Loss Pots](loss-pots.md#the-tab-loss-pots) under **Details** of its year.
 
 ## What counts
 
-A sale deducts a Vorabpauschale only as far as it was taxed before. Its window in
-the tab [Vorabpauschale](#the-tab-vorabpauschale) therefore has a field with what
-counts. It is the calculated amount until another one is entered:
+A sale deducts a Vorabpauschale only as far as it was taxed before. Its line in
+the tab [Vorabpauschale](#the-tab-vorabpauschale) therefore has the field
+**Vorabpauschale overwrite**, beside the calculated amount. The calculated amount
+counts as long as the field is empty. If only the taxable amount or the tax on it is
+known, that can be entered instead, as **Taxable overwrite** or **Tax owed overwrite**,
+which comes to the same:
 
 | What happened | What to enter | What the sale deducts |
 |---|---|---|
 | the bank took the tax, or it was paid with the tax return | nothing | the calculated amount |
-| losses or an exemption order covered it, so no tax was paid | nothing here: losses are entered in the tab [Loss Pots](loss-pots.md), and the exemption order has [a field of its own](#the-exemption-order) | the calculated amount: it counts in full |
-| the tax office left it out, or set it to zero | **Zero** | nothing |
-| the tax office used another amount | this amount | this amount |
+| losses or an exemption order covered it, so no tax was paid | nothing here: losses are entered in the tab [Loss Pots](loss-pots.md), and the exemption order in the tab [Exemption Order](exemption-order.md) | the calculated amount: it counts in full |
+| the tax office left it out, or set it to zero | 0 | nothing |
+| the bank or the tax office used another amount | this amount | this amount |
 
-**Zero** can be entered for any Vorabpauschale. It does not save the tax, it
+What is entered counts in place of the calculated amount everywhere: for what is
+taxable, for the tax of its line in the tab
+[Taxable Events](tax-payments.md#the-tab-taxable-events), and for what a later sale
+deducts. In the tab **Taxable Events** itself no tax can be entered: it follows from the
+amount.
+
+0 can be entered for any Vorabpauschale. It does not save the tax, it
 moves it to the sale: what was not taxed is not deducted there, and the gain is
 larger by the same amount.
 
@@ -130,37 +141,26 @@ different then:
   it was recorded in the tax assessment (letter of the ministry of 21 May 2019,
   no. 19.8). Whoever sells has to show that it was declared, or that all income
   from capital of that year was below the allowance (no. 19.9). If the tax office
-  left it out, **Zero** is what fits this.
+  left it out, 0 is what fits this.
 - **A move to a bank in Germany.** That bank must not deduct the
   Vorabpauschale of the years abroad (no. 19.7). It takes too much tax at the
   sale, and the tax return gets it back. The plugin deducts it in full all the
-  same, in the tab **Loss Pots** and in the **Sale Optimizer**: the tax they show
-  is the one after the tax return.
+  same, in the tabs **Taxable Events** and **Loss Pots** and in the **Sale Optimizer**:
+  what they show is as after the tax return.
 
 ## The exemption order
 
-Income from capital is free of tax up to the saver's allowance: 1,000 EUR a year, and
-2,000 for spouses
-([section 20 (9) of the Income Tax Act](https://www.gesetze-im-internet.de/estg/__20.html)).
-With an exemption order a customer tells a bank in Germany how much of it to use
-([section 44a](https://www.gesetze-im-internet.de/estg/__44a.html)). The bank uses it for
-everything it taxes, until nothing is left: a Vorabpauschale, dividends, interest, sales.
+With an exemption order, a bank in Germany taxes nothing until its amount is used up. The
+amount is entered in the tab **Exemption Order**, for each securities account and year;
+how it is used says [exemption-order.md](exemption-order.md). For a Vorabpauschale this
+holds:
 
-How much of it was used for a Vorabpauschale says the statement of the bank. It is entered
-in the tab [Vorabpauschale](#the-tab-vorabpauschale), for each security in each
-securities account and year:
-
-- It covers what the losses leave of this one Vorabpauschale, and no tax is due on that
-  part. If more is entered than the losses leave, the rest does nothing.
+- The order covers what the losses leave of it, and no tax is due on that part.
 - What a sale deducts stays the same: the whole Vorabpauschale.
 - The order is the one for the year of the virtual gain. For the Vorabpauschale 2024 that
   is 2025.
-
-A bank abroad knows no exemption order. Its place in the tax return is taken by the part
-of the allowance that the banks in Germany have not used, so that is what is entered.
-
-The [Sale Optimizer](sale-optimizer.md#what-can-be-entered) has a field of its own for the
-order of this year. It needs the whole amount, to know what is left for a sale.
+- What the bank used for this one Vorabpauschale can be entered in its line of the tab
+  **Taxable Events**.
 
 ## Example
 
@@ -199,7 +199,7 @@ The price goes from 110 to 130. All shares were bought before 2024 and count for
 ```
 base income per share     110 x 70 % x 2.29 %         =    1.7633
 bank Q                    1.7633 x 60                 =  105.80      tax 19.53
-bank P                    1.7633 x 90                 =  158.70      tax 29.30
+bank P                    1.7633 x 90                 =  158.70      tax 29.29
 ```
 
 **2025.** Bank Q sells 30 shares for 140 each. The Vorabpauschale of 2024 was not
@@ -218,7 +218,7 @@ If the Vorabpauschale of 2024 had been taxed, another 52.90 would be deducted: a
 gain of 1,104.71 and a tax of 203.96. The 9.76 more are the tax that was not
 paid for these 30 shares in January 2025, half of 19.53.
 
-**The tax that is still open.** In January 2025 bank P took its 29.30, but no payment
+**The tax that is still open.** In January 2025 bank P took its 29.29, but no payment
 is known for the 19.53 of bank Q, and nothing was entered for it. On 1 June 2025, with a
 last price of 140, the tab **Tranches** shows for the shares that are held:
 
@@ -233,6 +233,12 @@ last price of 140, the tab **Tranches** shows for the shares that are held:
   belongs to the shares that were sold.
 - **Expected**: as if the year ended with the last price. 130 x 70 % x 2.53 % = 2.3023
   per share, so 92.09 for 40 shares, and 92.09 x 70 % x 26.375 % = 17.00.
+
+## The tab Location
+
+The tab says where the bank of each securities account is. A bank counts as one in
+Germany until **abroad** is chosen. That decides when the tax is paid: in the January
+of the virtual gain, or a year later with the tax return.
 
 ## The tab Security Type
 
@@ -253,26 +259,34 @@ The plugin cannot tell that a type is wrong.
 | Stock | none | no | **Stock losses** |
 | Other security, for example a bond | none | no | **Other losses** |
 
-## The tab Location
-
-The tab says where the bank of each securities account is. A bank counts as one in
-Germany until **abroad** is chosen. That decides when the tax is paid: in the January
-of the virtual gain, or a year later with the tax return.
-
 ## The tab Tax Rate
 
-**Tax rate in %** is the one every tab calculates with, for all years: 26.375 until
-another one is entered. The buttons enter this rate, those with church tax, and 0 for no
-tax. Church tax lowers the flat tax
-([section 32d (1) of the Income Tax Act](https://www.gesetze-im-internet.de/estg/__32d.html)):
+The tax that is owed is calculated in two parts, as a bank does, with the two rates of
+this tab. They count for all years.
+
+| Field | Until another one is entered | What it is |
+|---|---|---|
+| **Flat tax in %** | 25 | the tax on what is taxable ([section 32d (1) of the Income Tax Act](https://www.gesetze-im-internet.de/estg/__32d.html)), rounded to whole cents |
+| **Solidarity surcharge in %** | 5.5 | a part of the flat tax, and not of what is taxable. Fractions of a cent are left out ([section 4 of the Solidarity Surcharge Act](https://www.gesetze-im-internet.de/solzg_1995/__4.html)) |
 
 ```
-church tax                      8 %                     9 %
-flat tax                        25 % / (1 + 25 % x 8 %) 25 % / (1 + 25 % x 9 %)
-                                = 24.5098 %             = 24.4499 %
-with 5.5 % and the church tax   24.5098 % x 1.135       24.4499 % x 1.145
-                                = 27.8186 %             = 27.9951 %
+taxable       flat tax                     surcharge                   tax      taxable x 26.375 %
+   0.63       0.1575, rounded   0.16       0.0088, left out   0.00     0.16                   0.17
+ 100.00                        25.00       1.375, cut to      1.37    26.37                  26.38
+ 118.70       29.675, rounded  29.68       1.6324, cut to     1.63    31.31                  31.31
 ```
+
+- So the tax is the amount x 26.375 %, often a cent less, and now and then a cent more
+  (2.18: 0.55 + 0.03 = 0.58, and not 0.57). The examples in these documents write
+  "x 26.375 %" for both steps.
+- The law says how the surcharge is rounded. That the flat tax is rounded to the nearest
+  cent is what banks do; a bank that rounds it another way takes a cent more or less.
+- Each tax is rounded by itself. A loss that brings back the tax of several lines can so
+  bring back a cent more or less than these lines cost.
+- What is only estimated is calculated with both rates in one, flat tax x (1 + surcharge):
+  the **Tax if sold now** of the tab [Tranches](tranches.md) and the tab
+  [Sale Optimizer](sale-optimizer.md).
+- The buttons enter the usual rate, and 0 for none. Church tax is not covered.
 
 **Base rate of** a year **in %** is there only for a year whose base rate the plugin does
 not know. Without it nothing can be calculated for this year. It can be entered as soon as
@@ -280,8 +294,10 @@ the ministry has published it, and counts when the plugin is opened the next tim
 
 ## The tab Vorabpauschale
 
-What is owed on the Vorabpauschale: for each year, each securities account and each
-security. What was paid of it is in the tab **Tax Payments**.
+How much the Vorabpauschale is, what is taxable of it and the tax on that: for each year,
+each securities account and each security. What the losses and the exemption order cover
+of it, the tax that is left and what was paid are in the tab **Taxable Events**, see
+[tax-payments.md](tax-payments.md#the-tab-taxable-events).
 
 Each year at whose end securities were held has a section, the latest on top. They are
 closed at first, so their lines are the overview:
@@ -290,10 +306,9 @@ closed at first, so their lines are the overview:
   a bank in Germany takes the tax, and when it is paid with a bank abroad; or that there is
   no virtual gain. This text stays the same when something is entered: only the sums behind
   it change;
-- the Vorabpauschale, what exemption orders cover of it, and the tax owed, each over all
-  securities accounts;
+- the Vorabpauschale and what is taxable of it, each over all securities accounts;
 - whether the base rate was not above zero or is not known yet, or the year is not over;
-- how many securities are to be checked.
+- how many securities are to be checked: those whose Vorabpauschale cannot be calculated.
 
 A click on the line opens the year. In it, each securities account has a section of its
 own, with the same sums and how many of its securities are to be checked. Open, that one
@@ -301,44 +316,55 @@ says when the tax is paid, and lists every security it held at the end of the ye
 
 | Column | Shows |
 |---|---|
-| **Vorabpauschale** | the virtual gain: what [counts](#what-counts) of it |
-| **Taxable** | the same without the tax-free part of the security type |
-| **Losses** | the part of it that the losses in the [loss pots](loss-pots.md) cover: no tax is due on it |
-| **Exemption order** | the part of the rest that an [exemption order](#the-exemption-order) covers. Each security has a field for it |
-| **Tax owed** | the tax on what is left |
-| **Status** | how the tax stands, see below |
+| **Vorabpauschale** | the virtual gain, as calculated |
+| **Vorabpauschale overwrite** | the field for another amount, see [what counts](#what-counts). Empty: the calculated one counts |
+| **Taxable** | the calculated amount without the tax-free part of the security type |
+| **Taxable overwrite** | the field for what is taxable of the other amount |
+| **Tax owed** | the tax on the calculated taxable amount, [as a bank rounds it](#the-tab-tax-rate). Losses and the exemption order are not deducted here: what is owed after them is in the tab **Taxable Events** |
+| **Tax owed overwrite** | the field for the tax on the other amount, also before losses and the exemption order |
+| **Details** | opens the window of the security in that year |
 | **Remark** | a field for a note of your own, see [tax-payments.md](tax-payments.md#remarks) |
 
-- When the tax is paid depends on where the bank is, and not on how much is owed.
 - The last line has the sums of the securities account, and a remark on it as a whole.
-- What [counts](#what-counts) is entered for each security on its own, in
-  **Details**. Once something was entered, the last line has the button
-  **Reset all**: the calculated amounts count again for all securities of this
-  securities account in that year.
+  Once another amount was entered for a security, it also has what counts of all of
+  them, below the three fields.
+- The three fields keep one entry, the Vorabpauschale that counts: fill in one of them,
+  and the other two follow. What is entered as **Taxable overwrite** is kept as the
+  amount divided by the taxable part of the security type, 70 % for an equity fund. What
+  is entered as **Tax owed overwrite** is first turned into the taxable amount with that
+  tax: 14.80 is a flat tax of 14.03 with its surcharge of 0.77, and 14.03 is 25 % of 56.12.
+  The field that was filled in shows again exactly what was typed; the other two are
+  rounded to cents, so they can differ by a cent from the statement of the bank.
+- If the type of the security or a tax rate is changed later, the Vorabpauschale stays as
+  it is. The taxable amount and the tax follow from it, also if one of them was the field
+  that was filled in.
+- Not every amount is a tax: a flat tax of 0.18 has no surcharge, one of 0.19 has 0.01,
+  so nothing is taxed with 0.19. Such an amount becomes the next tax below, 0.18, when
+  the field is left.
+- The sums in the line of a year and of a securities account are what counts.
+- The **Remark** of a security is the place to note why another amount was entered,
+  for example that the tax office left it out.
 - A security that is no fund is listed only if a tax payment was assigned to it.
 - What cannot be calculated is left out of the sums. Where nothing else is in a sum, a
   dash stands in its place.
 - The year that is not over is calculated as if it ended today.
 
 **Details** opens the window of a security in that year: the shares, when the virtual
-gain is made and its tax is paid, the field for what counts, and the calculation step by
+gain is made and its tax is paid, and the calculation step by
 step. Each step has its rule, the rule with the figures of the year, and the result.
 
-| Status | Meaning |
-|---|---|
-| paid | about the calculated tax was paid: a tenth more or less, or 1 in the currency of the file |
-| another amount was paid | the difference is larger |
-| open | a tax is due, and no payment is known |
-| not due yet | the same, before the tax has to be paid: a bank in Germany takes it until the end of January, and with a bank abroad it is paid in the next year |
-| no tax due | there is no Vorabpauschale, or losses or an exemption order cover it |
-| set to zero | it was entered that it does not count |
-| cannot be calculated | a price, its exchange rate or the base rate is missing, whatever was paid. A sale deducts nothing until an amount is entered |
-| year not over | calculated as if the year ended today |
-| no fund | there is no Vorabpauschale on this security. Only the window of a tranche says so, in the tab **Tranches** |
+Below the name of a security, beside its type, a note says what is special about its
+calculation. Mostly there is none:
 
-To be checked are the securities whose tax is open, whose Vorabpauschale cannot be
-calculated, or for which another amount was paid. The year and the securities account say
-how many of them there are.
+| Note | Meaning |
+|---|---|
+| set to zero | it was entered that it does not count |
+| cannot be calculated | a price, its exchange rate or the base rate is missing. A sale deducts nothing until an amount is entered |
+| year not over | calculated as if the year ended today |
+| no fund | there is no Vorabpauschale on this security |
+
+How the tax on a Vorabpauschale stands, paid or open, says the tab **Taxable Events**, see
+[tax-payments.md](tax-payments.md#status).
 
 ## Where the figures come from
 
@@ -378,9 +404,6 @@ What concerns the whole plugin is in
   the amount has to be entered.
 - A share split is right if PP converted the transactions and the historical
   quotes, which its wizard does unless this is unchecked there.
-- The exemption orders of all banks together must not be more than the allowance, and what
-  is entered for the securities of a bank not more than its order. The plugin does not
-  check that.
 - The base rate of a new year is not looked up. It is entered in the tab
   [Tax Rate](#the-tab-tax-rate), for each file, until it is in
   `calculating/lump_sum/rules.py`.
@@ -430,7 +453,9 @@ Where others show another amount:
 - Income Tax Act: [section 20](https://www.gesetze-im-internet.de/estg/__20.html), costs
   of purchase and sale, exchange rates, first in, first out, the allowance;
   [section 44a](https://www.gesetze-im-internet.de/estg/__44a.html) the exemption order;
-  [section 32d (1)](https://www.gesetze-im-internet.de/estg/__32d.html) the tax rate
+  [section 32d (1)](https://www.gesetze-im-internet.de/estg/__32d.html) the flat tax
+- Solidarity Surcharge Act: [section 4](https://www.gesetze-im-internet.de/solzg_1995/__4.html), the
+  surcharge of 5.5 % and its fractions of a cent
 - The letter of the Federal Ministry of Finance about the Investment Tax Act
   [of 21 May 2019](https://www.bzst.de/SharedDocs/BMF/DE/Downloads/bmf_schreiben_20190521_InvStG_18_anwendungsfragen.pdf?__blob=publicationFile&v=1),
   whose numbers are named above, with its changes

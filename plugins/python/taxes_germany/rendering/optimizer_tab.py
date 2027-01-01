@@ -4,7 +4,6 @@ Which sale is the best depends on what is entered in the page. Here are the
 fields and the places for the figures; ``optimizer_tab.js`` fills them.
 """
 
-from decimal import Decimal
 from typing import Any, List, Sequence, Tuple
 
 from parse import Security
@@ -54,7 +53,7 @@ def optimizer_tab(results: Results, this_year: int, formatter: Formatter) -> Mar
     return element(
         "div",
         introduction(labels.OPTIMIZER_INTRODUCTION),
-        _fields(results, this_year, formatter),
+        _fields(results, this_year),
         _single_securities(results.held_securities, formatter),
         heading(labels.RESULT_HEADING, 2),
         # filled and shown by the script: what is missing, and what kind of sale is the best one
@@ -111,7 +110,7 @@ def _security_cell(security: Security, name: str) -> Markup:
     return element("span", labels.MISSING, data_sale_row=security.uuid, data_sale=name)
 
 
-def _fields(results: Results, this_year: int, formatter: Formatter) -> Markup:
+def _fields(results: Results, this_year: int) -> Markup:
     currency = results.currencies.base_currency
     portfolio = select(
         [(held.portfolio.uuid, held.portfolio.name) for held in results.portfolios],
@@ -119,13 +118,8 @@ def _fields(results: Results, this_year: int, formatter: Formatter) -> Markup:
         data_sale="portfolio",
     )
     cash = element("span", text_input(numeric=True, id="tax-sale-cash", data_sale="cash"), " ", currency)
-    # of the bank of the securities account that is chosen: the script writes what was entered for it
-    order = element(
-        "span",
-        text_input(numeric=True, placeholder=formatter.number(Decimal(0)), id="tax-sale-order", data_sale="order"),
-        " ",
-        currency,
-    )
+    # of the bank of the securities account that is chosen: the script writes the amount of the tab "Exemption Order"
+    order = element("span", _cell("orderOfYear"), id="tax-sale-order")
     market = element(
         "span",
         slider(0, -_MARKET_LIMIT, _MARKET_LIMIT, id="tax-sale-market", data_sale="market"),

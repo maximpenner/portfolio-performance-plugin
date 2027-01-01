@@ -11,14 +11,18 @@ from render import transaction_cells
 
 TITLE = "Taxes Germany"
 
-# names of the tabs
+# Names of the tabs, in their order, and of the groups some of them stand under: what is entered for a
+# securities account, and what the taxes follow from
 TAB_INSTRUCTIONS = "Instructions"
-TAB_SECURITY_TYPE = "Security Type"
+GROUP_ACCOUNT = "Account"
 TAB_LOCATION = "Location"
-TAB_TAX_RATE = "Tax Rate"
+TAB_ORDERS = "Exemption Order"
 TAB_LOSS_POTS = "Loss Pots"
+GROUP_TAXES = "Taxes"
+TAB_SECURITY_TYPE = "Security Type"
+TAB_TAX_RATE = "Tax Rate"
 TAB_OBLIGATIONS = "Vorabpauschale"
-TAB_PAYMENTS = "Tax Payments"
+TAB_PAYMENTS = "Taxable Events"
 TAB_TRANCHES = "Tranches"
 TAB_OPTIMIZER = "Sale Optimizer"
 TAB_CHECKS = "Checks"
@@ -44,7 +48,8 @@ ACQUIRED = "Acquired"
 LUMP_SUM = "Vorabpauschale"
 # the same, with the place where a line may end: a hyphen is written only there
 LUMP_SUM_DIVIDED = "Vorab\u00adpauschale"
-COST = "Cost"
+# what was paid for shares, with the fees and taxes of the purchase: Portfolio Performance calls it like this
+COST = "Purchase value"
 GAIN = "Gain / loss"
 TAXABLE = "Taxable"
 # a change of the losses that are left: below zero if some were used
@@ -60,6 +65,9 @@ OPEN = "Still open"
 # a note of the user
 REMARK = "Remark"
 TOTAL = "Total"
+# the section of a tab that adds up the securities accounts, and its column for those with an amount in a year
+ALL_ACCOUNTS = "All securities accounts"
+ACCOUNTS_IN_SUMS = "Securities accounts in the sums"
 DETAILS = "Details"
 REMOVE = "Remove"
 RESET = "Reset"
@@ -133,15 +141,24 @@ LOCATION_INTRODUCTION = (
 
 # --------------------------------------------------------------------- tax rate
 
-TAX_RATE_INTRODUCTION = "Every tab calculates with this tax rate."
-TAX_RATE = "Tax rate in %"
+# the place of "%s" gets both rates in one
+TAX_RATE_INTRODUCTION = (
+    (
+        "The tax you owe is calculated as a bank does: first the flat tax, rounded to whole cents, then the solidarity "
+        "surcharge on that tax, without the fractions of a cent. Together they are %s, but the tax often differs "
+        "from that by a cent: with the usual rates, it is 0.16 EUR on 0.63 EUR, and not 0.17 EUR."
+    ),
+    "In the tabs \u201c{}\u201d and \u201c{}\u201d, the tax of a sale is an estimate with both rates in one.".format(
+        TAB_TRANCHES, TAB_OPTIMIZER
+    ),
+)
+FLAT_TAX = "Flat tax in %"
+SURCHARGE = "Solidarity surcharge in %"
 # a button that enters this rate, in percent
 TAX_RATE_BUTTON = "%s %%"
 # the rates of the buttons
-TAX_RATE_HINT = (
-    "%s %% is the flat tax of 25 %% with the solidarity surcharge. With church tax it is %s %% (church tax of 8 %%) "
-    "or %s %% (9 %%). Choose %s %% if you pay no tax."
-)
+FLAT_TAX_HINT = "%s %% of what is taxable. Choose %s %% if you pay no tax."
+SURCHARGE_HINT = "%s %% of the flat tax. Choose %s %% if you pay none."
 BASE_RATE_IN_PERCENT = "Base rate of %d in %%"
 BASE_RATE_HINT = (
     "The Federal Ministry of Finance publishes it in January. Without it, the Vorabpauschale of this year cannot "
@@ -156,21 +173,35 @@ LOSS_POTS_INTRODUCTION = (
         (COMPANY_LOSSES, "They only reduce gains on stocks."),
         (OTHER_LOSSES, "For example losses on funds. They reduce every gain."),
     ),
-    "What is left at the end of a year is carried into the next one.",
     (
-        "All banks abroad belong to the same tax return. A loss at one of them therefore also reduces the gains at "
-        "the others."
+        "This tab shows for each year what a bank had, and how much of it was used. What the losses cover of each "
+        "gain is in the tab \u201c" + TAB_PAYMENTS + "\u201d, line by line."
+    ),
+    (
+        "At the end of a year, a pot has what it had at the start, plus the new losses from the sales in this file "
+        "and the external losses, minus what was used. This is carried into the next year, which is the first "
+        "line of each table."
+    ),
+    (
+        "Every securities account has its own loss pots, also at a bank abroad. A loss only reduces gains at the "
+        "same account."
+    ),
+    (
+        "The last section adds up the loss pots and the external losses of all securities accounts, year by year. "
+        "\u201c" + ACCOUNTS_IN_SUMS + "\u201d names the accounts that have an amount in the year."
     ),
 )
 COMPANY_AT_START = "Stock losses at the start"
-OTHER_AT_START = "Other losses at the start"
-COMPANY_GAINS = "Gains on stocks"
-OTHER_GAINS = "Other gains and income"
-EXTERNAL_LOSSES = "External losses"
-# on what the losses leave of all gains and income
-TAX_WITHOUT_ORDER = "Tax without exemption order"
+COMPANY_NEW = "New stock losses"
+COMPANY_USED = "Stock losses used"
 COMPANY_AT_END = "Stock losses at the end"
+OTHER_AT_START = "Other losses at the start"
+EXTERNAL_LOSSES = "External losses"
+OTHER_NEW = "New other losses"
+OTHER_USED = "Other losses used"
 OTHER_AT_END = "Other losses at the end"
+# in the window of a year: on what the losses leave of all gains and income
+TAX_WITHOUT_ORDER = "Tax without exemption order"
 
 # the fields of a year
 ENTRIES_HEADING = "What to enter"
@@ -181,14 +212,14 @@ ENTRIES = (
             "In the first year, enter the losses from before the first transaction: Portfolio Performance does not "
             "know them. In later years, only enter something if the amount carried over is wrong, for example 0 "
             "after the bank certified the losses for the tax return. If the tax office states one amount for "
-            "several banks abroad, enter it at one of them and 0 at the others."
+            "several banks abroad, divide it among them."
         ),
     ),
     (
         EXTERNAL_LOSSES,
         (
-            "Losses of the year that are not in this file, for example from box spreads. They count at the end of "
-            "the year, as other losses."
+            "Losses of the year that are not in this file, for example from box spreads. They count from the start "
+            "of the year, as other losses."
         ),
     ),
 )
@@ -204,13 +235,60 @@ POTS_WINDOW_INTRODUCTION = (
     ),
     "In a tax return, the losses of the year are used first.",
 )
-# the same for one of several banks abroad
-SHARE_WINDOW_INTRODUCTION = (
-    "Everything that was taxed in this year at this bank.",
+
+# -------------------------------------------------------------- exemption order
+
+COVERED_BY_LOSSES = "Covered by losses"
+COVERED_BY_ORDER = "Covered by exemption order"
+ORDER_USED = "Used"
+# in the running year
+ORDER_USED_IN = "Used in %d"
+ORDER_LEFT = "Not used"
+# in the section that adds up the securities accounts: their amount in the running year
+ORDER_IN = "Exemption order in %d"
+ORDERS_INTRODUCTION = (
+    (
+        "With an exemption order, a bank taxes nothing until its amount is used up. Enter the amount each bank has "
+        "for each year. This tab shows how much of it was used. What it covers of each gain is in the tab \u201c"
+        + TAB_PAYMENTS
+        + "\u201d, line by line."
+    ),
     (
         (
-            LOSS_POTS,
-            "Above zero, a loss was added. Below zero, losses were used, including those of other banks abroad.",
+            "How it is used",
+            (
+                "By date, for every Vorabpauschale, dividend, interest and sale, on what the losses in the tab "
+                "\u201c" + TAB_LOSS_POTS + "\u201d leave of it. A loss later in the year frees it again."
+            ),
+        ),
+        (
+            "Which year",
+            (
+                "It only lasts for its calendar year. The virtual gain of a Vorabpauschale is made in the January "
+                "after its year, so it uses the order of that year."
+            ),
+        ),
+        (
+            "Bank abroad",
+            (
+                "It has no exemption order. Enter the part of your allowance that your banks in Germany do not use. "
+                "The amounts of all banks abroad are added up, because they are in one tax return."
+            ),
+        ),
+        (
+            "Below zero",
+            (
+                "\u201c" + ORDER_LEFT + "\u201d is below zero if you entered more for single lines in the tab "
+                "\u201c" + TAB_PAYMENTS + "\u201d than the bank has. The tab \u201c" + TAB_CHECKS + "\u201d lists it."
+            ),
+        ),
+        (
+            ALL_ACCOUNTS,
+            (
+                "The last section adds up the amounts of all of them, year by year. Together they must not be more "
+                "than your allowance. \u201c" + ACCOUNTS_IN_SUMS + "\u201d names the accounts that have an amount "
+                "in the year, or used one."
+            ),
         ),
     ),
 )
@@ -218,6 +296,11 @@ SHARE_WINDOW_INTRODUCTION = (
 # ------------------------------------------------------------- vorabpauschale
 
 LUMP_SUM_PER_SHARE = "Vorabpauschale per share"
+# the field for another amount than the calculated one
+LUMP_SUM_OVERWRITE = "Vorabpauschale overwrite"
+# the fields for what is taxable of it and for the tax on that: the same entry, said another way
+TAXABLE_OVERWRITE = "Taxable overwrite"
+TAX_OWED_OVERWRITE = "Tax owed overwrite"
 OBLIGATIONS_INTRODUCTION = (
     (
         "Funds are taxed every year, even if you do not sell them. The taxed amount is called Vorabpauschale "
@@ -232,35 +315,43 @@ OBLIGATIONS_INTRODUCTION = (
             ),
         ),
         (
-            TAX_OWED,
+            LUMP_SUM_OVERWRITE,
             (
-                "The Vorabpauschale without the tax-free part of the security type, without the losses in the tab "
-                "\u201c" + TAB_LOSS_POTS + "\u201d and without the exemption order, \u00d7 %s."
+                "The figures are estimates, based on the prices in Portfolio Performance. Leave the field empty "
+                "if the estimate is close enough. If your bank or the tax office used another amount, enter it "
+                "here: 0 if it was not taxed at all. It then counts in place of the calculated amount, in the "
+                "tab \u201c" + TAB_PAYMENTS + "\u201d and for what a later sale deducts."
             ),
         ),
-        (EXEMPTION_ORDER, "Enter for each security how much of it was used. You pay no tax on this part."),
+        (TAXABLE, "The Vorabpauschale without the tax-free part of the security type, as calculated."),
+        (
+            TAXABLE_OVERWRITE,
+            (
+                "If you only know the taxable amount, enter it here instead. The three fields keep the same "
+                "entry: fill in one, and the other two follow."
+            ),
+        ),
+        (
+            TAX_OWED,
+            (
+                "Taxable \u00d7 %s, as calculated and as a bank rounds it: see the tab \u201c" + TAB_TAX_RATE
+                + "\u201d. Losses and the exemption order are not deducted here: what is owed after them is in "
+                "the tab \u201c" + TAB_PAYMENTS + "\u201d."
+            ),
+        ),
+        (TAX_OWED_OVERWRITE, "If you only know this tax, enter it here instead."),
     ),
     (
-        "The figures are estimates, based on the prices in Portfolio Performance. Those of your bank may differ "
-        "slightly."
+        "What the losses and the exemption order cover of it, the tax that is left and your payments are in the "
+        "tab \u201c" + TAB_PAYMENTS + "\u201d."
     ),
 )
 NO_HOLDINGS = "No securities were held at the end of a year since 2018."
 
-# what no tax is due on, besides the exemption order
-LOSSES = "Losses"
 STATUS = "Status"
-# for all securities of a securities account in a year
-RESET_ALL = "Reset all"
-
 # the window of a security: its name, and the year of the base rate
 OBLIGATION_WINDOW = "%s: base rate of %d"
 HELD_SHARES = "Shares at the end of %d"
-COUNTED = "Vorabpauschale that counts"
-COUNTED_HINT = "The calculated amount, unless you enter another one. It is deducted when you sell."
-ZERO = "Zero"
-ZERO_HINT = "It was not taxed, so a sale does not deduct it"
-RESET_COUNTED_HINT = "Count the calculated amount again"
 
 # why there is no Vorabpauschale
 REASON_LABELS = {
@@ -277,8 +368,9 @@ HINT_PRELIMINARY = "Year not over: latest price."
 # the same where there is little room
 NOT_OVER = "year not over"
 HINT_INCOMPLETE_DISTRIBUTIONS = "A distribution could not be counted."
-HINT_SET_OFF = (
-    "Enter the exemption order in the line of the security, and losses in the tab \u201c%s\u201d." % TAB_LOSS_POTS
+HINT_SET_OFF = "Losses are entered in the tab \u201c%s\u201d, the exemption order in the tab \u201c%s\u201d." % (
+    TAB_LOSS_POTS,
+    TAB_ORDERS,
 )
 
 # the calculation of a year, step by step
@@ -291,80 +383,113 @@ RULE_GAIN = "Last price \u2212 first price + distributions per share"
 RULE_LUMP_SUM_PER_SHARE = "The smaller of base income and gain, less the distributions; at least 0"
 RULE_LUMP_SUM = "Per share \u00d7 shares \u00d7 months counted / 12"
 RULE_TAXABLE = "What counts \u00d7 (100 % \u2212 tax-free part of the security type)"
-RULE_TAX = "(Taxable \u2212 losses \u2212 exemption order) \u00d7 tax rate"
+RULE_TAX = (
+    "(Taxable \u2212 losses \u2212 exemption order) \u00d7 tax rate, "
+    "rounded as in the tab \u201c%s\u201d" % TAB_TAX_RATE
+)
 
 BASE_INCOME = "Base income per share"
 GAIN_PER_SHARE = "Gain per share"
 
 # ----------------------------------------------------------------- tax payments
 
-OCCASIONS_HEADING = "Owed and paid: Vorabpauschale"
-OCCASIONS_INTRODUCTION = (
+OWED_HEADING = "Owed and paid"
+OWED_INTRODUCTION = (
     (
-        "The tax on the Vorabpauschale of every year, for each securities account. A bank in Germany takes the tax "
-        "itself in January. For a bank abroad, you pay it a year later, with your tax return."
+        "Everything that is taxed in a year, for each securities account, in the order in which the bank taxes it: "
+        "each Vorabpauschale, sale, dividend and interest."
     ),
-    "If a payment was not assigned automatically, open the year and the securities account, and add it there:",
     (
-        (REFERENCE, "The reference of the transaction. The plugin \u201cAll Transactions\u201d shows it."),
         (
-            AMOUNT,
+            COVERED_BY_LOSSES,
             (
-                "How much of the payment was for the Vorabpauschale. Leave it empty for all that is still open. "
-                "The amount is split over the funds by the tax that is still open."
+                "What the losses in the tab \u201c" + TAB_LOSS_POTS + "\u201d cover of the taxable amount. If your "
+                "bank used another amount for this gain, enter it here. It is taken from the losses of the year, and "
+                "the other lines are calculated with what is left."
             ),
         ),
         (
-            "Several payments",
-            "Add them one after the other. They can also come from different cash accounts.",
-        ),
-        (
-            "Several banks",
+            COVERED_BY_ORDER,
             (
-                "If you paid the tax for several banks abroad at once, add the same reference to each of them, with "
-                "its part of the amount."
-            ),
-        ),
-    ),
-)
-NO_OCCASIONS = "No fund was held at the end of a year since 2018."
-# of all sales and income of one bank abroad
-TAX_RETURN_FOR = "Total, tax return for %d"
-# the cash accounts, with the payments booked in them
-PAID_FROM = "Paid from"
-
-SALES_HEADING = "Owed and paid: sales and income"
-SALES_INTRODUCTION = (
-    "All sales of every year, and the dividends and interest of banks abroad, for each securities account.",
-    (
-        ("Bank in Germany", "The bank takes the tax with the sale. The tax that is booked there counts as paid."),
-        (
-            "Bank abroad",
-            (
-                "The tax is pending until you add your payment to the tax office. Enter its reference in the line "
-                "\u201cTotal\u201d for everything at this bank, or in the line of a single sale."
+                "What the exemption order in the tab \u201c" + TAB_ORDERS + "\u201d covers of the rest. If your bank "
+                "used another amount for this line, enter it here. The rest of the order is then used for the other "
+                "lines."
             ),
         ),
         (
-            "Several payments",
+            "More than there is",
             (
-                "A sale can have several payments, and a payment can be for several sales and several banks. A tax "
-                "refund is added in the same way."
+                "The amounts you enter count as they are, also if they are more than the losses or the exemption "
+                "order of the bank. The tab \u201c" + TAB_CHECKS + "\u201d then says by how much."
+            ),
+        ),
+        (
+            EXTERNAL_LOSSES,
+            (
+                "The first line of a bank in a year, if you entered such losses in the tab \u201c"
+                + TAB_LOSS_POTS
+                + "\u201d. They count from the start of the year and lower the tax on what follows."
             ),
         ),
         (
             TAX_OWED,
             (
-                "What the losses in the tab \u201c" + TAB_LOSS_POTS + "\u201d leave of the gain, \u00d7 %s. The "
-                "exemption order is not included. If your bank or the tax office calculated another amount, enter "
-                "it here. It changes nothing in the tab \u201c" + TAB_LOSS_POTS + "\u201d."
+                "What is left, \u00d7 %s, as a bank rounds it: see the tab \u201c" + TAB_TAX_RATE + "\u201d. "
+                "It is calculated and cannot be entered. If your bank took another tax, "
+                "enter what it covered with its losses or its exemption order; for a Vorabpauschale, another "
+                "amount in the tab \u201c" + TAB_OBLIGATIONS + "\u201d."
+            ),
+        ),
+        (
+            "A loss",
+            "Its amounts are below zero: it goes into the loss pots, frees the exemption order, or brings back tax.",
+        ),
+        (
+            "Bank in Germany",
+            (
+                "The bank takes the tax itself: for a Vorabpauschale in January, otherwise with the transaction. The "
+                "tax that is booked with a sale, a dividend or interest counts as paid."
+            ),
+        ),
+        (
+            "Bank abroad",
+            (
+                "The tax is pending until you add your payment to the tax office. Enter its reference in the line "
+                "\u201cTotal\u201d for everything at this bank, or in a single line."
+            ),
+        ),
+        (
+            "Adding a payment",
+            (
+                "Enter the reference of the transaction, and the amount that was for this line. Leave the amount "
+                "empty for all that is still open. The plugin \u201cAll Transactions\u201d shows the reference."
+            ),
+        ),
+        (
+            "Several payments",
+            (
+                "A line can have several payments, and a payment can be for several lines and several banks. A tax "
+                "refund is added in the same way."
             ),
         ),
     ),
 )
-NO_SALES = "Nothing was sold, and no bank abroad paid a dividend or interest."
-# the line of a year, as the one of a base rate
-SALES_OF_YEAR = "Sales and income of %(year)d \u2192 tax is paid at once (Germany), %(return)d (abroad)"
+NOTHING_OWED = "Nothing was taxed: no Vorabpauschale, no sale, no dividend and no interest."
+# the line of a year: what is taxed in it, and when the tax on it is paid
+OWED_OF_YEAR = (
+    "Taxed in %(year)d (Vorabpauschale %(before)d, sales and income) \u2192 tax is paid at once (Germany), "
+    "%(return)d (abroad)"
+)
+# the same for a year before the first Vorabpauschale
+OWED_WITHOUT_LUMP_SUM = (
+    "Taxed in %(year)d (sales and income) \u2192 tax is paid at once (Germany), %(return)d (abroad)"
+)
+# a line: the Vorabpauschale of a year, by the year of its base rate
+LUMP_SUM_OF = "Vorabpauschale %d"
+# what a line is about
+TAXED = "What"
+# the cash accounts, with the payments booked in them
+PAID_FROM = "Paid from"
 
 SUGGESTIONS_HEADING = "Suggestions"
 SUGGESTIONS_INTRODUCTION = (
@@ -402,21 +527,14 @@ ASSIGN_HINT = (
 
 # ------------------------------------------------------------------ tranches
 
-ALL_CHECKS_PASSED = (
-    "All checks passed. After each of the %d transactions, the tranches added up to the shares booked. The result "
-    "also equals the shares Portfolio Performance counts."
-)
-ALL_STEPS_PASSED = (
-    "After each of the %d transactions, the tranches added up to the shares booked. Portfolio Performance provided "
-    "no figures of its own to compare the result with."
-)
+# at the top of the tab, only if something differs: the tab "Checks" has the result of every check
 CHECKS_FAILED = (
     "The tranches do not add up: %d of %d transactions and %d of %d comparisons with Portfolio "
     "Performance differ. See the tab \u201c%s\u201d."
 )
 
 SELL_ORDER = "Sold as"
-COST_PER_SHARE = "Cost per share"
+COST_PER_SHARE = "Purchase price per share"
 VALUE_NOW = "Value now"
 CHANGE_PERCENT = "Change in %"
 TAX_NOW = "Tax if sold now"
@@ -428,11 +546,12 @@ LUMP_SUM_TAX_EXPECTED = "Vorabpauschale tax expected for %d"
 TRANCHES_INTRODUCTION = (
     (
         "The shares in each securities account, in the order in which they are sold: first in, first out. If you "
-        "move shares to another account, they keep their day of purchase, their cost, their Vorabpauschale and the "
-        "tax on it."
+        "move shares to another account, they keep their day of purchase, their purchase price, their "
+        "Vorabpauschale and the tax on it."
     ),
     (
-        (GAIN, "Value at the last price, minus the cost and the Vorabpauschale that counts."),
+        (COST, "What you paid for the shares, with the fees and taxes of the purchase."),
+        (GAIN, "Value at the last price, minus the purchase value and the Vorabpauschale that counts."),
         (
             TAX_NOW,
             (
@@ -447,7 +566,11 @@ TRANCHES_INTRODUCTION = (
             "The tax for this year if you keep the shares until its end, at the latest price.",
         ),
     ),
-    "A year that cannot be calculated is left out. \u201c" + DETAILS + "\u201d shows the years one by one.",
+    (
+        "If the Vorabpauschale of a year cannot be calculated, the Vorabpauschale, the gain and the tax if sold now "
+        "show \u201c" + MISSING + "\u201d until you enter the amount in the tab \u201c" + TAB_OBLIGATIONS + "\u201d. "
+        "The open and the expected tax leave such a year out. \u201c" + DETAILS + "\u201d shows the years one by one."
+    ),
 )
 # the price, and its date
 LAST_PRICE = "Last price %s on %s"
@@ -462,8 +585,8 @@ ORIGIN_LABELS = {
 # the window of a tranche
 TRANCHE_WINDOW = "Tranche"
 ORIGIN = "By"
-BUY_PRICE = "Buy price without fees"
-COST_WITH_FEES = "Cost per share with fees"
+BUY_PRICE = "Purchase price per share without fees"
+COST_WITH_FEES = "Purchase price per share with fees"
 EARLIER_LUMP_SUMS = "Vorabpauschale per share from before the file"
 YEARS_HEADING = "Vorabpauschale of this tranche"
 YEARS_INTRODUCTION = (
@@ -516,9 +639,9 @@ ARRIVALS_INTRODUCTION = (
         (
             "Bought earlier",
             (
-                "The shares were bought elsewhere before, or they were a gift or inherited. Enter the day and the "
-                "cost of that purchase, and the Vorabpauschale that was taxed since. If you leave the cost empty, "
-                "the booked value counts."
+                "The shares were bought elsewhere before, or they were a gift or inherited. Enter the day of that "
+                "purchase, its price per share with fees, and the Vorabpauschale that was taxed since. If you leave "
+                "the price empty, the booked value counts."
             ),
         ),
     ),
@@ -545,7 +668,7 @@ OPTIMIZER_INTRODUCTION = (
     (
         "Find out which shares to sell when you need cash. The plugin looks for the sale with the least tax. If "
         "several sales cost the same, it takes the one that leaves the smallest unused loss. The oldest shares of "
-        "a security are always sold first."
+        "a security are always sold first (FIFO)."
     ),
     (
         "You can change prices to try something out. Nothing changes in Portfolio Performance, and your entries "
@@ -564,8 +687,8 @@ CASH_HINT = "The amount you want to have after tax."
 # for the running year
 ORDER_OF_YEAR = "Exemption order for %d"
 ORDER_OF_YEAR_HINT = (
-    "Enter the whole amount this bank has for the year. The sale uses what is left of it. For a bank abroad, enter "
-    "the part of your allowance that your banks in Germany do not use."
+    "The amount of this bank in the tab \u201c%s\u201d. For a bank abroad it is the amount of all banks abroad"
+    " together. The sale uses what is left of it." % TAB_ORDERS
 )
 MARKET = "Market change"
 MARKET_HINT = "Changes the last known price of all securities, except those with a change of their own."
@@ -610,6 +733,8 @@ FINDINGS_HEADING = "What needs attention"
 NO_FINDINGS = "Nothing was found."
 FINDING = "Finding"
 FINDING_ABOUT = "About"
+# the tabs a finding refers to
+FINDING_TABS = "Tab"
 FINDING_MORE = "More"
 FORGET = "Remove these entries"
 
@@ -650,7 +775,7 @@ LUMP_SUM_RULES = (
     ("Per share", "First price of the year \u00d7 70 % \u00d7 base rate; at most the gain of the year; less the "
      "distributions"),
     ("Shares", "Those held at the end of the year. Bought during the year, they count by twelfths"),
-    ("Tax", "Vorabpauschale, less the tax-free part of the security type, \u00d7 26.375 %; more with church tax"),
+    ("Tax", "Vorabpauschale, less the tax-free part of the security type, \u00d7 26.375 %"),
 )  # fmt: skip
 
 TIMING_HEADING = "Base rates and timing"
@@ -678,12 +803,12 @@ EXAMPLE = (
     ),
     (
         "2 January 2024",
-        "The virtual gain of 178.50 EUR is made. 30 % of it is tax-free. Tax: 178.50 \u00d7 70 % \u00d7 26.375 % = "
-        "32.96 EUR.",
+        "The virtual gain of 178.50 EUR is made. 30 % of it is tax-free, so 124.95 EUR are taxable. Tax: 31.24 EUR "
+        "flat tax + 1.71 EUR solidarity surcharge = 32.95 EUR.",
     ),
     (
         "January 2024",
-        "A bank in Germany takes the 32.96 EUR. With a bank abroad you pay them in 2025, with the tax return for 2024.",
+        "A bank in Germany takes the 32.95 EUR. With a bank abroad you pay them in 2025, with the tax return for 2024.",
     ),
     (
         "June 2024",
@@ -696,31 +821,34 @@ USE_HEADING = "How to use the plugin"
 USE_EXPLAINED = "Go through the tabs from left to right:"
 USE = (
     (
-        TAB_SECURITY_TYPE,
-        "Choose the type of everything that is not an equity fund, for example a stock. This decides how much is "
-        "tax-free.",
-    ),
-    (
         TAB_LOCATION,
         "Choose \u201c%s\u201d for every bank that is not in Germany. This decides when the tax is paid." % ABROAD,
     ),
-    (TAB_TAX_RATE, "With church tax, choose another tax rate. In January, enter the new base rate if it is asked for."),
+    (
+        TAB_ORDERS,
+        "Enter the exemption order each bank has for each year.",
+    ),
     (
         TAB_LOSS_POTS,
         "Enter the losses each bank had at the start, and losses that are not in this file, for example from box "
         "spreads. The gains and losses in the file are already counted.",
     ),
     (
+        TAB_SECURITY_TYPE,
+        "Choose the type of everything that is not an equity fund, for example a stock. This decides how much is "
+        "tax-free.",
+    ),
+    (TAB_TAX_RATE, "Nothing, as a rule. In January, enter the new base rate if it is asked for."),
+    (
         TAB_OBLIGATIONS,
-        "See what you owe for each year, and enter how much of the exemption order was used for a security. You only "
-        "need \u201c%s\u201d if another amount was taxed: enter it there, or \u201c%s\u201d if the tax office forgot "
-        "it."
-        % (DETAILS, ZERO),
+        "See the Vorabpauschale of each security, and how much of it is taxable. If another amount was taxed, "
+        "enter it as \u201c%s\u201d: 0 if the tax office forgot it." % LUMP_SUM_OVERWRITE,
     ),
     (
         TAB_PAYMENTS,
-        "See what you owe and what you have paid, for each Vorabpauschale and each sale. Assign the payments that were "
-        "not assigned automatically, see below.",
+        "See line by line what is taxed, what the losses and the exemption order cover of it, what you owe and what "
+        "you have paid. If your bank covered another amount, enter it in the line. Assign the payments that were not "
+        "assigned automatically, see below.",
     ),
     (
         TAB_TRANCHES,
@@ -746,9 +874,9 @@ ASSIGNING = (
     ),
     (
         "With the tax return",
-        "Book the payment to the tax office in Portfolio Performance. Then enter its reference at each bank it was "
-        "for: under \u201c%s\u201d with the part that was for it, and under \u201c%s\u201d for the rest. The plugin "
-        "\u201cAll Transactions\u201d shows the reference." % (OCCASIONS_HEADING, SALES_HEADING),
+        "Book the payment to the tax office in Portfolio Performance. Then enter its reference under \u201c%s\u201d, "
+        "in the line \u201c%s\u201d of each bank it was for, with the part that was for it. The plugin \u201cAll "
+        "Transactions\u201d shows the reference." % (OWED_HEADING, TOTAL),
     ),
 )
 
@@ -774,7 +902,23 @@ MARGIN = (
         "The status is \u201canother amount was paid\u201d, and the tab \u201c%s\u201d lists it." % TAB_CHECKS,
     ),
     ("Several payments", "Their sum is compared with the tax."),
-    ("Sales", "The same difference is allowed for the tax on a sale, and on a dividend or interest of a bank abroad."),
+    (
+        "Sales and income",
+        "The same difference is allowed for the tax on a sale, a dividend and interest. With a bank abroad, they stay "
+        "pending as long as too little was paid.",
+    ),
+    (
+        "Foreign tax",
+        "If a bank in Germany booked more tax with a dividend or interest than is owed, it counts as paid: the tax of "
+        "another country is in it.",
+    ),
+    (
+        "Exemption order",
+        "If the exemption order covers a line except for a small rest, and no tax was paid for it, no tax is due on "
+        "the rest: your bank calculated with other prices. The rest is small if the tax on it is at most 10 % of the "
+        "tax without the order, or 1.00. \u201c" + ORDER_LEFT + "\u201d in the tab \u201c" + TAB_ORDERS + "\u201d can "
+        "therefore differ a little from your bank.",
+    ),
 )
 
 # ---------------------------------------------------- texts the scripts write
@@ -790,8 +934,11 @@ PAGE_TEXTS = {
     # what a payment can be assigned to: a Vorabpauschale, or one of these
     "choose": "please choose",
     "events": "Sales and income",
-    # the tax a bank took with a sale itself
-    "booked": "with the sale",
+    # the tax a bank took with a sale, a dividend or interest itself
+    "booked": "with the transaction",
+    # the last line of a securities account in a year: of a bank in Germany, and of one abroad
+    "total": TOTAL,
+    "totalOfReturn": "Total, tax return for {year}",
     # how a payment came to what it was for
     "automatic": "automatic",
     "byHand": "by hand",
@@ -815,14 +962,16 @@ PAGE_TEXTS = {
     "atStart": "At the start",
     "lumpSum": LUMP_SUM,
     "externalLosses": EXTERNAL_LOSSES,
+    # what a finding about an exemption order is about if it is the one of all banks abroad
+    "banksAbroad": "All banks abroad",
     # when the virtual gain is made, and when a bank in Germany takes the tax on it
     "january": "January {receivedIn}",
     "dueInGermany": "Tax is paid in January {receivedIn}, taken by the bank",
     "dueAbroad": "Tax is paid in {returnPaidIn}, with the tax return for {receivedIn}",
-    # above the obligations; {count} is the number of findings
+    # at the top of a tab; {count} is the number of findings that refer to it
     "attention": {
-        "one": "1 point needs attention: see the tab \u201c%s\u201d." % TAB_CHECKS,
-        "several": "{count} points need attention: see the tab \u201c%s\u201d." % TAB_CHECKS,
+        "one": "1 point in this tab needs attention: see the tab \u201c%s\u201d." % TAB_CHECKS,
+        "several": "{count} points in this tab need attention: see the tab \u201c%s\u201d." % TAB_CHECKS,
     },
     # how the tax on a Vorabpauschale stands, see checks.js, or on a sale, see events.js
     "status": {
@@ -838,6 +987,32 @@ PAGE_TEXTS = {
         # of a sale: with a bank abroad, and if a loss brings back tax
         "pending": "pending: tax return",
         "refund": "tax comes back",
+    },
+    # The tabs each finding of checks.js refers to, in the order of the page: a tab says at its top how many findings
+    # name it. A Vorabpauschale whose tax is open or differs names the tab with the payments alone: the tab
+    # "Vorabpauschale" marks only those that cannot be calculated, see totalOfRows() in results.js
+    "findingTabs": {
+        "open": [TAB_PAYMENTS],
+        "differs": [TAB_PAYMENTS],
+        "unknown": [TAB_OBLIGATIONS, TAB_PAYMENTS],
+        "zeroPaid": [TAB_OBLIGATIONS, TAB_PAYMENTS],
+        "noFundPaid": [TAB_SECURITY_TYPE, TAB_PAYMENTS],
+        "no_security": [TAB_PAYMENTS],
+        "not_held": [TAB_PAYMENTS],
+        "several_accounts": [TAB_PAYMENTS],
+        "noRate": [TAB_PAYMENTS],
+        "moreThanPaid": [TAB_PAYMENTS],
+        "suggested": [TAB_PAYMENTS],
+        "events": [TAB_PAYMENTS],
+        "lossesOverused": [TAB_LOSS_POTS, TAB_PAYMENTS],
+        "orderOverused": [TAB_ORDERS, TAB_PAYMENTS],
+        "gone": [TAB_CHECKS],
+        "noCost": [TAB_TRANCHES],
+        "noPrice": [TAB_TRANCHES],
+        "before2018": [TAB_TRANCHES],
+        "underWay": [TAB_TRANCHES],
+        "noGain": [TAB_PAYMENTS],
+        "delivery": [TAB_TRANCHES],
     },
     # of a year or a securities account: how many of its securities need attention
     "toCheck": "{count} to check",
@@ -876,16 +1051,29 @@ PAGE_TEXTS = {
         ],
         "events": [
             "Tax on sales and income of {year} to check: {count}",
-            "It is open, another amount was paid, or a dividend or interest cannot be calculated. "
+            "It is open, another amount was paid, it is still pending once the year is over, or a dividend or "
+            "interest cannot be calculated. "
             "See \u201c%s\u201d in the tab \u201c%s\u201d."
-            % (SALES_HEADING, TAB_PAYMENTS),
+            % (OWED_HEADING, TAB_PAYMENTS),
+        ],
+        "lossesOverused": [
+            "More losses used than the bank has: {amount}",
+            "The amounts you entered under \u201c%s\u201d in the tab \u201c%s\u201d for {year} are more than its "
+            "losses. Change them, or enter the losses in the tab \u201c%s\u201d."
+            % (COVERED_BY_LOSSES, TAB_PAYMENTS, TAB_LOSS_POTS),
+        ],
+        "orderOverused": [
+            "More of the exemption order used than the bank has: {amount}",
+            "The amounts you entered under \u201c%s\u201d in the tab \u201c%s\u201d for {year} are more than its "
+            "order. Change them, or enter the order in the tab \u201c%s\u201d."
+            % (COVERED_BY_ORDER, TAB_PAYMENTS, TAB_ORDERS),
         ],
         "gone": [
             "Entries that no longer match anything in the file: {count}",
             "Their transaction, security or year no longer exists.",
         ],
         "noCost": [
-            "The cost of some shares is unknown",
+            "The purchase price of some shares is unknown",
             "They came from an account that did not hold them, or their currency has no exchange rate.",
         ],
         "noPrice": ["The value is unknown", "The security has no price, or its currency no exchange rate."],
@@ -899,7 +1087,7 @@ PAGE_TEXTS = {
         ],
         "noGain": [
             "The gain of a sale is unknown",
-            "A cost or an exchange rate is missing, or more was sold than the securities account held.",
+            "A purchase price or an exchange rate is missing, or more was sold than the securities account held.",
         ],
         "delivery": [
             "A delivery looks like a move from another securities account",
@@ -931,6 +1119,6 @@ PAGE_TEXTS = {
         "notEnough": (
             "All your shares together only bring {most} after tax. The figures show the sale of all of them."
         ),
-        "leftOut": "Left out, because the price, the exchange rate or the cost is missing: {names}.",
+        "leftOut": "Left out, because the last price, the exchange rate or the purchase price is missing: {names}.",
     },
 }

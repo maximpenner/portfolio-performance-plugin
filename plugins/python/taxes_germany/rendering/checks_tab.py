@@ -1,4 +1,8 @@
-"""The tab "Checks": what needs attention, and whether the tranches add up after each transaction and in the end."""
+"""The tab "Checks": what needs attention, and whether the tranches add up after each transaction and in the end.
+
+``checks_tab.js`` lists the findings, each with the tabs it refers to, and says at the top of these tabs how many
+there are; the places for that are made by ``attention()`` in ``figures.py``.
+"""
 
 from decimal import Decimal
 
@@ -31,7 +35,15 @@ def _findings() -> Markup:
             "findings",
             labels.NO_FINDINGS,
             scrolling(
-                table([Column(labels.FINDING), Column(labels.FINDING_ABOUT), Column(labels.FINDING_MORE)], [])
+                table(
+                    [
+                        Column(labels.FINDING),
+                        Column(labels.FINDING_ABOUT),
+                        Column(labels.FINDING_TABS),
+                        Column(labels.FINDING_MORE),
+                    ],
+                    [],
+                )
             ),
         ),
         element("p", button(labels.FORGET, data_tax_part="forget", hidden=True)),

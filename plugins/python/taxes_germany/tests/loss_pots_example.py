@@ -72,24 +72,24 @@ ENTERED = {
     },
 }
 
-# What comes out of it, worked out by hand. Of each bank the years: the losses at the start, the gains, the losses from
-# elsewhere, the tax, and the losses at the end. The losses and the gains are always first those on company shares, then
-# all others
+# What comes out of it, worked out by hand. Of each bank the years: the losses at the start, the new ones of the
+# year, those from elsewhere, what was used, what the losses leave to be taxed, and the losses at the end. The losses
+# are always first those on company shares, then all others
 YEARS = {
     "FIRST": {
-        2022: (500, 180, 400, -280, 0, 0, 100, 460),
-        2023: (100, 460, 500, 450, 520, 0, 0, 130),
-        2024: (0, 130, -400, 1400, 0, 334.96, 400, 0),
-        2025: (0, 0, 800, 0, 0, 211, 0, 0),
+        2022: (500, 180, 0, 280, 0, 400, 0, 0, 100, 460),
+        2023: (100, 460, 100, 0, 520, 200, 850, 0, 0, 130),
+        2024: (0, 130, 400, 0, 0, 0, 130, 1270, 400, 0),
+        2025: (0, 0, 0, 0, 0, 0, 0, 800, 0, 0),
     },
     "SECOND": {
-        2024: (0, 0, 200, 0, 0, 52.75, 0, 0),
-        2025: (0, 0, 0, 0, 0, 0, 0, 0),
+        2024: (0, 0, 0, 0, 0, 0, 0, 200, 0, 0),
+        2025: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
     },
     "ABROAD": {
-        2023: (0, 0, 300, -140, 120, 10.55, 0, 0),
-        2024: (0, 0, -100, 0, 0, 0, 100, 0),
-        2025: (100, 0, 250, 0, 200, 0, 50, 0),
+        2023: (0, 0, 0, 140, 120, 0, 260, 40, 0, 0),
+        2024: (0, 0, 100, 0, 0, 0, 0, 0, 100, 0),
+        2025: (100, 0, 0, 0, 200, 50, 200, 0, 50, 0),
     },
 }
 

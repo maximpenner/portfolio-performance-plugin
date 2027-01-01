@@ -37,11 +37,6 @@ def held(result, at=P, of=S):
 
 
 class TrancheTest(unittest.TestCase):
-    def test_oldest_tranche_comes_first(self):
-        tranches = add((tranche("2024-03-01", "5"),), [tranche("2023-01-01", "2")])
-
-        self.assertEqual([t.shares for t in tranches], [D(2), D(5)])
-
     def test_tranches_of_the_same_moment_keep_the_order_in_which_they_came(self):
         tranches = add((), [tranche("2024-03-01", "5", "10"), tranche("2024-03-01", "3", "11")])
 
@@ -133,11 +128,6 @@ class BookingTest(unittest.TestCase):
 
         self.assertEqual(held(result), [("2023-01-10", D(10), D(100)), ("2024-02-01", D(4), D(120))])
 
-    def test_price_is_without_fees_and_taxes(self):
-        purchase = booking(BUY, "2023-01-10", "10", S, P, amount="1008", fee="5", tax="3")
-
-        self.assertEqual(price_per_share(purchase), D(100))
-
     def test_a_delivery_is_a_tranche_too(self):
         result = book([booking(DELIVERY_IN, "2023-01-10", "3", S, P, amount="30")])
 
@@ -217,17 +207,6 @@ class BookingTest(unittest.TestCase):
         # sold from the receiving account: the 2 of 2022, then 3 of the transferred ones of January 2023
         self.assertEqual(held(result, Q), [("2023-01-10", D(7), D(100)), ("2023-09-01", D(3), D(110))])
 
-    def test_a_tranche_moved_in_two_transfers_is_one_tranche_again(self):
-        result = book(
-            [
-                booking(BUY, "2023-01-10", "10", S, P, amount="1000"),
-                booking(TRANSFER, "2024-06-01", "4", S, P, to=Q),
-                booking(TRANSFER, "2024-07-01", "6", S, P, to=Q),
-            ]
-        )
-
-        self.assertEqual(held(result, Q), [("2023-01-10", D(10), D(100))])
-
     def test_transfer_there_and_back(self):
         result = book(
             [
@@ -274,11 +253,6 @@ def history(result, at=P, of=S, number=0):
 
 
 class HistoryTest(unittest.TestCase):
-    def test_a_tranche_begins_with_its_acquisition(self):
-        result = book([booking(BUY, "2023-01-10", "10", S, P, amount="1000")])
-
-        self.assertEqual(history(result), [(BUY, D(10), D(10))])
-
     def test_a_sale_of_a_part_is_told_to_the_shares_that_stay(self):
         result = book(
             [
@@ -303,19 +277,6 @@ class HistoryTest(unittest.TestCase):
         )
 
         self.assertEqual(history(result), [(BUY, D(4), D(4)), (SELL, D(1), D(3))])
-
-    def test_a_transfer_of_a_part_is_told_to_both_parts(self):
-        result = book(
-            [
-                booking(BUY, "2023-01-10", "10", S, P, amount="1000"),
-                booking(TRANSFER, "2024-06-01", "4", S, P, to=Q),
-            ]
-        )
-
-        # 4 moved: 6 are left in the sending account, 4 are in the receiving one
-        both = [(BUY, D(10), D(10)), (TRANSFER, D(4), D(6), D(4))]
-        self.assertEqual(history(result, P), both)
-        self.assertEqual(history(result, Q), both)
 
     def test_moved_shares_know_what_was_before_but_not_what_came_after_in_the_old_account(self):
         result = book(

@@ -251,8 +251,8 @@ window.ppFields = function (options) {
     }
 
     /**
-     * A field with a default and, if there is one, a button that brings the default back. A field with
-     * such a button is marked while it holds something else than the default. Its figure can have a sign.
+     * A field with a default and, if there is one, a button that brings the default back. Its figure can have
+     * a sign.
      *
      * @param {HTMLInputElement} setup.field
      * @param {HTMLButtonElement} [setup.button]
@@ -277,7 +277,6 @@ window.ppFields = function (options) {
 
             input.classList.toggle('pp-invalid', isUnreadable);
             if (button) {
-                input.classList.toggle('pp-entered', isEntered);
                 button.disabled = input.value === standard.text;
             }
 

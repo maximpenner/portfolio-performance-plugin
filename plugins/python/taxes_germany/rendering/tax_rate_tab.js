@@ -1,7 +1,7 @@
 /*
- * The tab "Tax Rate": the one every tab calculates with, and the base rates that
- * are not in rules.py yet. Python calculates with a base rate: it counts when the
- * plugin is run again.
+ * The tab "Tax Rate": the two rates every tab calculates the tax with, and the
+ * base rates that are not in rules.py yet. Python calculates with a base rate: it
+ * counts when the plugin is run again.
  */
 (function () {
     'use strict';
@@ -9,43 +9,41 @@
     const page = window.ppTaxPage;
     const fields = page.fields;
     const entries = page.entries;
-    const field = page.part('tax-rate');
-
-    // without transactions the tab has no fields
-    if (!field) {
-        return;
-    }
 
     /** In percent, with the decimals it has and no zeros behind them. */
     function short(percent) {
         return fields.plain(percent, 0);
     }
 
-    // ------------------------------------------------------------ tax rate
+    // ------------------------------------------------------------ tax rates
 
-    const taxRate = fields.setting({
-        field: field,
-        // it stands in the field from the start
-        standard: { value: fields.parse(field.value), text: field.value },
-        isValid: entries.isTaxPercent,
-        write: short,
-        load: entries.taxPercent,
-        store: entries.setTaxPercent,
-        changed: page.refresh,
-    });
+    // without transactions the tab has no fields
+    page.all('input[data-tax-rate-of]').forEach(function (field) {
+        const name = field.dataset.taxRateOf;
+        const rate = fields.setting({
+            field: field,
+            // it stands in the field from the start
+            standard: { value: fields.parse(field.value), text: field.value },
+            isValid: entries.isTaxPercent,
+            write: short,
+            load: () => entries.taxPercent(name),
+            store: (percent) => entries.setTaxPercent(name, percent),
+            changed: page.refresh,
+        });
 
-    // each enters one rate
-    const buttons = page.all('button[data-tax-percent]');
-
-    buttons.forEach(function (button) {
-        button.addEventListener('click', () => page.type(field, short(Number(button.dataset.taxPercent))));
-    });
-
-    page.show(function () {
-        const percent = taxRate().value;
+        // each enters one rate into the field it stands beside
+        const buttons = page.all('button[data-tax-percent]', field.parentNode);
 
         buttons.forEach(function (button) {
-            button.setAttribute('aria-pressed', String(Number(button.dataset.taxPercent) === percent));
+            button.addEventListener('click', () => page.type(field, short(Number(button.dataset.taxPercent))));
+        });
+
+        page.show(function () {
+            const percent = rate().value;
+
+            buttons.forEach(function (button) {
+                button.setAttribute('aria-pressed', String(Number(button.dataset.taxPercent) === percent));
+            });
         });
     });
 

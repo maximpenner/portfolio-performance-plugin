@@ -57,6 +57,7 @@ public class PluginMessages extends NLS
     public static String OverviewCommitChanged;
     public static String OverviewFoldersNote;
     public static String OverviewGroupEmpty;
+    public static String OverviewInput;
     public static String OverviewLeftOut;
     public static String OverviewNoFolder;
     public static String OverviewNoList;

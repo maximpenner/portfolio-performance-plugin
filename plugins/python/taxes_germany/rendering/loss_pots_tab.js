@@ -41,14 +41,14 @@
     const abroad = page.all('[data-tax-abroad]');
 
     page.show(function (results) {
-        results.banks.forEach((bank) => bank.years.forEach((year) => year.shares.forEach(function (share) {
-            const line = lines.get(share.id);
-            // the last tax return can be for a year that has not begun
+        results.banks.forEach((bank) => bank.years.forEach(function (year) {
+            const line = lines.get(year.id);
+            // a year after the next one can have gains at a bank, by a transaction of the future: it has no line here
             if (line) {
-                line.company.placeholder = fields.format(share.left.company, 2);
-                line.other.placeholder = fields.format(share.left.other, 2);
+                line.company.placeholder = fields.format(year.left.company, 2);
+                line.other.placeholder = fields.format(year.left.other, 2);
             }
-        })));
+        }));
         abroad.forEach((place) => { place.hidden = !entries.isAbroad(place.dataset.taxAbroad); });
     });
 })();

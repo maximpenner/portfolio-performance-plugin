@@ -2,11 +2,10 @@
 
 import re
 import unittest
-from dataclasses import replace
 
 from example import CASH, ETF, P, example
 from page_parts import columns_of, lines_of, render, tab_of, table_after, text_of
-from support import BUY, SELL, booking, document, load_document, security
+from support import BUY, SELL, booking, document, security
 
 from parse import TransactionKind as Kind
 
@@ -59,10 +58,6 @@ class SecurityTypeTest(unittest.TestCase):
     def test_it_is_chosen_in_this_tab_only(self):
         html = render(example())
         self.assertEqual(len(re.findall(r"<select[^>]*data-tax-type=", html)), 1)
-
-    def test_without_transactions(self):
-        shown = tab(replace(load_document(), transactions=()))
-        self.assertEqual(text_of(shown), "The file has no transactions with securities.")
 
 
 if __name__ == "__main__":

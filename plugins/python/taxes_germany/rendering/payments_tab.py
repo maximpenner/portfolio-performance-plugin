@@ -1,13 +1,12 @@
-"""The tab "Tax Payments": what was paid of the tax that is owed, and what every payment was for.
+"""The tab "Taxable Events": what is owed and paid, and what every payment was for.
 
-``payments_tab.js`` fills the places, connects the fields with the entries, and
-hides the years and the lines that say nothing. The sales are in ``sales_section.py``.
+What is owed is in ``owed_section.py``. ``payments_tab.js`` fills the places of
+the payments, and hides the years and the lines that say nothing.
 """
 
 from itertools import groupby
 from typing import Any, Iterable, List
 
-from parse import Portfolio
 from render import (
     Column,
     Formatter,
@@ -25,98 +24,26 @@ from render import (
 from render import transaction_cells as cells
 
 from calculating import Results
-from calculating.lump_sum import Year
 from calculating.payments import Payment
 
 from . import labels
-from .figures import (
-    account_id,
-    course_of,
-    figure,
-    introduction,
-    listed,
-    owed_and_paid,
-    paid_in,
-    scrolling,
-    sums,
-    with_currency,
-    words,
-    year_id,
-)
-from .payment_form import payment_fields
+from .figures import figure, introduction, listed, scrolling, with_currency, words
+from .owed_section import owed_section
 from .remarks import remark_field
-from .sales_section import sales_section
 
 
-def payments_tab(results: Results, formatter: Formatter) -> Markup:
+def payments_tab(results: Results, this_year: int, formatter: Formatter) -> Markup:
     if not results.booking.steps:
         return notice(labels.NO_TRANSACTIONS)
 
     currency = results.currencies.base_currency
 
     return markup(
-        _occasions(results, currency),
-        sales_section(results, formatter),
+        owed_section(results, this_year, formatter),
         _suggestions(currency),
         heading(labels.ALL_PAYMENTS_HEADING, 2),
         introduction(labels.ALL_PAYMENTS_INTRODUCTION),
         listed("payments", labels.NO_PAYMENTS, _payments(results, currency, formatter)),
-    )
-
-
-def _occasions(results: Results, currency: str) -> Markup:
-    """The tax of every year, also if none is due."""
-    return markup(
-        heading(labels.OCCASIONS_HEADING, 2),
-        listed(
-            "occasions",
-            labels.NO_OCCASIONS,
-            introduction(labels.OCCASIONS_INTRODUCTION),
-            # the latest on top
-            *(_occasions_of(year, currency) for year in results.lump_sum.years[::-1]),
-        ),
-    )
-
-
-def _occasions_of(year: Year, currency: str) -> Markup:
-    """A section: its line has the sums of the year, below it is one for each securities account."""
-    hints = [markup(labels.NOT_OVER)] if year.is_preliminary else []
-
-    return section(
-        markup("%s " % course_of(year), sums(*owed_and_paid(year_id(year.year), currency), *hints)),
-        *(_payer(year, held.portfolio, currency) for held in year.portfolios),
-    )
-
-
-def _payer(year: Year, portfolio: Portfolio, currency: str) -> Markup:
-    """A section too: its line has the sums of the securities account, below it is what was paid for all its funds."""
-    name = account_id(year.year, portfolio.uuid)
-
-    return section(
-        markup("%s " % portfolio.name, sums(*owed_and_paid(name, currency))),
-        scrolling(
-            table(
-                [
-                    Column(labels.PAID_IN),
-                    Column(with_currency(labels.PAID_FROM, currency)),
-                    Column(labels.REFERENCE),
-                    Column(with_currency(labels.AMOUNT, currency)),
-                    Column(""),
-                    Column(labels.REMARK),
-                ],
-                [
-                    [
-                        paid_in(name),
-                        # the script writes a line for each cash account
-                        element("div", data_part="paid-from"),
-                        # nothing was paid yet for the year that is not over
-                        *(("", "", "") if year.is_preliminary else payment_fields()),
-                        remark_field(name),
-                    ]
-                ],
-            )
-        ),
-        data_tax_occasion=name,
     )
 
 
@@ -186,5 +113,5 @@ def _payment(payment: Payment, formatter: Formatter) -> List[Any]:
         element("span", "", class_="tax-words", data_tax_payment=transaction.uuid),
         figure(transaction.uuid, "left"),
         button(labels.ASSIGN, data_tax_assign=transaction.uuid),
-        remark_field(transaction.uuid),
+        remark_field(transaction.uuid, formatter.date(transaction.date), cells.kind(transaction)),
     ]

@@ -1,6 +1,7 @@
 /*
- * The tab "Checks": lists what checks.js found. What the booking was checked
- * for stands in the page already.
+ * The tab "Checks": lists what checks.js found, each finding with the tabs it
+ * refers to, and says at the top of each of these tabs how many findings name
+ * it. What the booking was checked for stands in the page already.
  */
 (function () {
     'use strict';
@@ -11,6 +12,18 @@
 
     const forget = page.part('forget');
     const lines = page.fields.rows(page.part('findings').querySelector('table'));
+    // at the top of a tab: made by attention() in figures.py
+    const notices = page.all('[data-tax-notice="attention"]');
+
+    /** The names of the tabs a finding refers to. */
+    function tabsOf(finding) {
+        return texts.findingTabs[finding.kind];
+    }
+
+    /** The same in words: a name is not broken into two lines. */
+    function tabNamesOf(finding) {
+        return page.words(tabsOf(finding).map((tab) => tab.replace(/ /g, '\u00a0')).join(', '));
+    }
 
     /** What a finding is about, in words. */
     function aboutOf(finding) {
@@ -22,6 +35,12 @@
 
         if (finding.row !== undefined) {
             return page.words(page.nameOf(data.rows[finding.row].id));
+        }
+
+        // a bank in a year; the exemption order of all those abroad is one
+        if (finding.amount !== undefined) {
+            const bank = finding.portfolio === null ? texts.banksAbroad : data.names[finding.portfolio];
+            return page.words(page.joined([String(finding.year), bank]));
         }
 
         const place = finding.position !== undefined ? data.positions[finding.position]
@@ -47,6 +66,7 @@
             left: assigned ? page.amount(-assigned.left) : '',
             year: finding.year || (said ? said.year : ''),
             count: finding.count || '',
+            amount: finding.amount === undefined ? '' : page.amount(finding.amount),
         };
     }
 
@@ -69,7 +89,15 @@
             const values = valuesOf(finding, results);
             const written = texts.findings[finding.kind].map((text) => page.fill(text, values));
 
-            lines.add([page.words(written[0]), aboutOf(finding), page.words(written[1])]);
+            lines.add([page.words(written[0]), aboutOf(finding), tabNamesOf(finding), page.words(written[1])]);
+        });
+
+        notices.forEach(function (notice) {
+            const tab = notice.dataset.taxTab;
+            const count = results.findings.filter((finding) => tabsOf(finding).includes(tab)).length;
+            const text = count === 1 ? texts.attention.one : texts.attention.several;
+
+            page.say(notice, count === 0 ? '' : page.fill(text, { count: count }));
         });
     });
 

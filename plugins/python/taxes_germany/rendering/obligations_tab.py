@@ -1,13 +1,15 @@
-"""The tab "Vorabpauschale": the tax that is owed for each year, securities account and security.
+"""The tab "Vorabpauschale": how much it is for each year, securities account and security.
 
-``obligations_tab.js`` hides the years and the lines that say nothing, and
-connects the fields with the entries.
+Beside it is what is taxable of it, and the tax on that. Another amount can be
+entered for each of the three: it counts in place of the calculated one. What
+the losses and the exemption order cover of it, and the tax that is left, are in
+the tab "Taxable Events". ``obligations_tab.js`` hides the years and the lines
+that say nothing, and connects the fields with the entries.
 """
 
-from decimal import Decimal
 from typing import Any, List
 
-from render import Column, Formatter, Markup, button, element, markup, notice, section, table, text_input
+from render import Column, Formatter, Markup, element, markup, notice, section, table, text_input
 
 from calculating import Results
 from calculating.lump_sum import PortfolioYear, Reason, Row, Year
@@ -20,7 +22,6 @@ from .figures import (
     figure,
     introduction,
     scrolling,
-    status,
     sum_of,
     sums,
     to_check,
@@ -32,16 +33,15 @@ from .figures import (
 from .obligation_window import obligation_window
 from .remarks import remark_field
 
-# the steps from the Vorabpauschale to the tax: fields of a row in results.js, and of a total
-_FIGURES = (
-    ("lumpSum", labels.LUMP_SUM),
-    ("taxable", labels.TAXABLE),
-    ("losses", labels.LOSSES),
-    ("exempted", labels.EXEMPTION_ORDER),
-    ("tax", labels.TAX_OWED),
-)
-# those that can be seen without opening a section
-_IN_THE_LINE = ("lumpSum", "exempted", "tax")
+# fields of a row in results.js, and of a total: what counts
+_FIGURES = (("lumpSum", labels.LUMP_SUM), ("taxable", labels.TAXABLE))
+
+
+# the amounts of a security in the table
+_COLUMNS = (
+    labels.LUMP_SUM, labels.LUMP_SUM_OVERWRITE, labels.TAXABLE, labels.TAXABLE_OVERWRITE,
+    labels.TAX_OWED, labels.TAX_OWED_OVERWRITE,
+)  # fmt: skip
 
 
 def obligations_tab(results: Results, formatter: Formatter) -> Markup:
@@ -55,8 +55,6 @@ def obligations_tab(results: Results, formatter: Formatter) -> Markup:
         return notice(labels.NO_HOLDINGS)
 
     return markup(
-        # shown by obligations_tab.js if there is something to do
-        notice("", kind="warning", data_tax_notice="attention", hidden=True),
         introduction(labels.OBLIGATIONS_INTRODUCTION),
         *(_year(year, currency, formatter) for year in years),
     )
@@ -79,7 +77,7 @@ def _year(year: Year, currency: str, formatter: Formatter) -> Markup:
 
 def _sums(name: str, currency: str) -> List[Markup]:
     """Of a year, or of a securities account in it."""
-    return [sum_of(label, name, key, currency) for key, label in _FIGURES if key in _IN_THE_LINE]
+    return [sum_of(label, name, key, currency) for key, label in _FIGURES]
 
 
 def _hints(year: Year) -> List[Markup]:
@@ -102,18 +100,22 @@ def _account(year: Year, portfolio: PortfolioYear, currency: str, formatter: For
             table(
                 [
                     Column(labels.SECURITY),
-                    *(Column(with_currency(label, currency), numeric=True) for _, label in _FIGURES),
-                    Column(labels.STATUS),
+                    *(Column(with_currency(label, currency), numeric=True) for label in _COLUMNS),
                     Column(""),
                     Column(labels.REMARK),
                 ],
                 [_security(row, currency, formatter) for row in portfolio.rows],
                 footer=[
                     labels.TOTAL,
-                    *(figure(name, key) for key, _ in _FIGURES),
+                    figure(name, "estimated"),
+                    # written by the script once an amount is entered: what counts of all of them
+                    element("span", "", data_tax_counted_total=name),
+                    figure(name, "estimatedTaxable"),
+                    element("span", "", data_tax_counted_taxable_total=name),
+                    figure(name, "estimatedTax"),
+                    element("span", "", data_tax_counted_tax_total=name),
                     "",
-                    button(labels.RESET_ALL, title=labels.RESET_COUNTED_HINT, data_tax_reset_all=name),
-                    remark_field(name),
+                    remark_field(name, labels.LUMP_SUM_OF % year.year, portfolio.portfolio.name),
                 ],
             )
         ),
@@ -122,24 +124,41 @@ def _account(year: Year, portfolio: PortfolioYear, currency: str, formatter: For
 
 
 def _security(row: Row, currency: str, formatter: Formatter) -> List[Any]:
-    figures = {key: figure(row.id, key) for key, _ in _FIGURES}
-    # the only one of them that is entered
-    figures["exempted"] = text_input(
-        numeric=True,
-        placeholder=formatter.number(Decimal(0)),
-        data_tax_order=row.id,
-        aria_label="%s: %s, %s, %d" % (labels.EXEMPTION_ORDER, row.security.name, row.portfolio.name, row.year),
-    )
-
     return [
         element(
             "div",
             words(row.security.name),
-            element("div", type_name(row.security), class_="pp-muted"),
+            element(
+                "div",
+                type_name(row.security),
+                " ",
+                # the script says what is special about the calculation, if anything is
+                element("span", "", class_="pp-chip", data_tax_calculation=row.id, hidden=True),
+                class_="pp-muted",
+            ),
             data_tax_line=row.id,
         ),
-        *figures.values(),
-        status(row.id),
+        # the calculated amount, and the field for another one: it stays empty if that one is right. The same for
+        # what is taxable of it and for the tax on that: the three fields keep one entry, see obligations_tab.js
+        figure(row.id, "estimated"),
+        text_input(
+            numeric=True,
+            data_tax_counted=row.id,
+            aria_label="%s: %s" % (labels.LUMP_SUM_OVERWRITE, row.security.name),
+        ),
+        figure(row.id, "estimatedTaxable"),
+        text_input(
+            numeric=True,
+            data_tax_counted_taxable=row.id,
+            aria_label="%s: %s" % (labels.TAXABLE_OVERWRITE, row.security.name),
+        ),
+        # on all that is taxable: what the losses and the exemption order cover is in another tab
+        figure(row.id, "estimatedTax"),
+        text_input(
+            numeric=True,
+            data_tax_counted_tax=row.id,
+            aria_label="%s: %s" % (labels.TAX_OWED_OVERWRITE, row.security.name),
+        ),
         obligation_window(row, currency, formatter),
-        remark_field(row.id),
+        remark_field(row.id, labels.LUMP_SUM_OF % row.year, row.security.name),
     ]

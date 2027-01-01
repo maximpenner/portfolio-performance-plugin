@@ -114,6 +114,9 @@
             example('Input for numbers', render.paragraph(render.textInput({ numeric: true, placeholder: number(0) }))),
             example('Input marked as wrong',
                 render.paragraph(render.textInput({ numeric: true, invalid: true, value: '12,,5' }))),
+            example('Input for a long text', render.paragraph(render.longTextInput('Remark',
+                { value: 'The field shows the first words.\nThe button shows all of it in a window.' })),
+                'What is typed into the window is in the field at once. The plugin only reads the field.'),
             example('Select', render.paragraph(render.select([['a', 'First entry'], ['b', 'Second entry']], 'b'))),
             example('Slider', render.paragraph(render.slider(0, -80, 80)),
                 'It shows no figure: a script of the plugin writes the value next to it.'),
@@ -150,11 +153,20 @@
     }
 
     function tabsTab() {
-        return example('Tabs', render.tabs([
-            ['First', render.paragraph('Content of the first tab.')],
-            ['Second', render.paragraph('Content of the second tab.')],
-            ['Third', render.paragraph('Content of the third tab.')]
-        ]), 'Switch with the mouse or, once a tab has the focus, with the arrow keys. Tabs can be inside tabs.');
+        return [
+            example('Tabs', render.tabs([
+                ['First', render.paragraph('Content of the first tab.')],
+                ['Second', render.paragraph('Content of the second tab.')],
+                ['Third', render.paragraph('Content of the third tab.')]
+            ]), 'Switch with the mouse or, once a tab has the focus, with the arrow keys. Tabs can be inside tabs.'),
+            example('Tabs in groups', render.tabs([
+                ['Overview', render.paragraph('A tab that stands for itself.')],
+                ['Accounts', render.paragraph('The first tab of the group.'), 'Setup'],
+                ['Rates', render.paragraph('The second tab of the group.'), 'Setup'],
+                ['Sales', render.paragraph('The first tab of another group.'), 'Results'],
+                ['Totals', render.paragraph('The second tab of another group.'), 'Results']
+            ]), 'Tabs that follow each other with the same group stand under its name.')
+        ].flat();
     }
 
     function dialogTab() {

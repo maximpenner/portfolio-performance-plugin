@@ -20,7 +20,7 @@ Two things cannot be chosen:
   - those of the sale itself;
   - those that are left in the [loss pots](loss-pots.md) of the bank.
 
-  What is left of the [exemption order](vorabpauschale.md#the-exemption-order) of this year
+  What is left of the [exemption order](exemption-order.md) of this year
   covers gains after that. What the bank taxed in this year counts too: a loss of the sale
   lowers the tax on it. What comes back this way is never counted as cash: it is paid
   later, abroad with the tax return.
@@ -94,20 +94,19 @@ A: 10 shares bought at 200    B: 10 shares bought at 100    both are at 100 now,
 - **Securities account**: the shares are sold out of this one only.
 - **Cash needed**: what is to be left after tax, in the base currency of the
   file.
-- **Exemption order for** this year: the whole amount the bank has for it. What the bank
-  taxed so far in the year uses it up first, and the rest covers the gain of the sale. For
-  a bank abroad it is the part of the allowance that the banks in Germany leave.
-
-  Each bank has an amount of its own, and all those abroad have one together. What is
-  entered for the Vorabpauschale of this January in the tab **Vorabpauschale** is a part of
-  it, and counts also without an amount here. The other way round, an amount here changes
-  nothing in that tab.
 - **Market change**: a slider from -80 % to +80 %. It changes the last known
   price of every security, to try out a fall or a rise of the whole market.
 - **Whole shares only**: pressed, the best sale is rounded up to whole shares,
   so that the cash is reached or a little more. Shares that are then not
   needed stay, the most expensive ones first. A second click allows parts of
   a share again.
+
+**Exemption order for** this year is not entered here. It is the amount of this bank in the
+tab **Exemption Order**, see [exemption-order.md](exemption-order.md); all banks abroad have
+one together. What the bank taxed so far in the year uses it up first, and the rest covers
+the gain of the sale. Abroad, what the other banks have taxed uses it as well: a loss of
+the sale that frees a part of the amount lowers their tax first, except on a line for
+which an amount is entered.
 - **Price of single securities**, closed at first. **Change in %** is the change of this
   security against its last known price: `-20` for a fifth less. It counts in place of
   the market change, not on top of it. The table also shows the simulated price, and the
@@ -118,8 +117,9 @@ percent stays until it is reset, and follows the last known price: when PP gets
 newer prices, it is a change of these. The simulated prices are not used in the
 other tabs.
 
-The tax rate is the one in the tab [Tax Rate](vorabpauschale.md#the-tab-tax-rate), and
-the losses are those in the tab [Loss Pots](loss-pots.md).
+The tax rate is both rates of the tab [Tax Rate](vorabpauschale.md#the-tab-tax-rate) in
+one, 26.375 %: a bank rounds its tax in two steps, so it can take a cent more or less.
+The losses are those in the tab [Loss Pots](loss-pots.md).
 
 ## What is shown
 
@@ -205,6 +205,17 @@ What concerns the whole plugin is in
   all sales of whole shares. Up to one share more of each security is sold,
   and the tax on it can be more than what another mix would cost.
 - Only one securities account at a time.
+- What was entered for single lines in the tab **Taxable Events** as covered by losses or
+  by the exemption order counts: the sale starts from the pots and from the order as they
+  are left. Three things are simplified. A loss of the sale does not bring back the tax on
+  the rest of a gain whose covered losses were entered. If less of the order was entered
+  for a line of this bank than it could cover, the sale counts as if the rest of the
+  order covered that line after all: a gain does not use what that leaves, and after a
+  loss the tax that comes back and **Exemption order afterwards** can be off. And if
+  more of the order was entered for the lines of a year than the bank has, which the tab
+  **Checks** reports, the sale counts as if the order were just used up: **Exemption
+  order afterwards** can then be too high, and at a bank abroad a loss can bring back
+  more tax than it does once it is booked.
 
 ## What it was compared with
 

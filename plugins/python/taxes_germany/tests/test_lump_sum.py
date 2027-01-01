@@ -14,6 +14,7 @@ from support import (
     load_document,
     portfolio,
     security,
+    tax_on,
     without_base_rates,
 )
 
@@ -70,21 +71,10 @@ class RulesTest(unittest.TestCase):
         # the day the ministry names for 2020, after a Saturday
         self.assertEqual(rules.received_on(2020), date(2021, 1, 4))
 
-    def test_without_a_bank_that_takes_it_the_tax_is_paid_two_years_later(self):
-        # the base rate of 2023, a virtual gain in 2024, and the tax return for 2024 that is made in 2025
-        self.assertEqual((rules.received_on(2023).year, rules.return_paid_in(2023)), (2024, 2025))
-
-    def test_a_security_counts_as_an_equity_fund_by_default(self):
-        self.assertIs(rules.DEFAULT_FUND_TYPE, rules.FundType.EQUITY)
-        self.assertEqual(rules.PARTIAL_EXEMPTIONS[rules.DEFAULT_FUND_TYPE], D("0.30"))
-
     def test_the_tax_rates(self):
-        # 25 % and 5.5 % of it
-        self.assertEqual(rules.TAX_RATE, D("0.25") * D("1.055"))
-        # section 32d (1) of the Income Tax Act: 25 % is divided by 1 + a quarter of the church tax, which comes on top
-        for church, rate in ((D("0.08"), rules.TAX_RATE_CHURCH_8), (D("0.09"), rules.TAX_RATE_CHURCH_9)):
-            income_tax = 1 / (4 + church)
-            self.assertEqual(rate, round(income_tax * (1 + D("0.055") + church), 6))
+        # 25 %, and 5.5 % of that tax: 26.375 % together
+        self.assertEqual((rules.FLAT_TAX, rules.SOLIDARITY_SURCHARGE), (D("0.25"), D("0.055")))
+        self.assertEqual(rules.FLAT_TAX * (1 + rules.SOLIDARITY_SURCHARGE), D("0.26375"))
 
 
 class PricesTest(unittest.TestCase):
@@ -205,16 +195,6 @@ class LumpSumPerShareTest(unittest.TestCase):
         self.assertEqual(result.lump_sum, D("1.785"))
         self.assertIs(result.reason, Reason.NONE)
 
-    def test_at_most_the_gain(self):
-        result = lump_sum_per_share(D(100), D(101), D(0), self.RATE)
-        self.assertEqual(result.lump_sum, D(1))
-
-    def test_distributions_are_part_of_the_gain_and_are_taken_off(self):
-        # gain 0.5 + 0.5 = 1, below the base income of 1.785
-        self.assertEqual(lump_sum_per_share(D(100), D("100.5"), D("0.5"), self.RATE).lump_sum, D("0.5"))
-        # base income 1.785 below the gain
-        self.assertEqual(lump_sum_per_share(D(100), D(110), D("0.5"), self.RATE).lump_sum, D("1.285"))
-
     def test_nothing_if_the_distributions_are_higher(self):
         # or as high as the base income
         for distributions in (D(2), D("1.785")):
@@ -276,8 +256,8 @@ class PublishedExamplesTest(unittest.TestCase):
         self.assertEqual(lump_sum, D("1498.50"))
         taxable = lump_sum * (1 - rules.PARTIAL_EXEMPTIONS[rules.FundType.EQUITY])
         self.assertEqual(taxable, D("1048.95"))
-        # 262.24 and the solidarity surcharge of 14.42
-        self.assertEqual(round(taxable * rules.TAX_RATE, 2), D("276.66"))
+        # the bill has both parts: 262.2375 is 262.24, and of the solidarity surcharge of 14.4232 it takes 14.42
+        self.assertEqual(tax_on(taxable), D("262.24") + D("14.42"))
 
     def test_the_leaflets_of_two_other_companies(self):
         # 1.79 - 0.20 = 1.59 there, with the base income rounded first

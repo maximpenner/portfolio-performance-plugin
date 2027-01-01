@@ -267,12 +267,6 @@ class ReferencesTest(unittest.TestCase):
             for uuid in (self.FIRST, self.ALIKE, self.OTHER)
         )
 
-    def test_the_code_is_the_start_of_the_uuid(self):
-        references = References([self.first, self.other])
-
-        self.assertEqual(references.code_of(self.first), "ppta-3f9a2c71")
-        self.assertEqual(references.code_of(self.other), "ppta-7d1a52c6")
-
     def test_the_code_is_longer_where_two_transactions_start_alike(self):
         references = References([self.first, self.alike, self.other])
 

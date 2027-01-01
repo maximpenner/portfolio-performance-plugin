@@ -27,7 +27,7 @@ What a plugin is and what it needs is in the file `plugin.json` of its folder:
     "required_data": ["securities", "transactions"],
     "input_version": "0.1.0",
     "uses_shared": true,
-    "shared_version": "0.1.0",
+    "shared_version": "0.4.0",
     "stateful": true
   },
   "specific_settings": {}
@@ -55,7 +55,7 @@ the plugin is called, how it is run, and what it gets:
 | `required_data` | the data the plugin needs, named by the sections of the input, for example `["securities", "transactions"]`. PP builds only these, which is faster. `"all"` asks for all sections, `[]` for none. See [input.md](input.md#sections-on-request). |
 | `input_version` | the version of the input the plugin was written for, for example `"0.1.0"`. PP leaves out a plugin that does not fit. See [The version of the input](input.md#the-version-of-the-input) |
 | `uses_shared` | `true` if the plugin uses files of `plugins/shared/`, `false` if it is self-contained; see [Self-contained or not](../writing-a-plugin.md#self-contained-or-not) |
-| `shared_version` | the version of `plugins/shared/` the plugin was written for, for example `"0.1.0"`; `null` if it is self-contained. See [The version of the shared files](../writing-a-plugin.md#the-version-of-the-shared-files) |
+| `shared_version` | the version of `plugins/shared/` the plugin was written for, for example `"0.4.0"`; `null` if it is self-contained. See [The version of the shared files](../writing-a-plugin.md#the-version-of-the-shared-files) |
 | `stateful` | `true` if the plugin keeps a state from one run to the next, `false` if not; see [Keeping what is entered](#keeping-what-is-entered) |
 
 For a plugin of this repository, `check.py` wants `$schema` and every common

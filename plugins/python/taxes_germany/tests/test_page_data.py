@@ -29,7 +29,7 @@ class FileTest(unittest.TestCase):
         made = data(example())
 
         self.assertEqual((made["day"], made["year"]), ("2025-06-01", 2025))
-        self.assertEqual((made["taxRate"], made["currency"]), (0.26375, "EUR"))
+        self.assertEqual((made["taxRates"], made["currency"]), ({"flatTax": 0.25, "surcharge": 0.055}, "EUR"))
         self.assertEqual(made["defaultType"], "equity")
         self.assertEqual(
             {name: (one["taxFree"], one["isCompanyShare"]) for name, one in made["types"].items()},
@@ -313,6 +313,8 @@ class LossesTest(unittest.TestCase):
                     "security": "S",
                     # before the tax
                     "amount": 10.0,
+                    # the tax the bank took with it
+                    "booked": 2.0,
                 },
                 {
                     "id": "i",
@@ -323,6 +325,7 @@ class LossesTest(unittest.TestCase):
                     "portfolio": "P",
                     "security": None,
                     "amount": 5.0,
+                    "booked": 0.0,
                 },
             ],
         )
@@ -363,6 +366,10 @@ class MovesTest(unittest.TestCase):
 
     def test_transfers_with_the_purchases_they_could_take(self):
         self.assertEqual(data(example())["departures"], [{"id": "move", "choices": ["first", "second"]}])
+
+    def test_the_transactions_a_remark_on_a_tranche_can_be_for(self):
+        # the payment brings no shares
+        self.assertEqual(data(example())["booked"], ["first", "second", "move", "sale"])
 
 
 if __name__ == "__main__":

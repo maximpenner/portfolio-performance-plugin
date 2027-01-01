@@ -5,11 +5,15 @@ Without either the tests are skipped. The best sale has tests of its own.
 """
 
 import unittest
+from decimal import Decimal
 
-from support import run
+from support import run, tax_on
 
 from page_scripts import needs_engine
 
+# the flat tax, and the solidarity surcharge as a part of it
+RATES = {"flat": 0.25, "surcharge": 0.055}
+# both in one: for what is estimated
 TAX_RATE = 0.26375
 
 TYPES = {
@@ -56,13 +60,20 @@ def lot(shares, cost, *years, running=None, earlier=0, under_way=(), is_old=Fals
     }
 
 
-def income(year, portfolio, amount, security=None):
-    """:param security: of a dividend or a distribution; None for interest"""
+def income(year, portfolio, amount, security=None, booked=0.0):
+    """
+    :param security: of a dividend or a distribution; None for interest
+    :param booked: the tax the bank took with it
+    """
     day = "%d-07-01" % year
-    return {"year": year, "day": day, "portfolio": portfolio, "security": security, "amount": amount}
+    return {
+        "year": year, "day": day, "portfolio": portfolio, "security": security, "amount": amount, "booked": booked,
+    }  # fmt: skip
 
 
-def data(rows=(), payments=(), positions=(), sales=(), income=(), arrivals=(), departures=(), day="2026-06-01"):
+def data(
+    rows=(), payments=(), positions=(), sales=(), income=(), arrivals=(), departures=(), booked=(), day="2026-06-01"
+):
     """What Python writes into the page, as far as something is calculated with it.
 
     :param day: today
@@ -74,7 +85,7 @@ def data(rows=(), payments=(), positions=(), sales=(), income=(), arrivals=(), d
     return {
         "day": day,
         "year": int(day[:4]),
-        "taxRate": TAX_RATE,
+        "taxRates": {"flatTax": 0.25, "surcharge": 0.055},
         "types": TYPES,
         "defaultType": "equity",
         "rows": list(rows),
@@ -84,9 +95,16 @@ def data(rows=(), payments=(), positions=(), sales=(), income=(), arrivals=(), d
         "sales": [{"id": "sale%d" % place, **one} for place, one in enumerate(sales)],
         "income": [{"id": "income%d" % place, **one} for place, one in enumerate(income)],
         "firstYears": first_years,
+        "booked": list(booked),
         "arrivals": list(arrivals),
         "departures": list(departures),
     }
+
+
+def year_of(bank, year):
+    """A year of a bank. The last one is the next year, which every bank has for what is carried into it."""
+    (found,) = [one for one in bank["years"] if one["year"] == year]
+    return found
 
 
 @needs_engine
@@ -116,8 +134,8 @@ class LumpSumTest(PageCalculationTest):
 
     def test_the_type_decides_what_is_free_of_tax(self):
         self.assert_figures(self.row(), lumpSum=100, taxable=70, tax=18.46, counted=100, isFund=True, isEntered=False)
-        self.assert_figures(self.row(fundTypes={"S": "mixed"}), taxable=85, tax=22.42)
-        self.assert_figures(self.row(fundTypes={"S": "other"}), taxable=100, tax=26.38)
+        self.assert_figures(self.row(fundTypes={"S": "mixed"}), taxable=85, tax=22.41)
+        self.assert_figures(self.row(fundTypes={"S": "other"}), taxable=100, tax=26.37)
         # a type of another version of the plugin
         self.assert_figures(self.row(fundTypes={"S": "unknown"}), taxable=70)
 
@@ -126,18 +144,72 @@ class LumpSumTest(PageCalculationTest):
         self.assert_figures(none, lumpSum=None, tax=None, counted=0, isFund=False, status="noFund")
 
     def test_another_amount_or_none_can_count(self):
-        self.assert_figures(self.row(countedLumpSums={self.ROW: 40}), lumpSum=40, taxable=28, tax=7.39, isEntered=True)
+        self.assert_figures(self.row(countedLumpSums={self.ROW: 40}), lumpSum=40, taxable=28, tax=7.38, isEntered=True)
         self.assert_figures(self.row(countedLumpSums={self.ROW: 0}), lumpSum=0, tax=0, counted=0, isEntered=True)
+
+    def test_the_calculated_amount_stays_beside_the_one_that_counts(self):
+        """The tab lists both: the estimate, and what was entered in its place."""
+        self.assert_figures(self.row(), estimated=100, estimatedTaxable=70, estimatedTax=18.46)
+        self.assert_figures(self.row(), lumpSum=100, taxable=70, plainTax=18.46)
+        self.assert_figures(self.row(33.335), estimated=33.34)
+        none = self.row(countedLumpSums={self.ROW: 0})
+        self.assert_figures(none, estimated=100, estimatedTaxable=70, estimatedTax=18.46)
+        self.assert_figures(none, lumpSum=0, taxable=0, plainTax=0)
+        # what is taxable was entered: 56.11 of an equity fund, kept as the amount it comes from
+        taxable = self.row(countedLumpSums={self.ROW: 56.11 / 0.7})
+        self.assert_figures(taxable, estimatedTaxable=70, lumpSum=80.16, taxable=56.11, plainTax=14.8)
+        # or the tax on that: 14.80 is a flat tax of 14.03 with its surcharge, and 14.03 is a quarter of 56.12
+        (of_tax,) = run(("ppTaxCents", "taxedBy", (14.8, RATES)))
+        tax = self.row(countedLumpSums={self.ROW: of_tax / 0.7})
+        self.assert_figures(tax, estimatedTax=18.46, lumpSum=80.17, taxable=56.12, plainTax=14.8)
+        # nothing was calculated, or there is no Vorabpauschale on the security
+        unknown = self.row(None, countedLumpSums={self.ROW: 40})
+        self.assert_figures(unknown, estimated=None, estimatedTaxable=None, estimatedTax=None, lumpSum=40)
+        self.assert_figures(self.row(fundTypes={"S": "company_share"}), estimated=None, plainTax=None)
+
+        results = self.results(data([row(self.ROW), row("2024/P/T", 50)]), countedLumpSums={self.ROW: 40})
+        for name in ("2024", "2024/P"):
+            total = dict(results["years"], **results["accounts"])[name]
+            # 63 are taxable of what counts
+            self.assert_figures(total, estimated=150, estimatedTaxable=105, estimatedTax=27.69)
+            self.assert_figures(total, lumpSum=90, taxable=63, plainTax=16.61)
+
+    def test_what_was_typed_as_taxable_or_as_tax_comes_back_to_the_cent(self):
+        """It is kept as the Vorabpauschale it comes from, which is not rounded."""
+        typed = [cents / 100 for cents in range(1, 30000, 37)]
+        made = data([row(self.ROW)])
+
+        def found(taxable, figure):
+            kept = [{"countedLumpSums": {self.ROW: amount / 0.7}} for amount in taxable]
+            results = run(*(("ppTaxResults", "calculate", (made, entered)) for entered in kept))
+            return [one["rows"][0][figure] for one in results]
+
+        self.assertEqual(found(typed, "taxable"), typed)
+        # a tax is that of a flat tax in cents with its surcharge; what no flat tax has becomes the next one below
+        taxes = sorted({flat + flat * 55 // 1000 for flat in range(30000)})
+        possible = [max(tax for tax in taxes if tax <= round(amount * 100)) / 100 for amount in typed]
+        self.assertNotEqual(possible, typed)
+        self.assertLess(max(amount - tax for amount, tax in zip(typed, possible)), 0.011)
+        taxable = run(*(("ppTaxCents", "taxedBy", (amount, RATES)) for amount in typed))
+        self.assertEqual(found(taxable, "plainTax"), possible)
+
+    def test_its_tax_follows_from_what_counts(self):
+        """No tax can be entered: what an earlier version kept as one counts for nothing."""
+        without = self.results(data([row(self.ROW)]))
+
+        self.assert_figures(without["rows"][0], tax=18.46, open=18.46, status="open")
+        self.assertEqual(self.results(data([row(self.ROW)]), owedTaxes={self.ROW: 0}), without)
+        self.assert_figures(self.row(countedLumpSums={self.ROW: 0}), tax=0, open=0, status="zero")
 
     def test_what_cannot_be_calculated_can_be_entered(self):
         self.assert_figures(self.row(None), lumpSum=None, tax=None, counted=0, status="unknown")
-        self.assert_figures(self.row(None, countedLumpSums={self.ROW: 40}), lumpSum=40, tax=7.39, status="open")
+        self.assert_figures(self.row(None, countedLumpSums={self.ROW: 40}), lumpSum=40, tax=7.38, status="open")
 
     def test_an_exemption_order_lowers_the_tax_and_not_what_counts(self):
         def with_order(amount):
             return self.row(exemptionOrders={self.ROW: amount})
 
-        self.assert_figures(with_order(50), exempted=50, losses=0, tax=5.28, counted=100, taxable=70)
+        self.assert_figures(with_order(50), exempted=50, losses=0, tax=5.27, counted=100, taxable=70)
         # not more of it than is taxable
         self.assert_figures(with_order(500), exempted=70, tax=0, counted=100)
         for nothing in (0, -5, "50", None):
@@ -152,29 +224,31 @@ class LumpSumTest(PageCalculationTest):
         found = self.row(lossPots=pots, exemptionOrders={self.ROW: 50})
         self.assert_figures(found, losses=30, exempted=40, tax=0)
 
-    def test_an_exemption_order_covers_only_the_security_it_is_entered_for(self):
+    def test_what_was_used_of_an_exemption_order_for_a_security_can_be_entered(self):
         rows = [row("2024/P/S"), row("2024/P/T"), row("2024/Q/S"), row("2025/P/S")]
         results = self.results(data(rows), exemptionOrders={"2024/P/T": 50})
         self.assertEqual([one["exempted"] for one in results["rows"]], [0, 50, 0, 0])
-        self.assertEqual([one["tax"] for one in results["rows"]], [18.46, 5.28, 18.46, 18.46])
-        self.assert_figures(results["years"]["2024"], exempted=50, tax=42.2, lumpSum=300)
+        self.assertEqual([one["tax"] for one in results["rows"]], [18.46, 5.27, 18.46, 18.46])
+        # of the year in which their virtual gain is made
+        self.assert_figures(results["taxedYears"]["events/2025"], exempted=50, tax=42.19, taxable=210)
 
         # of more than it needs nothing is left for another one
         results = self.results(data(rows), exemptionOrders={"2024/P/S": 500})
         self.assertEqual([one["exempted"] for one in results["rows"]], [70, 0, 0, 0])
         # with the tax return it is what of the allowance was used
         results = self.results(data(rows), exemptionOrders={"2024/P/S": 50}, abroad={"P": True})
-        self.assert_figures(results["rows"][0], exempted=50, tax=5.28)
+        self.assert_figures(results["rows"][0], exempted=50, tax=5.27)
 
     def test_an_exemption_order_is_no_part_of_the_loss_pots(self):
         made = data([row(self.ROW)], day="2025-06-01")
         (bank,) = self.results(made, exemptionOrders={self.ROW: 50, self.BANK: 100})["banks"]
-        year = bank["years"][-1]
+        year = year_of(bank, 2025)
         for one in (year, *year["steps"]):
-            self.assert_figures(one, taxed=70, tax=70 * TAX_RATE, company=0, other=0)
+            self.assert_figures(one, taxed=70, company=0, other=0)
+        self.assert_figures(year["steps"][0], tax=18.46)
 
-    def test_the_whole_exemption_order_of_a_bank_is_for_a_sale(self):
-        """It covers no Vorabpauschale. What was used for one is a part of it, and counts also if it is more."""
+    def test_the_exemption_order_of_a_bank_is_used_in_the_order_in_which_it_taxes(self):
+        """It is the one of the year of the virtual gain. What was used for a security is a part of it."""
         rows = [row("2024/P/S"), row("2024/P/T"), row("2024/Q/S"), row("2025/P/S")]
 
         def orders(abroad=(), **entered):
@@ -186,19 +260,53 @@ class LumpSumTest(PageCalculationTest):
                 year["id"]: year["order"] for year in years if year["order"] != 0
             }
 
-        self.assertEqual(orders(**{"2025/P": 100}), ([0, 0, 0, 0], {"2025/P": 100}))
-        self.assertEqual(orders(**{"2025/P": 100, "2024/P/S": 30}), ([30, 0, 0, 0], {"2025/P": 100}))
-        # what was used of it, and not what was entered
-        self.assertEqual(orders(**{"2024/P/S": 30, "2024/P/T": 500}), ([30, 70, 0, 0], {"2025/P": 100}))
-        self.assertEqual(orders(**{"2025/P": 50, "2024/P/S": 60}), ([60, 0, 0, 0], {"2025/P": 60}))
+        # 70 of each are taxable
+        self.assertEqual(orders(**{"2025/P": 100}), ([70, 30, 0, 0], {"2025/P": 100}))
+        self.assertEqual(orders(**{"2025/P": 1000}), ([70, 70, 0, 0], {"2025/P": 1000}))
+        # the rest of it is for the other one
+        self.assertEqual(orders(**{"2025/P": 100, "2024/P/S": 30}), ([30, 70, 0, 0], {"2025/P": 100}))
+        self.assertEqual(orders(**{"2025/P": 100, "2024/P/T": 60}), ([40, 60, 0, 0], {"2025/P": 100}))
+        # what was used counts also without an order of the bank, but not more than is taxed
+        self.assertEqual(orders(**{"2024/P/S": 30, "2024/P/T": 500}), ([30, 70, 0, 0], {}))
+        # and also if it is more than the bank has: nothing is left for the other one
+        self.assertEqual(orders(**{"2025/P": 50, "2024/P/S": 60}), ([60, 0, 0, 0], {"2025/P": 50}))
         # that of another bank, and of the next year
+        self.assertEqual(orders(**{"2024/Q/S": 20, "2025/P/S": 10}), ([0, 0, 20, 10], {}))
+        self.assertEqual(orders(**{"2026/P": 25, "2025/Q": 1}), ([0, 0, 1, 25], {"2025/Q": 1, "2026/P": 25}))
+        # all banks abroad are in one tax return: their amounts are added up, and each of them has the sum
+        together = {"2025/P": 100, "2025/Q": 100}
+        self.assertEqual(orders("PQ", **{"2025/P": 40, "2025/Q": 60}), ([70, 30, 0, 0], together))
+        # what one of them does not use is there for the other
+        self.assertEqual(orders("PQ", **{"2025/Q": 100}), ([70, 30, 0, 0], together))
         self.assertEqual(
-            orders(**{"2024/Q/S": 20, "2025/P/S": 10}), ([0, 0, 20, 10], {"2025/Q": 20, "2026/P": 10})
+            orders("PQ", **{"2025/P": 15, "2024/P/S": 10, "2024/Q/S": 20}),
+            ([10, 0, 20, 0], {"2025/P": 15, "2025/Q": 15}),
         )
-        # one for all banks abroad
-        self.assertEqual(
-            orders("PQ", **{"abroad/2025": 15, "2024/P/S": 10, "2024/Q/S": 20}), ([10, 0, 20, 0], {"abroad/2025": 30})
-        )
+        # one abroad and one in Germany have nothing together
+        self.assertEqual(orders("Q", **{"2025/P": 40, "2025/Q": 60}), ([40, 0, 60, 0], {"2025/P": 40, "2025/Q": 60}))
+
+    def test_a_small_rest_that_the_exemption_order_leaves_owes_nothing(self):
+        """The bank has other prices: its order covered all of it."""
+        def rest(order, lump_sum=100.0, paid=None, name=self.ROW):
+            """:param name: what the order is entered for: the security, or the bank in the year"""
+            payments = [] if paid is None else [payment("tax", paid, self.ROW)]
+            made = data([row(self.ROW, lump_sum)], payments)
+            found = self.results(made, exemptionOrders={name: order})["rows"][0]
+            return found["isRestCovered"], found["tax"], found["open"], found["status"]
+
+        # 70 are taxable, 18.46 would be the tax: a tenth of it or less is left
+        self.assertEqual(rest(64), (True, 0, 0, "nothing"))
+        self.assertEqual(rest(62), (False, 2.11, 2.11, "open"))
+        # or not more than 1.00: of a tax of 1.84
+        self.assertEqual(rest(4, lump_sum=10.0), (True, 0, 0, "nothing"))
+        self.assertEqual(rest(3, lump_sum=10.0), (False, 1.05, 1.05, "open"))
+        # what was paid for it says that it was taxed
+        self.assertEqual(rest(64, paid=1.58), (False, 1.58, 0, "paid"))
+        # nothing is covered, and all of it
+        self.assertEqual(rest(0, lump_sum=2.0)[:2], (False, 0.36))
+        self.assertEqual(rest(70), (False, 0, 0, "nothing"))
+        # the same if the bank used its whole order by itself
+        self.assertEqual(rest(64, name=self.BANK), (True, 0, 0, "nothing"))
 
     def test_only_what_is_added_up_is_rounded(self):
         self.assert_figures(self.row(33.335), counted=33.335, lumpSum=33.34, taxable=23.33)
@@ -215,27 +323,39 @@ class LumpSumTest(PageCalculationTest):
         )
         results = self.results(made, abroad={"Q": True}, exemptionOrders={"2024/P/S": 10})
 
-        # what was paid too much for one lowers no other tax
-        self.assert_figures(
-            results["years"]["2024"],
-            lumpSum=150, taxable=105, losses=0, exempted=10, tax=25.06, paid=16, open=9.23, attention=2,
-        )  # fmt: skip
-        self.assert_figures(results["accounts"]["2024/P"], lumpSum=100, tax=15.83, paid=16, open=0, attention=1)
-        # each bank has its own, also one abroad
-        self.assert_figures(results["accounts"]["2024/Q"], lumpSum=50, tax=9.23, paid=0, open=9.23, attention=1)
+        # how many cannot be calculated
+        self.assert_figures(results["years"]["2024"], lumpSum=150, taxable=105, attention=1)
+        self.assert_figures(results["accounts"]["2024/P"], lumpSum=100, taxable=70, attention=1)
+        self.assert_figures(results["accounts"]["2024/Q"], lumpSum=50, taxable=35, attention=0)
         self.assertEqual(set(results["accounts"]), {"2023/P", "2024/P", "2024/Q"})
+
+        # what is owed and paid is added up in the year of the virtual gain: what was paid too much for one lowers
+        # no other tax
+        self.assert_figures(
+            results["taxedYears"]["events/2025"],
+            taxable=105, losses=0, exempted=10, tax=25.05, paid=16, open=9.23, attention=2,
+        )  # fmt: skip
+        self.assert_figures(results["taxedAccounts"]["events/2025/P"], tax=15.82, paid=16, open=0, attention=1)
+        # each bank has its own, also one abroad
+        self.assert_figures(results["taxedAccounts"]["events/2025/Q"], tax=9.23, paid=0, open=9.23, attention=1)
+        self.assertEqual(set(results["taxedAccounts"]), {"events/2024/P", "events/2025/P", "events/2025/Q"})
 
     def test_a_sum_is_missing_if_nothing_of_it_is_known(self):
         unknown = [row(name, None) for name in ("2024/P/T", "2024/Q/T", "2023/P/T")]
         made = data([row("2024/P/S"), row("2022/P/S", 0), *unknown], [payment("tax", 5, "2023/P/T")])
         results = self.results(made, abroad={"Q": True})
+        taxed = {**results["taxedYears"], **results["taxedAccounts"]}
 
-        self.assert_figures(results["accounts"]["2024/P"], lumpSum=100, tax=18.46, open=18.46)
+        self.assert_figures(results["accounts"]["2024/P"], lumpSum=100, taxable=70)
+        self.assert_figures(taxed["events/2025/P"], tax=18.46, open=18.46)
         for total in (results["accounts"]["2024/Q"], results["years"]["2023"]):
-            self.assert_figures(total, lumpSum=None, taxable=None, losses=None, exempted=None, tax=None, open=None)
-        self.assertEqual((results["accounts"]["2024/Q"]["paid"], results["years"]["2023"]["paid"]), (0, 5))
-        # no tax is something that is known
-        self.assert_figures(results["years"]["2022"], lumpSum=0, taxable=0, losses=0, exempted=0, tax=0, open=0)
+            self.assert_figures(total, lumpSum=None, taxable=None)
+        for total in (taxed["events/2025/Q"], taxed["events/2024"]):
+            self.assert_figures(total, taxable=None, losses=None, exempted=None, tax=None, open=None)
+        self.assertEqual((taxed["events/2025/Q"]["paid"], taxed["events/2024"]["paid"]), (0, 5))
+        # no Vorabpauschale is something that is known, and nothing that is taxed
+        self.assert_figures(results["years"]["2022"], lumpSum=0, taxable=0)
+        self.assertNotIn("events/2023", taxed)
 
     def test_from_which_day_on_the_tax_is_open(self):
         """With the base rate of 2023 the virtual gain is made in 2024."""
@@ -276,8 +396,9 @@ class LumpSumTest(PageCalculationTest):
             {"countedLumpSums": {self.ROW: 0}},
         ):
             results = self.results(data([row(self.ROW)]), **entered)
-            for one in (results["rows"][0], results["accounts"]["2024/P"]):
-                self.assert_figures(one, hasGain=True, tax=0)
+            self.assert_figures(results["rows"][0], hasGain=True, tax=0, isListed=True)
+            self.assertTrue(results["accounts"]["2024/P"]["hasGain"])
+            self.assert_figures(results["taxedAccounts"]["events/2025/P"], tax=0, open=0, attention=0)
 
     def test_an_amount_entered_where_none_was_calculated_is_a_virtual_gain(self):
         for amount, has_gain in ((None, False), (0, False), (5, True)):
@@ -404,9 +525,9 @@ class AssignmentTest(PageCalculationTest):
         # to the cent: 0.2, 0.1 and 0.3 are a little more in the memory of a computer
         first = {"account": "A", "amount": 0.6, "payments": ["first", "last"]}
         other = {"account": "B", "amount": 8, "payments": ["other"]}
-        self.assertEqual(results["accounts"]["2024/P"]["paidFrom"], [first, other])
+        self.assertEqual(results["taxedAccounts"]["events/2025/P"]["paidFrom"], [first, other])
         self.assertEqual(
-            results["years"]["2024"]["paidFrom"],
+            results["taxedYears"]["events/2025"]["paidFrom"],
             [{"account": "A", "amount": 5.6, "payments": ["first", "last", "rest"]}, other],
         )
 
@@ -414,9 +535,10 @@ class AssignmentTest(PageCalculationTest):
         office = payment("office", 9.23, account="B")
         results, _ = self.paid([office], abroad={"Q": True}, taxTransactions={self.C: ["office"]})
         self.assertEqual(
-            results["accounts"]["2024/Q"]["paidFrom"], [{"account": "B", "amount": 9.23, "payments": ["office"]}]
+            results["taxedAccounts"]["events/2025/Q"]["paidFrom"],
+            [{"account": "B", "amount": 9.23, "payments": ["office"]}],
         )
-        self.assertEqual(results["accounts"]["2024/P"]["paidFrom"], [])
+        self.assertEqual(results["taxedAccounts"]["events/2025/P"]["paidFrom"], [])
 
     def test_in_an_account_abroad_it_was_paid_with_the_tax_return(self):
         _, paid = self.paid(
@@ -553,8 +675,8 @@ class AssignmentTest(PageCalculationTest):
         accounts = {"P": True, "Q": True}
         office = payment("office", 812.4, says_something=False)
         results, _ = self.paid([office], abroad=accounts)
-        self.assertEqual((results["years"]["2024"]["open"], results["payments"]), (28.76, {}))
-        self.assertEqual([results["accounts"]["2024/" + name]["open"] for name in "QP"], [19.53, 9.23])
+        self.assertEqual((results["taxedYears"]["events/2025"]["open"], results["payments"]), (28.76, {}))
+        self.assertEqual([results["taxedAccounts"]["events/2025/" + name]["open"] for name in "QP"], [19.53, 9.23])
 
         (parts,) = run(("ppTaxAssignment", "splitByOpen", (28.76, results["rows"])))
         self.assertEqual(parts, [19.53, 9.23])
@@ -565,7 +687,9 @@ class AssignmentTest(PageCalculationTest):
             taxAmounts={self.C: {"office": parts[0]}, self.B: {"office": parts[1]}},
         )
         self.assertEqual(paid, {"Q/S": [("office", 19.53, "taxReturn")], "P/T": [("office", 9.23, "taxReturn")]})
-        self.assertEqual((results["payments"]["office"]["left"], results["years"]["2024"]["open"]), (783.64, 0))
+        self.assertEqual(
+            (results["payments"]["office"]["left"], results["taxedYears"]["events/2025"]["open"]), (783.64, 0)
+        )
 
 
 class TranchesTest(PageCalculationTest):
@@ -630,11 +754,36 @@ class TranchesTest(PageCalculationTest):
         self.assertEqual((carried["open"], carried["expected"], carried["paid"]), (4.5, None, 0))
         # nothing is known: that is not zero
         self.assertIsNone(self.carried(lot(5, 100, (0, 12)), unknown)["open"])
+        # nor is it if the year that is known has nothing open
+        paid = self.taxed(50, 10, 9, paid=9)
+        self.assertIsNone(self.carried(lot(5, 100, (0, 12), (1, 12)), unknown, paid)["open"])
+        self.assertEqual(self.carried(lot(5, 100, (1, 12)), unknown, paid)["open"], 0)
+        # a cent is an amount, less than half a cent is shown as nothing
+        for still_open, found in ((0.02, 0.01), (0.0098, None)):
+            little = self.taxed(50, 10, 9, paid=9 - still_open, still_open=still_open)
+            self.assertEqual(self.carried(lot(5, 100, (0, 12), (1, 12)), unknown, little)["open"], found)
 
         # what is no fund has none
         stock = self.taxed(0, 10, None, still_open=None, is_fund=False)
         carried = self.carried(lot(5, 100, (0, 12), running=[0, 12]), stock)
         self.assertEqual((carried["open"], carried["expected"]), (0, 0))
+
+    def test_what_a_sale_deducts_is_all_of_it_unless_a_year_cannot_be_calculated(self):
+        unknown = self.taxed(0, 10, None, still_open=None)
+        known = self.taxed(50, 10, 9, still_open=9)
+        stock = self.taxed(0, 10, None, still_open=None, is_fund=False)
+
+        def carried(*years, running=None):
+            found = self.carried(lot(5, 100, *years, running=running), unknown, known, stock)
+            return found["perShare"], found["isComplete"]
+
+        self.assertEqual(carried((0, 12), (1, 12)), (5, False))
+        self.assertEqual(carried((1, 12)), (5, True))
+        # what is no fund has no Vorabpauschale: nothing of it is missing
+        self.assertEqual(carried((1, 12), (2, 12)), (5, True))
+        # the running year is apart: a sale deducts nothing for it
+        self.assertEqual(carried((1, 12), running=[0, 12]), (5, True))
+        self.assertEqual(carried(), (0, True))
 
     def test_the_parts_of_all_shares_are_the_whole_tax(self):
         """Those that are held, and those that were sold since."""
@@ -680,17 +829,57 @@ class TranchesTest(PageCalculationTest):
         self.assertEqual((loss, nothing, unknown), (0, 0, None))
 
     def test_a_missing_figure_leaves_out_what_depends_on_it(self):
-        no_price, no_cost, for_free, for_cents = run(
+        no_price, no_cost, for_free, for_cents, no_lump_sum = run(
             ("ppTaxTranches", "valueOf", (lot(30, 100), 1, None)),
             ("ppTaxTranches", "valueOf", (lot(30, None), 1, 140)),
             ("ppTaxTranches", "valueOf", (lot(30, 0), 1, 140)),
             ("ppTaxTranches", "valueOf", (lot(1, 0.5), 0, 1)),
+            # the Vorabpauschale of a year is not known
+            ("ppTaxTranches", "valueOf", (lot(30, 100), None, 140)),
         )
 
         self.assert_figures(no_price, cost=3000, value=None, change=None, changePercent=None, gain=None, deducted=30)
         self.assert_figures(no_cost, cost=None, value=4200, change=None, changePercent=None, gain=None)
         self.assert_figures(for_free, cost=0, gain=4170, changePercent=None)
         self.assert_figures(for_cents, cost=0.5, changePercent=1)
+        self.assert_figures(no_lump_sum, cost=3000, value=4200, change=1200, changePercent=0.4)
+        self.assert_figures(no_lump_sum, deducted=None, gain=None)
+
+    def test_a_year_that_cannot_be_calculated_leaves_out_the_gain(self):
+        """Also that of the security and of all that is held, until an amount is entered for the year."""
+        rows = [row("2024/P/S"), row("2025/P/S", None, shares=12.5), row("2025/P/T")]
+        positions = [
+            {"security": "S", "price": 140, "lots": [lot(10, 100, (0, 12), (1, 12)), lot(5, 120, (1, 6))]},
+            {"security": "T", "price": 140, "lots": [lot(10, 100, (2, 12))]},
+        ]
+
+        def held(**entered):
+            results = self.results(data(rows, positions=positions), **entered)
+            (security, other) = results["positions"]
+            return (*security["lots"], security["total"], other["total"], results["held"])
+
+        first, second, total, other, everything = held()
+        for one in (first, second, total, everything):
+            self.assert_figures(one, deducted=None, gain=None)
+        self.assert_figures(first, cost=1000, value=1400, changePercent=0.4, tax=None)
+        self.assertIsNone(total["tax"])
+        # a sale deducts what is known, see countOf() in lump_sum.js
+        self.assertEqual((first["perShare"], second["perShare"]), (10, 0))
+        # the other security has all of its figures
+        self.assert_figures(other, deducted=100, gain=300)
+        self.assert_figures(everything, cost=2600, value=3500)
+
+        first, second, total, other, everything = held(countedLumpSums={"2025/P/S": 50})
+        self.assert_figures(first, deducted=140.0, gain=260.0, tax=260 * 0.7 * TAX_RATE)
+        self.assert_figures(second, deducted=10.0, gain=90.0)
+        self.assert_figures(total, deducted=150.0, gain=350.0, tax=350 * 0.7 * TAX_RATE)
+        self.assert_figures(everything, deducted=250.0, gain=650.0)
+
+        # what is no fund has no Vorabpauschale: nothing of it is missing
+        first, _, total, _, everything = held(fundTypes={"S": "company_share"})
+        self.assert_figures(first, deducted=0, gain=400)
+        self.assert_figures(total, deducted=0, gain=500)
+        self.assert_figures(everything, deducted=100, gain=800)
 
     def test_a_total_is_complete_or_missing(self):
         def made(positions):
@@ -719,6 +908,10 @@ class TranchesTest(PageCalculationTest):
 
         self.assert_figures(results["positions"][1]["total"], open=None, expected=None)
         self.assert_figures(results["held"], open=18.46, expected=9.23)
+        # what is no fund owes none: together with what is not known, that is no 0
+        beside_stock = self.results(data(rows, positions=positions), fundTypes={"S": "company_share"})
+        self.assert_figures(beside_stock["positions"][0]["total"], open=0, expected=0)
+        self.assert_figures(beside_stock["held"], open=None, expected=None)
 
     def test_the_tax_if_sold_now_of_each_tranche_and_of_all_of_them(self):
         def taxes(*lots, **entered):
@@ -770,23 +963,18 @@ class SalesTest(PageCalculationTest):
         # 700 for what had cost 520, less 4 x 30 and 20
         sale = self.sale(lot(4, 100, (0, 12), (1, 12)), lot(1, 120, (1, 12)))
         self.assertAlmostEqual(self.counted(sale), 0.7 * 40)
-        self.assert_figures(self.step(sale), taxable=28.0, tax=28 * TAX_RATE)
-
-    def test_a_vorabpauschale_of_zero_is_not_deducted(self):
-        sale = self.sale(lot(4, 100, (0, 12), (1, 12)))
-        self.assertAlmostEqual(self.counted(sale), 0.7 * 40)
-        self.assertAlmostEqual(self.counted(sale, countedLumpSums={"2024/P/S": 0}), 0.7 * 120)
+        self.assert_figures(self.step(sale), taxable=28.0, tax=7.38)
 
     def test_a_loss_costs_no_tax_and_goes_into_the_loss_pots(self):
         self.assert_figures(self.step(self.sale(lot(1, 200), year=2020)), taxable=-42.0, change=42.0, tax=0)
         # in 2025 the Vorabpauschale of 2024 was taxed before: its tax comes back
-        self.assert_figures(self.step(self.sale(lot(1, 200))), change=0, tax=-42 * TAX_RATE)
+        self.assert_figures(self.step(self.sale(lot(1, 200))), change=0, tax=-11.07)
 
     def test_a_gain_uses_the_losses_before_it_is_taxed(self):
         gain = self.sale(lot(1, 100), year=2020)
-        self.assert_figures(self.step(gain), taxable=28.0, change=0, tax=28 * TAX_RATE)
+        self.assert_figures(self.step(gain), taxable=28.0, change=0, tax=7.38)
         found = self.step(gain, lossPots={"2020/P": {"other": 18}})
-        self.assert_figures(found, taxable=28.0, change=-18, tax=10 * TAX_RATE)
+        self.assert_figures(found, taxable=28.0, change=-18, tax=2.63)
 
     def test_before_the_flat_tax_no_tax_is_calculated(self):
         made = data(sales=[self.sale(lot(1, 100), year=2008)])
@@ -807,7 +995,7 @@ class SalesTest(PageCalculationTest):
 class BanksTest(PageCalculationTest):
     """The banks, their years and what is taxed in them. How losses are set off is tested in test_loss_pots.py."""
 
-    def test_a_bank_for_each_account_in_germany_and_one_for_all_abroad(self):
+    def test_a_bank_for_each_account_in_germany_and_abroad(self):
         made = data(income=[income(2024, "P", 10), income(2025, "Q", 10), income(2026, "R", 10)])
 
         def years(**entered):
@@ -816,28 +1004,32 @@ class BanksTest(PageCalculationTest):
                 for bank in self.results(made, **entered)["banks"]
             }
 
-        self.assertEqual(years(), {"P": [2024, 2025, 2026], "Q": [2025, 2026], "R": [2026]})
-        self.assertEqual(years(abroad={"Q": True, "R": True}), {"P": [2024, 2025, 2026], None: [2025, 2026]})
+        # up to the next year: its loss pots show what is carried into it
+        self.assertEqual(years(), {"P": [2024, 2025, 2026, 2027], "Q": [2025, 2026, 2027], "R": [2026, 2027]})
+        self.assertEqual(years(abroad={"Q": True, "R": True}), years())
 
-    def test_the_years_end_with_the_running_one_or_with_the_last_vorabpauschale(self):
+    def test_the_years_end_with_the_next_one_or_with_a_later_transaction(self):
         def years(made):
             (bank,) = self.results(made)["banks"]
             return [year["year"] for year in bank["years"]]
 
-        # that of the running year is taxed in the next one
+        # the Vorabpauschale of the running year is taxed in the next one
         self.assertEqual(years(data([row("2026/P/S", is_preliminary=True)])), [2026, 2027])
-        # every transaction is later than today
+        # nothing is taxed in the next year, and it is there all the same
+        self.assertEqual(years(data(income=[income(2026, "P", 10)])), [2026, 2027])
+        # every transaction is later than today, and one is later than the next year
         self.assertEqual(years(data(income=[income(2027, "P", 10)])), [2026, 2027])
+        self.assertEqual(years(data(income=[income(2028, "P", 10)])), [2026, 2027, 2028])
 
     def test_the_type_decides_how_much_of_an_income_counts(self):
         incomes = [income(2026, "P", 100, "S"), income(2026, "P", 100, "T"), income(2026, "P", 100)]
         incomes += [income(2026, "P", None, "S")]
         (bank,) = self.results(data(income=incomes), fundTypes={"T": "company_share"})["banks"]
-        (year,) = bank["years"]
+        year = year_of(bank, 2026)
 
         # an equity fund, the share of a company, interest, and one without an exchange rate
         self.assertEqual([step["taxable"] for step in year["steps"]], [70, 100, 100, None])
-        self.assertAlmostEqual(year["tax"], 270 * TAX_RATE)
+        self.assertAlmostEqual(year["taxed"], 270)
 
     def test_everything_a_bank_taxes_in_a_year(self):
         made = data(
@@ -849,47 +1041,227 @@ class BanksTest(PageCalculationTest):
         def years(**entered):
             """Of each bank what is taxed of the steps of 2026."""
             banks = self.results(made, **entered)["banks"]
-            return [(bank["portfolio"], [step["taxed"] for step in bank["years"][-1]["steps"]]) for bank in banks]
+            return [(bank["portfolio"], [step["taxed"] for step in year_of(bank, 2026)["steps"]]) for bank in banks]
 
         # in January, in June, and the dividend and the interest in July
         self.assertEqual(years(), [("P", [70, 28, 70, 50]), ("Q", [50])])
-        # one tax return
-        self.assertEqual(years(abroad={"P": True, "Q": True}), [(None, [70, 28, 70, 50, 50])])
+        # abroad each has its own as well
+        self.assertEqual(years(abroad={"P": True, "Q": True}), years())
 
-    def test_what_each_account_has_of_a_year(self):
+    def test_a_loss_lowers_only_what_its_own_account_taxes(self):
+        """In Germany and abroad: each securities account has loss pots of its own."""
         made = data(
-            sales=[SalesTest.sale(lot(1, 300), year=2026)],
-            income=[income(2025, "P", 10), income(2026, "P", 50), income(2026, "Q", 200), income(2026, "R", 7)],
+            sales=[EventsTest.sale(-300, year=2026)],
+            income=[income(2025, "P", 10), income(2026, "P", 50), income(2026, "Q", 200)],
         )
-        (in_germany, abroad) = self.results(
-            made, abroad={"P": True, "Q": True}, lossPots={"2026/Q": {"external": 20}}
-        )["banks"]
 
-        def shares(bank):
-            return [[share["id"] for share in year["shares"]] for year in bank["years"]]
+        def last(**entered):
+            """Of each account what is taxed in 2026, what is left of the losses, and what they cover of each line."""
+            results = self.results(made, fundTypes={"C": "other"}, **entered)
+            events = [event for event in results["events"] if event["year"] == 2026]
+            return {
+                bank["portfolio"]: (
+                    year_of(bank, 2026)["taxed"],
+                    year_of(bank, 2026)["other"],
+                    [event["losses"] for event in events if event["portfolio"] == bank["portfolio"]],
+                )
+                for bank in results["banks"]
+            }
 
-        # an account has the same name everywhere, and is there from its first year on
-        self.assertEqual((in_germany["portfolio"], shares(in_germany)), ("R", [["2026/R"]]))
-        self.assertEqual((abroad["portfolio"], shares(abroad)), (None, [["2025/P"], ["2026/P", "2026/Q"]]))
+        # the loss of 300 covers the interest of 50 at its own account, and nothing of the 200 at the other one
+        each = {"P": (0, 250, [-300, 50]), "Q": (200, 0, [0])}
+        self.assertEqual(last(), each)
+        for abroad in ({"P": True}, {"Q": True}, {"P": True, "Q": True}):
+            self.assertEqual(last(abroad={name: True for name in abroad}), each, abroad)
 
-        whole = abroad["years"][-1]
-        self.assertEqual(whole["id"], "abroad/2026")
-        # a sale with a loss and interest; interest and what is entered for this account
-        self.assertEqual([len(share["steps"]) for share in whole["shares"]], [2, 2])
-        self.assertEqual([share["external"] for share in whole["shares"]], [0, 20])
-        self.assertAlmostEqual(whole["shares"][1]["otherGains"], 200)
-        for name in ("companyGains", "otherGains", "external", "tax", "company", "other"):
-            self.assertAlmostEqual(sum(share[name] for share in whole["shares"]), whole[name], msg=name)
-        self.assertGreater(whole["tax"], 0)
+        # what is entered for an account is its own too: the losses from elsewhere, and those at the start
+        entered = {"2026/Q": {"external": 20, "other": 5}}
+        for abroad in ({}, {"P": True, "Q": True}):
+            found = last(abroad=abroad, lossPots=entered)
+            self.assertEqual((found["P"], found["Q"]), (each["P"], (175, 0, [25, -20])), abroad)
 
-        # alone it is the whole year
-        (year,) = in_germany["years"]
-        self.assertAlmostEqual(year["tax"], 7 * TAX_RATE)
-        self.assertEqual(year["shares"][0]["tax"], year["tax"])
+    def test_a_year_of_a_bank_has_the_name_of_its_account(self):
+        made = data(income=[income(2025, "P", 10), income(2026, "P", 50), income(2026, "Q", 200)])
+        banks = self.results(made, abroad={"P": True, "Q": True})["banks"]
+
+        # it is the same everywhere, and the account is there from its first year on
+        ids = [["2025/P", "2026/P", "2027/P"], ["2026/Q", "2027/Q"]]
+        self.assertEqual([[year["id"] for year in bank["years"]] for bank in banks], ids)
+        self.assertEqual([[year["portfolio"] for year in bank["years"]] for bank in banks], [["P"] * 3, ["Q"] * 2])
+
+    def test_what_a_pot_gets_and_what_is_used_of_it(self):
+        made = data(
+            [row("2024/P/S")],
+            sales=[EventsTest.sale(100), EventsTest.sale(-90)],
+            income=[income(2025, "P", 50)],
+            day="2025-12-01",
+        )
+        pots = {"2025/P": {"company": 5, "other": 30, "external": 40}}
+        (bank,) = self.results(made, fundTypes={"C": "company_share"}, lossPots=pots)["banks"]
+        year = year_of(bank, 2025)
+
+        # The loss of 90 on a stock is new, and the gain of 100 on one uses it and the 5 from before. The other
+        # losses of 30 and the 40 from elsewhere are used up by the Vorabpauschale of 70 and the interest of 50
+        self.assert_figures(year, companyNew=90.0, companyUsed=95.0, company=0.0)
+        self.assert_figures(year, otherNew=0.0, otherUsed=70.0, other=0.0, external=40)
+        self.assertEqual((year["carried"], year["overused"]), ({"company": 5, "other": 30}, 0))
+
+    def test_what_is_used_of_the_exemption_order_of_a_year(self):
+        made = data(
+            [row("2024/P/S")],
+            sales=[EventsTest.sale(100), EventsTest.sale(-90)],
+            income=[income(2025, "P", 50), income(2025, "Q", 500)],
+            day="2025-12-01",
+        )
+        entered = dict(fundTypes={"C": "company_share"}, lossPots={"2025/P": {"other": 30}})
+
+        def years(abroad=(), **orders):
+            entered["abroad"] = {name: True for name in abroad}
+            banks = self.results(made, exemptionOrders=orders, **entered)["banks"]
+            return [year_of(bank, 2025) for bank in banks]
+
+        year, _ = years(**{"2025/P": 100})
+        # gains of 70, 100 and 50, of which the losses cover 30 and the loss of the year 90
+        self.assert_figures(year, taxed=100.0, exempted=100.0, orderLeft=0.0, hasOrder=True)
+        self.assertEqual((year["order"], year["orderForSale"]), (100, 100))
+        self.assert_figures(years(**{"2025/P": 1000})[0], exempted=100.0, orderLeft=900.0, orderForSale=1000.0)
+        self.assert_figures(years(**{"2025/P": 60})[0], exempted=60.0, orderLeft=0.0, orderForSale=60.0)
+
+        # More was used for single lines than the bank has: that counts, and what is left is below zero. One more
+        # sale is taxed in full: 70 of the 100 are taxed already
+        year, other = years(**{"2025/P": 20, "2024/P/S": 25, "income0": 5})
+        self.assert_figures(year, order=20, exempted=30.0, orderLeft=-10.0, orderForSale=30.0)
+        self.assert_figures(other, order=0, exempted=0.0, orderLeft=0.0, orderForSale=0.0)
+
+        # One tax return for all banks abroad: the amounts are added up, and each account has what was used for its
+        # own. The amount is counted at one of them
+        own, large = years("PQ", **{"2025/P": 40, "2025/Q": 160})
+        self.assert_figures(own, order=200, taxed=100.0, exempted=100.0, orderLeft=0.0, hasOrder=True)
+        self.assert_figures(large, order=200, taxed=500.0, exempted=100.0, orderLeft=0.0, hasOrder=False)
+        self.assertEqual((own["ownOrder"], large["ownOrder"]), (40, 160))
+        # A loss at the first one would free the 100 it used, and the 400 that are still taxed at the other one
+        # take them: a sale at the first one counts with none of the amount, one at the other with its own 100
+        self.assertEqual((own["orderForSale"], large["orderForSale"]), (0, 100))
+        # what is left of it is there for one more sale at each of them
+        own, large = years("PQ", **{"2025/P": 700})
+        self.assert_figures(own, order=700, exempted=100.0, orderLeft=100.0, orderForSale=200.0)
+        self.assert_figures(large, order=700, exempted=500.0, orderLeft=100.0, orderForSale=600.0)
+
+    def test_one_more_sale_is_taxed_as_the_page_has_it_once_it_is_booked(self):
+        # Two banks abroad with one amount of 200. The first one has 100 taxed and the other one 500, before it
+        rows, paid = [row("2024/P/S")], [income(2025, "Q", 500)]
+        kinds = {"S": "other", "C": "other"}
+        entered = dict(fundTypes=kinds, abroad={"P": True, "Q": True}, exemptionOrders={"2025/Q": 200})
+
+        def years(*sales):
+            made = data(rows, sales=sales, income=paid, day="2025-12-01")
+            return [year_of(bank, 2025) for bank in self.results(made, **entered)["banks"]]
+
+        def still_taxed(*sales):
+            return sum(year["taxed"] - year["exempted"] for year in years(*sales))
+
+        def forecast(gain, year):
+            position = {
+                "price": 1000 + gain, "isCompanyShare": False, "taxedPart": 1,
+                "tranches": [{"shares": 1, "buyPrice": 1000, "deducted": 0}],
+            }  # fmt: skip
+            before = {**year, "order": year["orderForSale"]}
+            return run(("ppTaxSale", "saleOf", ([position], [1], TAX_RATE, before)))[0]
+
+        own, large = years()
+        self.assertEqual((own["exempted"], large["exempted"], still_taxed()), (100, 100, 400))
+        # a loss that frees a part of the amount, one that is larger than all gains of the account, and a gain
+        for gain, taxed, order_left in ((-30, -30, 0), (-100, -100, 0), (-150, -100, 0), (50, 50, 0)):
+            sale = forecast(gain, own)
+            self.assertAlmostEqual(sale["taxed"], taxed, msg=gain)
+            self.assertAlmostEqual(sale["taxed"], still_taxed(EventsTest.sale(gain)) - still_taxed(), msg=gain)
+            self.assertAlmostEqual(sale["order"], order_left, msg=gain)
+        # at the other one a loss first lowers what is still taxed there, and only the rest frees a part of the amount
+        for gain, taxed, order_left in ((-450, -400, 50), (-30, -30, 0), (50, 50, 0)):
+            sale, booked = forecast(gain, large), EventsTest.sale(gain, portfolio="Q")
+            self.assertAlmostEqual(sale["taxed"], taxed, msg=gain)
+            self.assertAlmostEqual(sale["taxed"], still_taxed(booked) - still_taxed(), msg=gain)
+            self.assertAlmostEqual(sale["order"], order_left, msg=gain)
+            self.assertAlmostEqual(sale["order"], years(booked)[0]["orderLeft"], msg=gain)
+
+        # with a larger amount a part of it is left: a gain uses it, and a loss frees more of it
+        entered["exemptionOrders"] = {"2025/Q": 700}
+        own, _ = years()
+        for gain, order_left in ((-30, 130), (60, 40), (150, 0)):
+            sale = forecast(gain, own)
+            self.assertAlmostEqual(sale["taxed"], still_taxed(EventsTest.sale(gain)) - still_taxed(), msg=gain)
+            self.assertAlmostEqual(sale["order"], order_left, msg=gain)
+            self.assertAlmostEqual(sale["order"], years(EventsTest.sale(gain))[0]["orderLeft"], msg=gain)
+
+        # What is entered for the line of the other one stays: 20 of its 500. Nothing there takes what a loss
+        # frees here, so the 480 are taxed whatever is sold here
+        entered["exemptionOrders"] = {"2025/Q": 200, "income0": 20}
+        own, _ = years()
+        self.assertEqual((own["orderLeft"], still_taxed()), (80, 480))
+        for gain, order_left in ((-30, 110), (-150, 180), (50, 30)):
+            sale = forecast(gain, own)
+            self.assertAlmostEqual(sale["taxed"], 0, msg=gain)
+            self.assertAlmostEqual(still_taxed(EventsTest.sale(gain)), 480, msg=gain)
+            self.assertAlmostEqual(sale["order"], order_left, msg=gain)
+            self.assertAlmostEqual(sale["order"], years(EventsTest.sale(gain))[0]["orderLeft"], msg=gain)
+
+    def test_the_banks_abroad_use_their_amount_in_the_order_of_the_days(self):
+        # the first account has interest in July, the second one a Vorabpauschale in January: 50 and 70
+        made = data([row("2023/P/S"), row("2024/Q/S")], income=[income(2025, "P", 50)], day="2025-12-01")
+
+        def used(*abroad):
+            entered = {"exemptionOrders": {"2025/P": 100}, "abroad": {name: True for name in abroad}}
+            banks = self.results(made, **entered)["banks"]
+            return {bank["portfolio"]: year_of(bank, 2025)["exempted"] for bank in banks}
+
+        self.assertEqual(used("P", "Q"), {"P": 30, "Q": 70})
+        # in Germany each has its own
+        self.assertEqual(used(), {"P": 50, "Q": 0})
+
+
+class ExemptionTest(PageCalculationTest):
+    """What an exemption order covers of the steps of a year, see exemption.js."""
+
+    def covered(self, taxed, order, entered=None):
+        """:param entered: what was used for each step; None for what is left of the order"""
+        entered = entered or [None] * len(taxed)
+        (found,) = run(("ppTaxExemption", "coveredOf", (taxed, order, entered)))
+        return found["exempted"], found["used"]
+
+    def test_it_is_used_in_the_order_of_the_steps_until_nothing_is_left(self):
+        self.assertEqual(self.covered([70, 50, 30], 100), ([70, 30, 0], 100))
+        self.assertEqual(self.covered([70, 50], 1000), ([70, 50], 120))
+        self.assertEqual(self.covered([70, 50], 0), ([0, 0], 0))
+        self.assertEqual(self.covered([], 100), ([], 0))
+
+    def test_a_loss_frees_what_covered_the_gains_it_takes_back(self):
+        # 20 of the 100 were taxed: the loss takes them back first
+        self.assertEqual(self.covered([100, -10], 80), ([80, 0], 80))
+        # then 40 of the order are free again, and used for the next gain
+        self.assertEqual(self.covered([100, -60, 50], 80), ([80, -40, 40], 80))
+        # all of it is free once nothing is taxed any more
+        self.assertEqual(self.covered([100, -100, 20], 80), ([80, -80, 20], 20))
+        # what the losses cover as a whole uses nothing
+        self.assertEqual(self.covered([0, 100], 80), ([0, 80], 80))
+
+    def test_what_was_used_for_a_step_counts_and_the_rest_is_for_the_others(self):
+        self.assertEqual(self.covered([70, 50, 30], 100, [20, None, None]), ([20, 50, 30], 100))
+        # what is entered for a later step is kept for it
+        self.assertEqual(self.covered([70, 50, 30], 100, [None, None, 30]), ([70, 0, 30], 100))
+        # not more than is taxed, and nothing for a loss
+        self.assertEqual(self.covered([70, -20], 100, [500, 5]), ([70, -20], 50))
+        # zero is an entry
+        self.assertEqual(self.covered([70, 50], 100, [0, None]), ([0, 50], 50))
+
+    def test_what_was_used_for_the_steps_counts_also_if_it_is_more_than_the_order(self):
+        self.assertEqual(self.covered([70, 50], 0, [30, None]), ([30, 0], 30))
+        self.assertEqual(self.covered([70, 50], 20, [30, 40]), ([30, 40], 70))
+        # nothing is left for the others then
+        self.assertEqual(self.covered([70, 50, 30], 50, [60, None, None]), ([60, 0, 0], 60))
 
 
 class EventsTest(PageCalculationTest):
-    """What is owed for each sale, and for the income at a bank abroad, and how it stands."""
+    """What is owed for each sale, dividend and interest, and how it stands."""
 
     ABROAD = {"P": True}
 
@@ -924,41 +1296,41 @@ class EventsTest(PageCalculationTest):
         return payment(name, amount, says_something=False)
 
     def test_the_tax_a_bank_in_germany_took_with_the_sale_is_paid(self):
-        paid = self.event([self.sale(100, booked=26.37)])
+        paid = self.event([self.sale(100, booked=26.36)])
         self.assert_figures(
-            paid, id="sale0", kind="sale", year=2025, taxable=100, calculated=26.38, tax=26.38, paid=26.37, open=0,
-            status="paid", isAbroad=False, isEntered=False, needsAttention=False,
+            paid, id="sale0", kind="sale", year=2025, taxable=100, tax=26.37, paid=26.36, open=0,
+            status="paid", isAbroad=False, needsAttention=False,
         )  # fmt: skip
         # none was booked, or another amount
-        self.assert_figures(self.event([self.sale(100)]), paid=0, open=26.38, status="open", needsAttention=True)
+        self.assert_figures(self.event([self.sale(100)]), paid=0, open=26.37, status="open", needsAttention=True)
         less = self.event([self.sale(100, booked=10.0)])
-        self.assert_figures(less, open=16.38, status="differs", needsAttention=True)
+        self.assert_figures(less, open=16.37, status="differs", needsAttention=True)
         self.assert_figures(self.event([self.sale(100, booked=40.0)]), open=0, status="differs")
 
     def test_with_a_bank_abroad_it_is_pending_until_it_is_paid(self):
-        made, tax = [self.sale(100, booked=15.0)], self.office("office", 26.38)
+        made, tax = [self.sale(100, booked=15.0)], self.office("office", 26.37)
 
         def pending(day):
             event = self.event(made, [tax], day=day, abroad=self.ABROAD)
             # the tax that is booked with it is one of the other country
-            self.assert_figures(event, isAbroad=True, tax=26.38, paid=0, open=26.38, status="pending")
+            self.assert_figures(event, isAbroad=True, tax=26.37, paid=0, open=26.37, status="pending")
             return event["needsAttention"]
 
         # the tax return is made after the year
         self.assertEqual((pending("2025-12-31"), pending("2026-01-01")), (False, True))
         paid = self.event(made, [tax], abroad=self.ABROAD, **self.linked(sale0={"office": None}))
-        self.assert_figures(paid, paid=26.38, open=0, status="paid", needsAttention=False)
+        self.assert_figures(paid, paid=26.37, open=0, status="paid", needsAttention=False)
         self.assertEqual([part["how"] for part in paid["payments"]], ["taxReturn"])
 
     def test_several_payments_for_one_sale(self):
-        payments = [self.office("first", 10), self.office("second", 16.38)]
+        payments = [self.office("first", 10), self.office("second", 16.37)]
         made = [self.sale(100)]
 
         part = self.event(made, payments, abroad=self.ABROAD, **self.linked(sale0={"first": None}))
         # the rest is still pending
-        self.assert_figures(part, paid=10, open=16.38, status="pending")
+        self.assert_figures(part, paid=10, open=16.37, status="pending")
         both = self.event(made, payments, abroad=self.ABROAD, **self.linked(sale0={"first": None, "second": None}))
-        self.assert_figures(both, paid=26.38, open=0, status="paid")
+        self.assert_figures(both, paid=26.37, open=0, status="paid")
         self.assertEqual([source["payments"] for source in both["paidFrom"]], [["first", "second"]])
 
     def test_one_payment_for_several_sales_and_a_vorabpauschale(self):
@@ -969,27 +1341,27 @@ class EventsTest(PageCalculationTest):
         self.assertEqual([event["paid"] for event in results["events"]], [26.37, 52.74])
         self.assertEqual([one["status"] for one in results["events"] + results["rows"]], ["paid"] * 3)
         self.assertEqual(results["payments"]["office"]["left"], 0)
-        self.assert_figures(results["eventAccounts"]["events/2025/P"], tax=79.13, paid=79.11, open=0)
+        # the Vorabpauschale is taxed in the same year
+        self.assert_figures(results["taxedAccounts"]["events/2025/P"], tax=97.58, paid=97.57, open=0, attention=0)
 
-    def test_another_tax_takes_the_place_of_the_calculated_one(self):
-        made = [self.sale(100, booked=20.0), self.sale(100, booked=26.38)]
+    def test_the_tax_follows_from_what_is_covered(self):
+        """No tax can be entered: what an earlier version kept as one counts for nothing."""
+        made = [self.sale(100, booked=20.0), self.sale(100, booked=26.37)]
         without = self.found(made)
-        results = self.found(made, owedTaxes={"sale0": 20})
 
         self.assertEqual([event["status"] for event in without["events"]], ["differs", "paid"])
-        self.assertEqual([event["status"] for event in results["events"]], ["paid", "paid"])
-        self.assert_figures(results["events"][0], calculated=26.38, tax=20, isEntered=True)
-        # nothing changes in the loss pots
-        self.assertEqual(results["banks"], without["banks"])
+        self.assertEqual(self.found(made, owedTaxes={"sale0": 20}), without)
+        # what the bank covered with its exemption order says why it took less: 75.83 x 26.375 % are left
+        covered = self.found(made, exemptionOrders={"2025/P": 24.17})
+        self.assert_figures(covered["events"][0], exempted=24.17, tax=20, status="paid")
+        self.assertEqual(covered["events"][1]["status"], "paid")
 
-        # zero is an entry, and what cannot be calculated can be entered
-        self.assert_figures(self.event([self.sale(100)], owedTaxes={"sale0": 0}), tax=0, status="nothing")
+        # what cannot be calculated stays unknown
         unknown = {**self.sale(100), "proceeds": None}
         self.assert_figures(self.event([unknown]), taxable=None, tax=None, open=None, status="unknown")
-        self.assert_figures(self.event([unknown], owedTaxes={"sale0": 30}), taxable=None, tax=30, status="open")
 
     def test_a_loss_that_brings_back_tax(self):
-        made = [self.sale(100, booked=26.38), self.sale(-40)]
+        made = [self.sale(100, booked=26.37), self.sale(-40)]
 
         def loss(*payments, **entered):
             return self.found(made, payments, **entered)["events"][1]
@@ -997,80 +1369,204 @@ class EventsTest(PageCalculationTest):
         self.assert_figures(loss(), tax=-10.55, paid=0, open=-10.55, status="refund", needsAttention=False)
         refund = self.office("refund", -10.55)
         self.assert_figures(loss(refund, **self.linked(sale1={"refund": None})), paid=-10.55, open=0, status="paid")
-        # half a cent is one on both sides of zero: 740 and -180 x 26.375 %
+        # what comes back is calculated like what is taken: 185.00 + 10.17 of 740, and 45.00 + 2.47 of 180
         gain, back = self.found([self.sale(740), self.sale(-180)])["events"]
-        self.assertEqual((gain["tax"], back["tax"]), (195.18, -47.48))
+        self.assertEqual((gain["tax"], back["tax"]), (195.17, -47.47))
         part = loss(self.office("refund", -4), **self.linked(sale1={"refund": None}))
         self.assert_figures(part, paid=-4, open=-6.55, status="differs")
+
+    def test_a_loss_that_lowers_the_tax_of_the_next_sale(self):
+        """A bank often books no refund and takes less with the next sale: what that one covered by losses says so."""
+        made = [self.sale(100, booked=26.37), self.sale(-40), self.sale(100, booked=15.82)]
+
+        def lines(**entered):
+            return [(event["tax"], event["status"]) for event in self.found(made, **entered)["events"]]
+
+        self.assertEqual(lines(), [(26.37, "paid"), (-10.55, "refund"), (26.37, "differs")])
+        self.assertEqual(lines(coveredLosses={"sale2": 40}), [(26.37, "paid"), (0, "nothing"), (15.82, "paid")])
 
     def test_a_refund_for_a_sale_that_was_taxed(self):
         """The bank in Germany took the whole tax, and the tax return brought back a part of it."""
         linked = self.linked(sale0={"refund": None})
-        made = ([self.sale(100, booked=26.38)], [self.office("refund", -16.38)])
+        made = ([self.sale(100, booked=26.37)], [self.office("refund", -16.37)])
         self.assert_figures(self.event(*made, **linked), paid=10, status="differs")
-        self.assert_figures(self.event(*made, owedTaxes={"sale0": 10}, **linked), paid=10, status="paid")
+        # the exemption order that the tax return used says why: 37.91 x 26.375 % are left
+        covered = self.event(*made, exemptionOrders={"2025/P": 62.09}, **linked)
+        self.assert_figures(covered, tax=10, paid=10, status="paid")
 
     def test_a_loss_and_what_it_covers_owe_nothing(self):
         results = self.found([self.sale(-100, year=2024), self.sale(80)], abroad=self.ABROAD)
         self.assertEqual([event["status"] for event in results["events"]], ["nothing", "nothing"])
         self.assertEqual(results["findings"], [])
 
-    def test_income_is_only_listed_for_a_bank_abroad(self):
+    def test_income_is_listed_for_every_bank(self):
         made = [income(2025, "P", 100, "C"), income(2025, "Q", 200), income(2025, "Q", None)]
-        self.assertEqual(self.found(income=made)["events"], [])
-
-        interest, unknown = self.found(income=made, abroad={"Q": True})["events"]
-        self.assert_figures(interest, id="income1", kind="income", security=None, tax=52.75, status="pending")
+        dividend, interest, unknown = self.found(income=made)["events"]
+        self.assert_figures(dividend, id="income0", kind="income", security="C", taxable=100, tax=26.37, status="open")
+        self.assert_figures(interest, id="income1", security=None, taxable=200, tax=52.75, isAbroad=False)
         self.assert_figures(unknown, tax=None, status="unknown", needsAttention=True)
 
-    def test_a_payment_for_income_does_nothing_while_its_bank_is_in_germany(self):
-        made = dict(income=[income(2025, "P", 100)], payments=[self.office("office", 26.38)])
+        _, interest, unknown = self.found(income=made, abroad={"Q": True})["events"]
+        self.assert_figures(interest, tax=52.75, status="pending", isAbroad=True)
+        self.assert_figures(unknown, tax=None, status="unknown", needsAttention=True)
+
+    def test_the_tax_a_bank_in_germany_took_with_a_dividend_is_paid(self):
+        def dividend(booked, **entered):
+            return self.event(income=[income(2025, "P", 100, booked=booked)], **entered)
+
+        self.assert_figures(dividend(26.37), booked=26.37, paid=26.37, open=0, status="paid", needsAttention=False)
+        # the tax of another country is in it
+        self.assert_figures(dividend(41.38), paid=41.38, open=0, status="paid", needsAttention=False)
+        # less, and none
+        self.assert_figures(dividend(10.0), open=16.37, status="differs", needsAttention=True)
+        self.assert_figures(dividend(0.0), paid=0, open=26.37, status="open", needsAttention=True)
+        # the exemption order covered it
+        covered = dividend(0.0, exemptionOrders={"2025/P": 801})
+        self.assert_figures(covered, taxable=100, exempted=100, tax=0, status="nothing", needsAttention=False)
+        # with a bank abroad it is the tax of the other country, and no part of the German one
+        self.assert_figures(dividend(15.0, abroad=self.ABROAD), booked=0, paid=0, open=26.37, status="pending")
+
+    def test_a_payment_for_income_counts_at_every_bank(self):
+        made = dict(income=[income(2025, "P", 100)], payments=[self.office("office", 26.37)])
         linked = self.linked(income0={"office": None})
 
-        self.assert_figures(self.event(**made, abroad=self.ABROAD, **linked), paid=26.38, status="paid")
+        self.assert_figures(self.event(**made, abroad=self.ABROAD, **linked), paid=26.37, status="paid")
         results = self.found(**made, **linked)
-        self.assertEqual((results["events"], results["payments"], results["findings"]), ([], {}, []))
-        # what else it was for still counts
-        both = self.found(
-            [self.sale(100, portfolio="Q")], **made, **self.linked(income0={"office": 5}, sale0={"office": None})
+        self.assert_figures(results["events"][0], paid=26.37, status="paid")
+        self.assertEqual((results["payments"]["office"]["left"], results["findings"]), (0, []))
+
+    def test_what_the_losses_and_the_exemption_order_cover_of_each(self):
+        """In the order in which the bank taxes: the Vorabpauschale in January, the sales in June, interest in July."""
+        made = data(
+            [row("2024/P/S")], sales=[self.sale(100), self.sale(-90)], income=[income(2025, "P", 50)], day="2025-12-01"
         )
-        self.assert_figures(both["events"][0], paid=26.38, status="paid")
+        entered = dict(fundTypes={"C": "company_share"}, lossPots={"2025/P": {"other": 30}})
+
+        def covered(**orders):
+            results = self.results(made, exemptionOrders=orders, **entered)
+            taxed = results["rows"] + results["events"]
+            return [(one["taxable"], one["losses"], one["exempted"], one["tax"]) for one in taxed]
+
+        # the losses cover 30 of the Vorabpauschale. The loss on a stock takes back 90 of the gain on one
+        self.assertEqual(
+            covered(), [(70, 30, 0, 10.55), (100, 0, 0, 26.37), (-90, 0, 0, -23.73), (50, 0, 0, 13.18)]
+        )
+        # 40 for the Vorabpauschale, 60 for the gain. The loss frees 50 of them again: they are used for the interest
+        self.assertEqual(
+            covered(**{"2025/P": 100}), [(70, 30, 40, 0), (100, 0, 60, 10.55), (-90, 0, -50, -10.55), (50, 0, 50, 0)]
+        )
+        # the bank used less for the Vorabpauschale: more is left for what follows
+        self.assertEqual(
+            covered(**{"2025/P": 100, "2024/P/S": 15}),
+            [(70, 30, 15, 6.59), (100, 0, 85, 3.95), (-90, 0, -50, -10.55), (50, 0, 50, 0)],
+        )
+        # and what it used for the interest is kept for it from the start
+        self.assertEqual(
+            covered(**{"2025/P": 100, "income0": 40})[1:],
+            [(100, 0, 20, 21.1), (-90, 0, -10, -21.1), (50, 0, 40, 2.63)],
+        )
+
+    def test_what_the_losses_cover_of_a_line_can_be_entered(self):
+        """It is taken from the losses of the year, and everything else is calculated with what is left."""
+        made = data(
+            [row("2024/P/S")], sales=[self.sale(100), self.sale(-90)], income=[income(2025, "P", 50)], day="2025-12-01"
+        )
+        entered = dict(fundTypes={"C": "company_share"}, lossPots={"2025/P": {"other": 30}})
+
+        def covered(**losses):
+            results = self.results(made, coveredLosses=losses, **entered)
+            taxed = results["rows"] + results["events"]
+            overused = [one for one in results["findings"] if one["kind"] == "lossesOverused"]
+            return [(one["taxable"], one["losses"], one["tax"]) for one in taxed], overused
+
+        calculated = [(70, 30, 10.55), (100, 0, 26.37), (-90, 0, -23.73), (50, 0, 13.18)]
+        self.assertEqual(covered(), (calculated, []))
+        # what is calculated can be entered: nothing changes
+        self.assertEqual(covered(**{"2024/P/S": 30, "sale0": 0, "income0": 0}), (calculated, []))
+        # 20 of the 30 are kept for the interest in July: only 10 are left for the Vorabpauschale in January
+        self.assertEqual(
+            covered(income0=20), ([(70, 10, 15.82), (100, 0, 26.37), (-90, 0, -23.73), (50, 20, 7.91)], [])
+        )
+        # None for the Vorabpauschale: the gain on the stock uses the 30. Its loss frees 20 of them again, and
+        # these bring back tax on the Vorabpauschale
+        self.assertEqual(
+            covered(**{"2024/P/S": 0}), ([(70, 0, 18.46), (100, 30, 18.46), (-90, 0, -23.73), (50, 0, 13.18)], [])
+        )
+        # at most all of the gain, and nothing for a loss
+        found, overused = covered(income0=500, sale1=10)
+        self.assertEqual(found, [(70, 0, 18.46), (100, 0, 26.37), (-90, 0, -23.73), (50, 50, 0)])
+        # that counts although the bank has only 30: the 20 that are missing are found
+        self.assertEqual(overused, [{"kind": "lossesOverused", "year": 2025, "portfolio": "P", "amount": 20}])
+
+    def test_losses_from_elsewhere_count_from_the_start_of_the_year(self):
+        def found(**entered):
+            return self.found([self.sale(100)], lossPots={"2025/P": {"external": 40}}, **entered)
+
+        results = found()
+        sale, external = results["events"]
+        # they cover 40 of the sale, so nothing has to come back
+        self.assert_figures(sale, taxable=100, losses=40, tax=15.82)
+        self.assert_figures(
+            external, id="external/2025/P", kind="external", year=2025, taxedIn=2025, portfolio="P", security=None,
+            taxable=-40, losses=-40, exempted=0, tax=0, paid=0, open=0, status="nothing",
+            openFrom="2025-01-01", needsAttention=False,
+        )  # fmt: skip
+        self.assert_figures(results["taxedAccounts"]["events/2025/P"], taxable=60, tax=15.82)
+        # the same in a tax return
+        sale, external = found(abroad=self.ABROAD)["events"]
+        self.assert_figures(sale, taxable=100, losses=40, tax=15.82)
+        self.assert_figures(external, taxable=-40, losses=-40, tax=0, status="nothing", openFrom="2026-01-01")
+
+        # A bank in Germany that did not know them took the tax on all of the sale: what the tax return brings back
+        # is added to the sale
+        back = self.found(
+            [self.sale(100, booked=26.37)], [self.office("refund", -10.55)], lossPots={"2025/P": {"external": 40}},
+            **self.linked(sale0={"refund": None}),
+        )  # fmt: skip
+        self.assert_figures(back["events"][0], tax=15.82, paid=15.82, open=0, status="paid")
+        # a payment that was entered for them does not count: no tax is owed for them
+        ignored = self.found(
+            [self.sale(100)], [self.office("refund", -10.55)], lossPots={"2025/P": {"external": 40}},
+            taxTransactions={"external/2025/P": ["refund"]},
+        )  # fmt: skip
+        self.assert_figures(ignored["events"][1], paid=0, payments=[], status="nothing")
+        self.assertEqual(ignored["payments"], {})
+        # none without such losses
+        self.assertEqual([event["kind"] for event in self.found([self.sale(100)])["events"]], ["sale"])
 
     def test_a_refund_from_abroad_is_no_part_of_a_tax(self):
-        def refunded(gain, amount, **entered):
+        def refunded(gain, amount):
             made = ([self.sale(gain)], [self.office("refund", amount)])
-            return self.event(*made, abroad=self.ABROAD, **self.linked(sale0={"refund": None}), **entered)
+            return self.event(*made, abroad=self.ABROAD, **self.linked(sale0={"refund": None}))
 
         self.assert_figures(refunded(-100, -26), tax=0, open=0, status="differs")
-        self.assert_figures(refunded(-100, -26, owedTaxes={"sale0": -10}), tax=-10, open=0, status="differs")
-        self.assert_figures(refunded(-100, -26, owedTaxes={"sale0": -26}), open=0, status="paid")
 
     def test_the_tax_is_the_one_of_the_loss_pots(self):
-        """To the cent, also for half a cent: 36 x 26.375 % is 9.495, but a little less in the memory of a computer."""
-        self.assert_figures(self.event([self.sale(36)]), tax=9.5)
+        """As a bank takes it: 36 x 25 % is 9.00, and of the surcharge of 0.495 the half cent is left out."""
+        self.assert_figures(self.event([self.sale(36)]), tax=9.49)
         lump_sum = self.results(data([row("2024/P/S", 36)]), fundTypes={"S": "other"})["rows"][0]
-        self.assert_figures(lump_sum, tax=9.5)
+        self.assert_figures(lump_sum, tax=9.49)
 
     def test_the_totals_of_a_year_and_of_its_banks(self):
-        made = [self.sale(100, booked=26.38), self.sale(200, portfolio="Q"), self.sale(300, year=2024, portfolio="Q")]
+        made = [self.sale(100, booked=26.37), self.sale(200, portfolio="Q"), self.sale(300, year=2024, portfolio="Q")]
         results = self.found(made, income=[income(2025, "Q", None)], abroad={"Q": True})
 
-        self.assertEqual(set(results["eventYears"]), {"events/2024", "events/2025"})
-        self.assertEqual(set(results["eventAccounts"]), {"events/2024/Q", "events/2025/P", "events/2025/Q"})
-        self.assert_figures(results["eventAccounts"]["events/2025/P"], taxable=100, tax=26.38, paid=26.38, open=0)
+        self.assertEqual(set(results["taxedYears"]), {"events/2024", "events/2025"})
+        self.assertEqual(set(results["taxedAccounts"]), {"events/2024/Q", "events/2025/P", "events/2025/Q"})
+        self.assert_figures(results["taxedAccounts"]["events/2025/P"], taxable=100, tax=26.37, paid=26.37, open=0)
         self.assert_figures(
-            results["eventYears"]["events/2025"], taxable=300, tax=79.13, paid=26.38, open=52.75, attention=2
+            results["taxedYears"]["events/2025"], taxable=300, tax=79.12, paid=26.37, open=52.75, attention=2
         )
         # what is not known of one is left out
         self.assert_figures(
-            results["eventAccounts"]["events/2025/Q"],
+            results["taxedAccounts"]["events/2025/Q"],
             taxable=200, tax=52.75, paid=0, open=52.75, paidFrom=[], attention=2,
         )  # fmt: skip
         # what comes back does not lower what is still to be paid
-        both = self.found([self.sale(100), self.sale(-40)])["eventYears"]["events/2025"]
-        self.assert_figures(both, taxable=60, tax=15.83, paid=0, open=26.38)
+        both = self.found([self.sale(100), self.sale(-40)])["taxedYears"]["events/2025"]
+        self.assert_figures(both, taxable=60, losses=0, exempted=0, tax=15.82, paid=0, open=26.37)
         only = self.found(income=[income(2025, "Q", None)], abroad={"Q": True})
-        self.assert_figures(only["eventAccounts"]["events/2025/Q"], taxable=None, tax=None, paid=0, open=None)
+        self.assert_figures(only["taxedAccounts"]["events/2025/Q"], taxable=None, tax=None, paid=0, open=None)
 
     def test_before_the_flat_tax_nothing_is_owed(self):
         made = data(sales=[self.sale(100, year=2008)])
@@ -1084,8 +1580,53 @@ class EventsTest(PageCalculationTest):
         self.assertEqual(results["findings"], [])
 
 
+class TaxTest(PageCalculationTest):
+    """The tax on an amount, as a bank takes it: see taxOn() in cents.js."""
+
+    def taxes(self, *amounts, rates=RATES):
+        return run(*(("ppTaxCents", "taxOn", (amount, rates)) for amount in amounts))
+
+    def test_the_flat_tax_in_whole_cents_and_the_surcharge_without_the_rest_of_a_cent(self):
+        # 0.1575 is 0.16, and 5.5 % of that is less than a cent
+        self.assertEqual(self.taxes(0.63), [0.16])
+        # 25.00 + 1.375, 17.50 + 0.9625, 9.00 + 0.495, 2.00 + 0.11, and 0.0025 is nothing
+        self.assertEqual(self.taxes(100, 70, 36, 8, 0.01, 0), [26.37, 18.46, 9.49, 2.11, 0, 0])
+        # half a cent of flat tax is one: 0.58 x 25 is 14.5, but a little less in the memory of a computer
+        self.assertEqual(self.taxes(0.58, 0.62), [0.15, 0.16])
+        # now and then it is a cent more than 26.375 % of the amount: 0.545 + 0.03 of 2.18, and not 0.57
+        self.assertEqual(self.taxes(2.18), [0.58])
+        # the amount counts in cents, as it is shown: 0.618 is 0.62
+        self.assertEqual(self.taxes(0.618), [0.16])
+
+    def test_the_tax_that_comes_back_is_the_same_amount(self):
+        self.assertEqual(self.taxes(740, -740, -180, -0.01), [195.17, -195.17, -47.47, 0])
+
+    def test_as_a_bank_calculates_it_for_every_amount(self):
+        """Against the same rule in Python, which calculates in decimals."""
+        amounts = [*range(3000), *range(3000, 2000000, 997)]
+        expected = [float(tax_on(Decimal(cents) / 100)) for cents in amounts]
+        self.assertEqual(self.taxes(*(cents / 100 for cents in amounts)), expected)
+
+    def test_other_rates(self):
+        self.assertEqual(self.taxes(100, rates={"flat": 0.25, "surcharge": 0}), [25])
+        self.assertEqual(self.taxes(100, rates={"flat": 0.2, "surcharge": 0.1}), [22])
+        self.assertEqual(self.taxes(100, rates={"flat": 0, "surcharge": 0.055}), [0])
+
+    def test_the_amount_with_a_tax(self):
+        def taxed(*taxes, rates=RATES):
+            return run(*(("ppTaxCents", "taxedBy", (tax, rates)) for tax in taxes))
+
+        self.assertEqual(taxed(26.37, 0.16, 0), [100, 0.64, 0])
+        # nothing is taxed with 0.19: a flat tax of 0.18 has no surcharge, and one of 0.19 has 0.01
+        self.assertEqual(taxed(0.19), taxed(0.18))
+        self.assertEqual(self.taxes(*taxed(0.18, 0.19, 0.2)), [0.18, 0.18, 0.2])
+        # without a flat tax no amount has a tax
+        self.assertEqual(taxed(5, rates={"flat": 0, "surcharge": 0.055}), [None])
+        self.assertEqual(taxed(22, rates={"flat": 0.2, "surcharge": 0.1}), [100])
+
+
 class TaxRateTest(PageCalculationTest):
-    """The tax rate that is entered counts for every tax."""
+    """The two rates that are entered count for every tax."""
 
     def taxes(self, **entered):
         """On 70 of a Vorabpauschale, 28 of a sale, 100 of interest, and on 70 if the shares are sold now."""
@@ -1097,7 +1638,7 @@ class TaxRateTest(PageCalculationTest):
         )
         results = self.results(made, **entered)
         (position,) = results["positions"]
-        steps = {step["kind"]: step for step in results["banks"][0]["years"][-1]["steps"]}
+        steps = {step["kind"]: step for step in year_of(results["banks"][0], 2026)["steps"]}
         return [
             round(tax, 2)
             for tax in (
@@ -1109,14 +1650,19 @@ class TaxRateTest(PageCalculationTest):
             )
         ]
 
-    def test_counts_for_every_tax(self):
-        for entered, rate in (({}, TAX_RATE), ({"taxRate": 27.9951}, 0.279951), ({"taxRate": 0}, 0)):
-            expected = [round(taxable * rate, 2) for taxable in (70, 28, 100, 70, 70)]
-            self.assertEqual(self.taxes(**entered), expected, entered)
+    def test_count_for_every_tax(self):
+        # what a bank takes in two parts; what is estimated for the shares that are held, with both rates in one
+        self.assertEqual(self.taxes(), [18.46, 7.38, 26.37, 18.46, 18.46])
+        self.assertEqual(self.taxes(flatTax=20), [14.77, 5.9, 21.1, 14.77, 14.77])
+        self.assertEqual(self.taxes(surcharge=0), [17.5, 7, 25, 17.5, 17.5])
+        self.assertEqual(self.taxes(flatTax=20, surcharge=10), [15.4, 6.16, 22, 15.4, 15.4])
+        self.assertEqual(self.taxes(flatTax=0), [0, 0, 0, 0, 0])
 
-    def test_what_is_no_tax_rate_does_not_count(self):
+    def test_what_is_no_rate_does_not_count(self):
         for percent in ("28", -1, 100, None, True, [28]):
-            self.assertEqual(self.taxes(taxRate=percent), self.taxes(), percent)
+            self.assertEqual(self.taxes(flatTax=percent, surcharge=percent), self.taxes(), percent)
+        # one rate for both, as an earlier version kept it
+        self.assertEqual(self.taxes(taxRate=27.9951), self.taxes())
 
 
 class ChecksTest(PageCalculationTest):
@@ -1150,6 +1696,20 @@ class ChecksTest(PageCalculationTest):
         self.assertEqual(self.status(fund, fundTypes={"S": "company_share"}), "noFund")
         self.assertEqual(self.status(fund, paid, fundTypes={"S": "company_share"}), "differs")
 
+    def test_what_is_special_about_the_calculation_of_a_vorabpauschale(self):
+        """Whatever was paid for it."""
+        rows = [row("2025/P/S", is_preliminary=True), row("2024/P/T"), row("2024/P/U", None), row("2024/P/S")]
+        rows += [row("2023/P/S"), row("2023/P/U", None)]
+        made = data(rows, [payment("tax", 18.46, "2024/P/S"), payment("other", 5, "2024/P/U")])
+        entered = dict(fundTypes={"T": "company_share"}, countedLumpSums={"2023/P/S": 0, "2023/P/U": 7})
+
+        found = self.results(made, **entered)["rows"]
+        self.assertEqual(
+            [one["calculation"] for one in found], ["running", "noFund", "unknown", None, "zero", None]
+        )
+        # how the tax stands is another thing
+        self.assertEqual([one["status"] for one in found][2:4], ["unknown", "paid"])
+
     def test_a_tax_is_not_open_before_it_can_have_been_paid(self):
         def statuses(*days, **entered):
             return [self.status(row(self.A), day=day, **entered) for day in days]
@@ -1180,6 +1740,39 @@ class ChecksTest(PageCalculationTest):
         self.assertEqual(
             found, [{"kind": "open", "row": 0}, {"kind": "unknown", "row": 1}, {"kind": "differs", "row": 2}]
         )
+
+    def test_more_is_entered_for_the_lines_of_a_year_than_the_bank_has(self):
+        made = data([row(self.A), row("2024/Q/S")], income=[income(2025, "P", 50)], day="2025-12-01")
+
+        def found(abroad=(), **entered):
+            results = self.results(made, abroad={name: True for name in abroad}, **entered)
+            return [one for one in results["findings"] if "Overused" in one["kind"]]
+
+        self.assertEqual(found(), [])
+        # 70 are taxable of each Vorabpauschale
+        orders = {"2025/P": 100, "2025/Q": 30, self.A: 70, "income0": 50, "2024/Q/S": 10}
+        self.assertEqual(
+            found(exemptionOrders=orders), [{"kind": "orderOverused", "year": 2025, "portfolio": "P", "amount": 20}]
+        )
+        losses = {"lossPots": {"2025/P": {"other": 40}}, "coveredLosses": {self.A: 30, "income0": 10.5}}
+        self.assertEqual(found(**losses), [{"kind": "lossesOverused", "year": 2025, "portfolio": "P", "amount": 0.5}])
+        # all banks abroad have their orders together: what one does not use is there for the other
+        self.assertEqual(found("PQ", exemptionOrders=orders), [])
+        self.assertEqual(
+            found("PQ", exemptionOrders={**orders, "2025/Q": 5}),
+            [{"kind": "orderOverused", "year": 2025, "portfolio": None, "amount": 25}],
+        )
+        # but not their losses: each is found on its own
+        losses["coveredLosses"]["2024/Q/S"] = 5
+        self.assertEqual(
+            found("PQ", **losses),
+            [
+                {"kind": "lossesOverused", "year": 2025, "portfolio": "P", "amount": 0.5},
+                {"kind": "lossesOverused", "year": 2025, "portfolio": "Q", "amount": 5},
+            ],
+        )
+        # less than a cent is nothing
+        self.assertEqual(found(lossPots={"2025/P": {"other": 40}}, coveredLosses={self.A: 30, "income0": 10.004}), [])
 
     def test_entries_that_contradict_a_payment(self):
         made = data([row(self.A)], [payment("tax", 18, self.A)])
@@ -1232,7 +1825,7 @@ class ChecksTest(PageCalculationTest):
         )
 
     def test_a_sale_without_a_gain(self):
-        sales = [{**SalesTest.sale(lot(1, 100)), "booked": 7.39}, SalesTest.sale(lot(1, None))]
+        sales = [{**SalesTest.sale(lot(1, 100)), "booked": 7.38}, SalesTest.sale(lot(1, None))]
         self.assertEqual(self.results(data(sales=sales))["findings"], [{"kind": "noGain", "sale": 1}])
 
     def test_the_tax_on_sales_and_income_is_one_finding_for_each_year(self):
@@ -1245,10 +1838,13 @@ class ChecksTest(PageCalculationTest):
             return [one for one in self.results(made, **entered)["findings"] if one["kind"] == "events"]
 
         self.assertEqual(
-            found(), [{"kind": "events", "year": 2024, "count": 1}, {"kind": "events", "year": 2025, "count": 2}]
+            found()[:2], [{"kind": "events", "year": 2024, "count": 1}, {"kind": "events", "year": 2025, "count": 2}]
         )
-        self.assertEqual(found(abroad={"Q": True})[2:], [{"kind": "events", "year": 2026, "count": 1}])
-        self.assertEqual(found(owedTaxes={"sale0": 0, "sale1": 0, "sale2": 0}), [])
+        # also at a bank in Germany
+        for entered in ({}, {"abroad": {"Q": True}}):
+            self.assertEqual(found(**entered)[2:], [{"kind": "events", "year": 2026, "count": 1}])
+        # the exemption order covers the gains
+        self.assertEqual(len(found(exemptionOrders={"2024/P": 1000, "2025/P": 1000})), 1)
 
     def test_a_delivery_that_looks_like_a_move(self):
         def made(is_likely):
@@ -1266,9 +1862,9 @@ class EntriesTest(PageCalculationTest):
 
     A, B = "2024/P/S", "2024/Q/S"
 
-    def entered(self, *calls, payments=(), sales=(), income=(), arrivals=(), departures=(), **entered):
+    def entered(self, *calls, payments=(), sales=(), income=(), arrivals=(), departures=(), booked=(), **entered):
         """What is kept after these calls, without the names under which there is nothing."""
-        file = dict(sales=sales, income=income, arrivals=arrivals, departures=departures)
+        file = dict(sales=sales, income=income, arrivals=arrivals, departures=departures, booked=booked)
         made = data([row(self.A), row(self.B)], payments, **file)
         done = run(("ppTaxCalls", "ofEntries", (made, entered, calls)))[0]
         return done["returned"], {name: kept for name, kept in done["entered"].items() if kept}
@@ -1290,15 +1886,23 @@ class EntriesTest(PageCalculationTest):
         self.assertEqual(returned[3:], ["mixed", "equity", "equity", "equity"])
         self.assertEqual(kept, {"fundTypes": {"S": "mixed", "T": "equity", "V": "a type of another version"}})
 
-    def test_the_tax_rate_and_the_base_rates(self):
+    def test_the_tax_rates_and_the_base_rates(self):
         returned, kept = self.entered(
-            ("taxPercent",), ("taxRate",), ("setTaxPercent", 27.5), ("taxPercent",), ("taxRate",),
+            ("taxPercent", "flatTax"), ("taxPercent", "surcharge"), ("taxRates",), ("taxRate",),
+            ("setTaxPercent", "flatTax", 20), ("setTaxPercent", "surcharge", 10),
+            ("taxPercent", "flatTax"), ("taxPercent", "surcharge"), ("taxRates",), ("taxRate",),
             ("setBaseRate", 2027, 3.1), ("setBaseRate", 2028, -0.5), ("setBaseRate", 2029, 1),
             ("setBaseRate", 2029, None), ("baseRateOf", 2027), ("baseRateOf", 2028), ("baseRateOf", 2029),
         )  # fmt: skip
-        self.assertEqual(kept, {"taxRate": 27.5, "baseRates": {"2027": 3.1, "2028": -0.5}})
-        self.assertEqual(returned[:2] + returned[3:5] + returned[-3:], [None, TAX_RATE, 27.5, 0.275, 3.1, -0.5, None])
-        self.assertEqual(self.entered(("setTaxPercent", None), **kept)[1], {"baseRates": kept["baseRates"]})
+        self.assertEqual(kept, {"flatTax": 20, "surcharge": 10, "baseRates": {"2027": 3.1, "2028": -0.5}})
+        # the usual ones until others are entered, and both in one for what is estimated
+        self.assertEqual(returned[:3], [None, None, RATES])
+        self.assertAlmostEqual(returned[3], TAX_RATE)
+        self.assertEqual(returned[6:9], [20, 10, {"flat": 0.2, "surcharge": 0.1}])
+        self.assertAlmostEqual(returned[9], 0.22)
+        self.assertEqual(returned[-3:], [3.1, -0.5, None])
+        usual = (("setTaxPercent", "flatTax", None), ("setTaxPercent", "surcharge", None))
+        self.assertEqual(self.entered(*usual, **kept)[1], {"baseRates": kept["baseRates"]})
 
     def test_a_bank_is_in_germany_unless_it_is_abroad(self):
         calls = [("isAbroad", portfolio) for portfolio in ("P", "Q", "R", "X")]
@@ -1313,14 +1917,14 @@ class EntriesTest(PageCalculationTest):
             return {name: value for name, value in found.items() if value is not None}
 
         returned, kept = self.entered(
-            ("potsId", 2024, "P"), ("potsId", 2024, None), ("potsOf", "2024/P"),
+            ("potsId", 2024, "P"), ("potsOf", "2024/P"),
             ("setPot", "2024/P", "company", 5), ("setPot", "2024/P", "other", 0), ("potsOf", "2024/P"),
             ("setPot", "2024/Q", "external", 7), ("potsOf", "2024/Q"),
             ("setPot", "2024/P", "company", None), ("potsOf", "2024/P"), ("setPot", "2024/Q", "external", None),
         )  # fmt: skip
         self.assertEqual(
             [value for value in returned if value is not None],
-            ["2024/P", "abroad/2024", losses(), losses(5, 0), losses(external=7), losses(other=0)],
+            ["2024/P", losses(), losses(5, 0), losses(external=7), losses(other=0)],
         )
         # zero is an entry, and where nothing is left there is none
         self.assertEqual(kept, {"lossPots": {"2024/P": {"other": 0}}})
@@ -1330,55 +1934,62 @@ class EntriesTest(PageCalculationTest):
         returned, _ = self.entered(*(("potsOf", name) for name in entered), lossPots=entered)
         self.assertEqual(returned, [losses()] * 3)
 
-    def test_the_tax_that_is_owed_for_a_sale(self):
-        returned, kept = self.entered(
-            ("setOwed", "a", 5), ("setOwed", "b", 0), ("setOwed", "c", -3.5), ("setOwed", "a", None),
-            *(("owedOf", name) for name in "abcd"), ("eventsId", "2024/P"), owedTaxes={"d": "7"},
-        )  # fmt: skip
-        self.assertEqual(kept, {"owedTaxes": {"b": 0, "c": -3.5, "d": "7"}})
-        self.assertEqual(returned[4:], [None, 0, -3.5, None, "events/2024/P"])
+    def test_the_name_of_all_that_is_taxed_together(self):
+        returned, kept = self.entered(("eventsId", "2024/P"), ("eventsId", "2024"))
+        self.assertEqual((returned, kept), (["events/2024/P", "events/2024"], {}))
 
-    def test_an_exemption_order_of_a_row_and_of_a_bank(self):
+    def test_an_exemption_order_of_a_bank_and_what_was_used_of_it(self):
         returned, kept = self.entered(
-            ("setOrder", self.A, 5), ("setOrder", "2025/P", 1000), ("orderOf", self.A), ("orderOf", "2025/P"),
-            ("orderOf", self.B), ("setOrder", self.A, None), ("orderOf", self.A),
+            ("setOrder", self.A, 5), ("setOrder", "2025/P", 1000), ("setOrder", "sale0", 0), ("orderOf", self.A),
+            ("orderOf", "2025/P"), ("orderOf", "sale0"), ("orderOf", self.B), ("setOrder", self.A, None),
+            ("orderOf", self.A),
         )  # fmt: skip
-        self.assertEqual(returned, [None, None, 5, 1000, 0, None, 0])
-        self.assertEqual(kept, {"exemptionOrders": {"2025/P": 1000}})
+        # nothing is entered: what is calculated counts
+        self.assertEqual(returned[3:], [5, 1000, 0, None, None, None])
+        self.assertEqual(kept, {"exemptionOrders": {"2025/P": 1000, "sale0": 0}})
 
         returned, _ = self.entered(
             ("orderOf", self.A), ("orderOf", self.B), exemptionOrders={self.A: -5, self.B: "7"}
         )
-        self.assertEqual(returned, [0, 0])
+        self.assertEqual(returned, [None, None])
 
-    def test_an_order_beside_the_losses_of_a_bank_is_given_to_the_rows_of_its_year(self):
-        rows = [row("2024/P/S"), row("2024/P/T"), row("2024/P/U"), row("2023/P/S"), row("2024/Q/S")]
+    def test_what_the_losses_cover_of_a_line(self):
+        returned, kept = self.entered(
+            ("setLosses", self.A, 5), ("setLosses", "sale0", 0), ("setLosses", self.B, 1), ("setLosses", self.B, None),
+            ("lossesOf", self.A), ("lossesOf", "sale0"), ("lossesOf", self.B),
+            sales=[SalesTest.sale(lot(1, 100))],
+        )  # fmt: skip
+        # zero is an entry: the losses cover nothing of it
+        self.assertEqual((returned[4:], kept), ([5, 0, None], {"coveredLosses": {self.A: 5, "sale0": 0}}))
+        # what is no amount of losses is no entry
+        returned, _ = self.entered(("lossesOf", self.A), ("lossesOf", self.B), coveredLosses={self.A: -5, self.B: "7"})
+        self.assertEqual(returned, [None, None])
 
-        def orders(order, made=rows, bank="2025/P", **entered):
-            entered["lossPots"] = {bank: {"other": 30, "order": order}, "2024/Q": 4, "2025/Q": None}
-            kept = run(("ppTaxCalls", "ofEntries", (data(made), entered, [])))[0]["entered"]
-            # the losses of the tax return are given to the first account, see the next test
-            self.assertEqual(kept["lossPots"]["2025/P"], {"other": 30})
-            return kept["exemptionOrders"]
+    def test_the_losses_from_elsewhere_of_an_account_in_a_year_have_a_name(self):
+        returned, _ = self.entered(("externalId", 2025, "P"), ("potsId", 2025, "P"))
+        self.assertEqual(returned, ["external/2025/P", "2025/P"])
 
-        # 70 of each are taxable; those of another year and of another bank get nothing
-        self.assertEqual(orders(100), {"2025/P": 100, "2024/P/S": 70, "2024/P/T": 30})
-        # an amount of its own stays, and is a part of it; zero is one too
-        own = {"2024/P/T": 50}
-        self.assertEqual(orders(100, exemptionOrders=own), {"2025/P": 100, "2024/P/S": 50, **own})
-        self.assertEqual(orders(40, exemptionOrders=own), {"2025/P": 40, **own})
-        own = {"2024/P/S": 0}
-        self.assertEqual(orders(100, exemptionOrders=own), {"2025/P": 100, **own, "2024/P/T": 70, "2024/P/U": 30})
-        # what is taxable depends on the type and on what counts
-        entered = {"fundTypes": {"S": "company_share", "T": "other"}, "countedLumpSums": {"2024/P/U": 10}}
-        self.assertEqual(orders(1000, **entered), {"2025/P": 1000, "2024/P/T": 100, "2024/P/U": 7})
-        made = [row("2024/P/S", None), row("2024/P/T", 33.335)]
-        self.assertEqual(orders(1000, made), {"2025/P": 1000, "2024/P/T": 23.33})
-        # one for all banks abroad
+    def test_an_order_that_was_entered_in_another_place_is_given_to_its_account(self):
+        """Beside the losses of a bank, and in one place for all banks abroad."""
+        rows = [row("2024/P/S"), row("2023/Q/S")]
+
+        def orders(abroad=(), pots=None, **own):
+            entered = {"lossPots": pots or {}, "exemptionOrders": own, "abroad": {name: True for name in abroad}}
+            kept = run(("ppTaxCalls", "ofEntries", (data(rows), entered, [])))[0]["entered"]
+            return kept.get("lossPots", {}), kept.get("exemptionOrders", {})
+
+        beside = {"2025/P": {"other": 30, "order": 100}, "2024/Q": {"order": 7}}
+        self.assertEqual(orders(pots=beside), ({"2025/P": {"other": 30}}, {"2025/P": 100, "2024/Q": 7}))
+        # what is entered where it belongs stays, and so does what was used for a security
         self.assertEqual(
-            orders(230, bank="abroad/2025", abroad={"P": True, "Q": True}),
-            {"abroad/2025": 230, "2024/P/S": 70, "2024/P/T": 70, "2024/P/U": 70, "2024/Q/S": 20},
+            orders(pots=beside, **{"2025/P": 50, "2024/P/S": 20})[1], {"2025/P": 50, "2024/P/S": 20, "2024/Q": 7}
         )
+        # the first account abroad that is there in this year gets the one of the tax return
+        self.assertEqual(orders("PQ", **{"abroad/2025": 230, "abroad/2023": 5})[1], {"2025/P": 230, "2023/Q": 5})
+        self.assertEqual(orders("Q", **{"abroad/2025": 230})[1], {"2025/Q": 230})
+        self.assertEqual(orders("PQ", **{"abroad/2025": 230, "2025/P": 1})[1], {"2025/P": 1})
+        # no account is abroad: it stays, and is found as what belongs to nothing
+        self.assertEqual(orders(**{"abroad/2025": 230})[1], {"abroad/2025": 230})
 
     def test_the_losses_of_the_tax_return_are_given_to_its_accounts(self):
         """They were entered in one place for all banks abroad."""
@@ -1405,9 +2016,11 @@ class EntriesTest(PageCalculationTest):
         self.assertEqual(kept(lossPots=losses, abroad=abroad), expected)
         # once
         self.assertEqual(kept(lossPots=expected, abroad=abroad), expected)
-        # together they start with what was entered
-        whole = self.results(made, lossPots=losses, abroad=abroad)["banks"][-1]["years"][2]
-        self.assertEqual((whole["year"], whole["carried"], whole["external"]), (2025, {"company": 70, "other": 0}, 8))
+        # the first one starts with what was entered, and the next one with nothing
+        banks = self.results(made, lossPots=losses, abroad=abroad)["banks"][:2]
+        first, second = (year_of(bank, 2025) for bank in banks)
+        self.assertEqual((first["id"], first["carried"], first["external"]), ("2025/P", {"company": 70, "other": 0}, 8))
+        self.assertEqual((second["id"], second["carried"], second["external"]), ("2025/Q", dict(company=0, other=0), 0))
         # no account is abroad: they stay, and are found as what belongs to nothing
         self.assertEqual(kept(lossPots=losses), losses)
 
@@ -1415,8 +2028,112 @@ class EntriesTest(PageCalculationTest):
         """For the year that is not over: the tax on it is one of the next January."""
         made = data([row("2025/P/S", is_preliminary=True)], day="2025-12-31")
         results = self.results(made, exemptionOrders={"2025/P/S": 50})
-        self.assert_figures(results["rows"][0], exempted=50, tax=5.28)
+        self.assert_figures(results["rows"][0], exempted=50, tax=5.27)
         self.assertNotIn("gone", [finding["kind"] for finding in results["findings"]])
+
+    def test_the_orders_of_all_banks_are_added_up_year_by_year(self):
+        # 70 of each are taxable, in the year after the one of the base rate
+        made = data([row("2024/P/S"), row("2024/Q/S")])
+        entered = {"2025/P": 100, "2025/Q": 40, "2026/Q": 5}
+        orders = self.results(made, exemptionOrders=entered)["orders"]
+        self.assertEqual(sorted(orders), ["2024", "2025", "2026", "2027"])
+        self.assert_figures(orders["2024"], order=0, exempted=0, orderLeft=0)
+        self.assert_figures(orders["2025"], order=140, exempted=110, orderLeft=30)
+        self.assert_figures(orders["2026"], order=5, exempted=0, orderLeft=5)
+        # more is entered for a line than the banks have
+        more = self.results(made, exemptionOrders={"2025/P": 10, "2024/P/S": 60})["orders"]["2025"]
+        self.assert_figures(more, order=10, exempted=60, orderLeft=-50)
+        # all banks abroad have their amounts together: they count once
+        abroad = self.results(made, exemptionOrders=entered, abroad={"P": True, "Q": True})["orders"]["2025"]
+        self.assert_figures(abroad, order=140, exempted=140, orderLeft=0)
+
+    def test_the_sum_of_the_orders_names_the_accounts_that_are_a_part_of_it(self):
+        made = data([row("2024/P/S"), row("2024/Q/S")])
+
+        def accounts(abroad=(), **entered):
+            located = {name: True for name in abroad}
+            orders = self.results(made, exemptionOrders=entered, abroad=located)["orders"]
+            return [orders[year]["accounts"] for year in ("2024", "2025", "2026")]
+
+        # nothing is entered, and nothing is used: no account has an amount in the sums
+        self.assertEqual(accounts(), [[], [], []])
+        # an amount that is entered counts, also if nothing uses it; the other bank has none, and used none
+        self.assertEqual(accounts(**{"2025/P": 100, "2026/Q": 5}), [[], ["P"], ["Q"]])
+        self.assertEqual(accounts(**{"2025/P": 100, "2025/Q": 40}), [[], ["P", "Q"], []])
+        # in the order of the banks, which is the one of the file
+        self.assertEqual(accounts(**{"2025/Q": 40, "2025/P": 100})[1], ["P", "Q"])
+        # what is entered for a single line is used by its bank, also without an amount of the bank
+        self.assertEqual(accounts(**{"2024/Q/S": 60})[1], ["Q"])
+        # less than half a cent is shown as nothing
+        self.assertEqual(accounts(**{"2025/P": 0.004, "2025/Q": 0.005})[1], ["Q"])
+
+        # Abroad the amount is one for all: the second bank has it too, but it is a part of the sums only with an
+        # amount of its own, or if it uses some of the one that is entered at the first
+        self.assertEqual(accounts("PQ", **{"2025/P": 50})[1], ["P"])
+        self.assertEqual(accounts("PQ", **{"2025/P": 100})[1], ["P", "Q"])
+        self.assertEqual(accounts("PQ", **{"2025/P": 50, "2025/Q": 0.5})[1], ["P", "Q"])
+        # and the first one is no part of them if the amount is the other's, and all of it is used there
+        self.assertEqual(accounts("PQ", **{"2025/Q": 50, "2024/P/S": 0, "2024/Q/S": 50})[1], ["Q"])
+
+    def test_the_loss_pots_of_all_banks_are_added_up_year_by_year(self):
+        # two stocks: sold with a loss at one bank, and with a gain at the other
+        made = data(sales=[EventsTest.sale(-90), EventsTest.sale(50, portfolio="Q")])
+        entered = {"2025/P": {"other": 30, "external": 7}, "2025/Q": {"company": 4, "external": 20}}
+
+        def pots(**abroad):
+            results = self.results(made, lossPots=entered, fundTypes={"C": "company_share"}, **abroad)
+            self.assertEqual(list(results["pots"]), ["2025", "2026", "2027"])
+            return results["pots"]
+
+        each = pots()
+        # the gain uses what its own bank has: its 4 of stock losses, and the 20 from elsewhere
+        self.assert_figures(each["2025"], companyStart=4, companyNew=90, companyUsed=4, company=90)
+        self.assert_figures(each["2025"], otherStart=30, external=27, otherNew=0, otherUsed=20, other=37)
+        # the next year starts with what this one left
+        self.assert_figures(each["2026"], companyStart=90, company=90, otherStart=37, external=0, other=37)
+        # and so does the year after the running one, in which nothing is booked yet
+        self.assert_figures(each["2027"], companyStart=90, company=90, otherStart=37, external=0, other=37)
+
+        # abroad as well: the loss of the one does not lower the gain of the other
+        self.assertEqual(pots(abroad={"P": True, "Q": True}), each)
+
+    def test_the_sum_of_the_loss_pots_names_the_accounts_that_are_a_part_of_it(self):
+        # a gain on a fund at each of three banks, in the order of the file
+        made = data(sales=[EventsTest.sale(50, portfolio=name) for name in "RPQ"])
+
+        def accounts(**entered):
+            pots = self.results(made, lossPots=entered, fundTypes={"C": "other"})["pots"]
+            return [pots[year]["accounts"] for year in ("2025", "2026")]
+
+        # no bank has losses, so none is named: a gain alone is no amount of the pots
+        self.assertEqual(accounts(), [[], []])
+        # losses at the start that the gain uses up; and losses that are left for the next year as well
+        self.assertEqual(accounts(**{"2025/P": {"other": 50}}), [["P"], []])
+        self.assertEqual(accounts(**{"2025/P": {"company": 3}}), [["P"], ["P"]])
+        # losses from elsewhere, and in the order of the banks, which is the one of the file
+        self.assertEqual(accounts(**{"2025/Q": {"external": 20}, "2025/R": {"other": 80}}), [["R", "Q"], ["R"]])
+        # less than half a cent is shown as nothing
+        self.assertEqual(accounts(**{"2025/P": {"other": 0.004}, "2025/Q": {"other": 0.005}}), [["Q"], []])
+        # each of the figures counts: here only the new losses of the year, used up in it
+        lost = data(sales=[EventsTest.sale(-40), EventsTest.sale(50), EventsTest.sale(50, portfolio="Q")])
+        pots = self.results(lost, fundTypes={"C": "other"})["pots"]
+        self.assert_figures(pots["2025"], otherStart=0, otherNew=40, otherUsed=40, other=0)
+        self.assertEqual([pots[year]["accounts"] for year in ("2025", "2026")], [["P"], []])
+
+    def test_the_order_of_a_year_that_has_not_begun(self):
+        """The Vorabpauschale of the running year is taxed in the next January, with the order of that year."""
+        made = data([row("2026/P/S", is_preliminary=True)], day="2026-12-31")
+        results = self.results(made, exemptionOrders={"2027/P": 1000})
+        self.assert_figures(results["rows"][0], exempted=70, tax=0)
+        self.assert_figures(results["banks"][0]["years"][-1], year=2027, order=1000, exempted=70, orderLeft=930)
+        self.assertNotIn("gone", [finding["kind"] for finding in results["findings"]])
+        # nothing is taxed in the year after that one: its order belongs to nothing
+        later = self.results(made, exemptionOrders={"2028/P": 1000})
+        self.assertIn({"kind": "gone", "count": 1}, later["findings"])
+        # no fund: the line of the year is there all the same, and nothing is used
+        none = self.results(made, exemptionOrders={"2027/P": 1000}, fundTypes={"S": "company_share"})
+        self.assert_figures(none["banks"][0]["years"][-1], year=2027, order=1000, exempted=0, orderLeft=1000)
+        self.assertNotIn("gone", [finding["kind"] for finding in none["findings"]])
 
     def test_a_payment_is_added_and_removed(self):
         _, kept = self.entered(("add", self.A, "tax", 5), ("add", self.A, "tax", 5), ("add", self.B, "tax", None))
@@ -1488,18 +2205,25 @@ class EntriesTest(PageCalculationTest):
             income=[income(2025, "P", 10)],
             arrivals=[{"id": "in", "sources": ["out"]}, {"id": "in2", "sources": ["out"]}],
             departures=[{"id": "moved", "choices": ["old", "young"]}],
+            booked=["old", "young", "moved"],
         )
         good = {
-            "lossPots": {"2024/P": {"company": 5}, "2026/Q": {"other": 0}},
-            "exemptionOrders": {self.A: 5, "2024/P": 1000, "abroad/2026": 0},
+            # also of the next year, which has a line for what is carried into it
+            "lossPots": {"2024/P": {"company": 5}, "2026/Q": {"other": 0}, "2027/P": {"external": 2}},
+            # of a bank in a year, and what was used of it for a Vorabpauschale, a sale and an income
+            "exemptionOrders": {self.A: 5, "2024/P": 1000, "2026/Q": 0, "sale0": 3, "income0": 0},
+            # the same of the losses
+            "coveredLosses": {self.A: 5, "sale0": 3, "income0": 0},
             "countedLumpSums": {self.A: 0},
             "taxTransactions": {self.A: ["tax"], "sale0": ["tax"]},
             "taxAmounts": {self.A: {"tax": 5}, "sale0": {"tax": 3}},
             "deliveries": {"in": {"from": "out"}, "in2": {"on": "2020-01-01"}},
             "transfers": {"moved": {"old": 3}},
-            # a security, its bank, a payment, a sale, and all sales of a bank
-            "remarks": {self.A: "a", "2024/P": "b", "tax": "c", "sale0": "d", "events/2025/P": "e"},
-            "owedTaxes": {"sale0": 5, "income0": 0},
+            # a security, its bank, a payment, a sale, all sales of a bank, its loss pots, and a tranche
+            "remarks": {
+                self.A: "a", "2024/P": "b", "tax": "c", "sale0": "d", "events/2025/P": "e", "pots/2025/P": "f",
+                "tranche/old": "g", "external/2026/P": "h", "pots/2024": "i",
+            },
         }
         self.assertEqual(self.entered(("gone",), **file, **good)[0], [[]])
 
@@ -1507,27 +2231,46 @@ class EntriesTest(PageCalculationTest):
             return {**good, name: {**good.get(name, {}), **more}}
 
         for name, more in (
-            # before the first year of the securities account, after the running one, and one that is gone
+            # before the first year of the securities account, after the next one, and one that is gone
             ("lossPots", {"2023/P": {"company": 1}}),
-            ("lossPots", {"2027/P": {"company": 1}}),
-            # all banks abroad have no loss pots of their own
+            ("lossPots", {"2028/P": {"company": 1}}),
+            # entered for all banks abroad together, and no bank is abroad
             ("lossPots", {"abroad/2025": {"external": 1}}),
             ("lossPots", {"2024/R": {"company": 1}}),
             ("countedLumpSums", {"2020/P/S": 0}),
-            ("owedTaxes", {"gone": 1}),
-            ("owedTaxes", {self.A: 1}),
+            ("coveredLosses", {"2020/P/S": 1}),
+            ("coveredLosses", {"gone": 1}),
+            # only of a single line
+            ("coveredLosses", {"2024/P": 1}),
+            ("coveredLosses", {"external/2025/P": 1}),
             ("exemptionOrders", {"2020/P/S": 1}),
             ("exemptionOrders", {"2023/P": 1}),
-            ("exemptionOrders", {"abroad/2027": 1}),
+            ("exemptionOrders", {"abroad/2025": 1}),
+            # of the next year, in which nothing is taxed: the loss pots have a line for it, the order has none
+            ("exemptionOrders", {"2027/P": 1}),
+            ("exemptionOrders", {"2028/P": 1}),
+            ("exemptionOrders", {"gone": 1}),
             ("taxTransactions", {"2020/P/S": ["tax"]}),
             ("taxTransactions", {self.A: ["tax", "gone"]}),
+            # no tax is owed for losses from elsewhere
+            ("taxTransactions", {"external/2025/P": ["tax"]}),
+            ("taxAmounts", {"external/2025/P": {"tax": 1}}),
             ("taxAmounts", {"2020/P/S": {"tax": 1}}),
             ("deliveries", {"gone": {"from": "out"}}),
             ("transfers", {"gone": {"old": 1}}),
             ("transfers", {"moved": {"old": 3, "gone": 1}}),
             ("remarks", {"2020/P/S": "x"}),
             ("remarks", {"2024/R": "x"}),
-            ("remarks", {"events/2024/P": "x"}),
+            ("remarks", {"events/2023/P": "x"}),
+            ("remarks", {"external/2028/P": "x"}),
+            ("remarks", {"pots/2023/P": "x"}),
+            ("remarks", {"pots/old": "x"}),
+            ("remarks", {"pots/2023": "x"}),
+            ("remarks", {"external/2025": "x"}),
+            ("remarks", {"tranche/gone": "x"}),
+            ("remarks", {"tranche/2024/P": "x"}),
+            # a tranche is meant only with its kind
+            ("remarks", {"old": "x"}),
             # of a tax return, and no bank is abroad
             ("remarks", {"abroad/2024": "x"}),
             ("remarks", {"return/2025": "x"}),
@@ -1574,19 +2317,19 @@ class EntriesTest(PageCalculationTest):
             "fundTypes": ["S"], "abroad": "all", "lossPots": 7,
             "countedLumpSums": {self.A: "5"}, "exemptionOrders": {self.A: None},
             "taxTransactions": {self.A: "tax"}, "taxAmounts": {self.A: 3}, "removedTaxes": 4,
-            "taxRate": "high", "baseRates": "none", "owedTaxes": {"sale0": "5"},
+            "flatTax": "high", "surcharge": [5], "taxRate": 30, "baseRates": "none", "owedTaxes": {"sale0": "5"},
             "transfers": {"moved": None}, "deliveries": {"in": 3, "in2": None},
         }  # fmt: skip
         made = data(
             [row(self.A)],
             [payment("tax", 18.46, self.A)],
-            sales=[{**SalesTest.sale(lot(1, 100)), "booked": 7.39}],
+            sales=[{**SalesTest.sale(lot(1, 100)), "booked": 7.38}],
             arrivals=[{"id": name, "sources": [], "isLikelyMoved": True} for name in ("in", "in2")],
             departures=[{"id": "moved", "choices": ["old"]}],
         )
         results = self.results(made, **garbage)
         self.assert_figures(results["rows"][0], lumpSum=100, tax=18.46, paid=18.46, status="paid", isEntered=False)
-        self.assert_figures(results["events"][0], tax=7.39, status="paid", isEntered=False)
+        self.assert_figures(results["events"][0], tax=7.38, status="paid")
         self.assertEqual([finding["kind"] for finding in results["findings"]], ["delivery", "delivery"])
 
 

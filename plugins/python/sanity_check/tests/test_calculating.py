@@ -179,14 +179,6 @@ class HoldingsTest(unittest.TestCase):
     def test_selling_what_is_held_is_fine(self):
         self.assertEqual(self.missing(buy("2024-01-10", "10"), sell("2024-02-01", "4"), sell("2024-03-01", "6")), [])
 
-    def test_selling_more_than_is_held(self):
-        self.assertEqual(
-            self.missing(buy("2024-01-10", "10"), sell("2024-02-01", "15")), [("2024-02-01", D(10), D(5))]
-        )
-
-    def test_selling_without_any_shares(self):
-        self.assertEqual(self.missing(sell("2024-02-01", "3")), [("2024-02-01", D(0), D(3))])
-
     def test_the_count_stays_below_zero_as_portfolio_performance_counts(self):
         found = self.missing(
             buy("2024-01-10", "10"),

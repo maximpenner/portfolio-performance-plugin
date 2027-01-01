@@ -66,8 +66,8 @@ part of the repository, are in the folder `local/` beside it, see
 ## The version of the repository
 
 `VERSION` has the version of the plugin system, which is this repository as a
-whole: `0.3.0` at present. A commit that changes what PP or a plugin does raises
-the second number by one, `0.3.0` after `0.2.0`; one that changes only documents
+whole: `0.4.0` at present. A commit that changes what PP or a plugin does raises
+the second number by one, `0.4.0` after `0.3.0`; one that changes only documents
 or tests leaves it. It is there for people, nothing is compared with it. The
 shared files, a part of the repository, have
 [a version of their own](writing-a-plugin.md#the-version-of-the-shared-files),
@@ -170,8 +170,8 @@ checks everything that needs no PP:
   Java code names, and the example and the documents there fit them,
 - `plugins/plugins.json`, the plugin folders and the table in the README
   agree, and every plugin in the list has its settings (`plugin.json`), as
-  `docs/api/plugin.schema.json` defines them, and fits the version of
-  `plugins/shared/`,
+  `docs/api/plugin.schema.json` defines them, and fits the versions of the
+  input and of `plugins/shared/`,
 - `VERSION` has a version, and what `plugins/shared/version.json` says about the
   shared files is true,
 - the files of the graphical elements exist,

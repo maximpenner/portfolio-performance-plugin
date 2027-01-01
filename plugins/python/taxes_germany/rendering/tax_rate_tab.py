@@ -1,21 +1,25 @@
-"""The tab "Tax Rate": the tax rate, and the base rate of a year for which ``rules.py`` has none yet.
+"""The tab "Tax Rate": the two rates of the tax, and the base rate of a year for which ``rules.py`` has none yet.
 
 ``tax_rate_tab.js`` connects the fields with the entries.
 """
 
 from decimal import Decimal
-from typing import Any, Tuple
+from typing import Any, Sequence, Tuple
 
-from render import Formatter, Markup, button, element, fields, markup, notice, paragraph, text_input
+from render import Formatter, Markup, button, element, fields, markup, notice, text_input
 
 from calculating import Results
 from calculating.lump_sum import rules
 
 from . import labels
-from .figures import open_again_notice
+from .figures import introduction, open_again_notice
 
-# each gets a button; the first one counts until another one is entered
-_TAX_RATES = (rules.TAX_RATE, rules.TAX_RATE_CHURCH_8, rules.TAX_RATE_CHURCH_9, Decimal(0))
+# Each rate has a field, by the name of its entry in entries.js. Each of its rates gets a button; the first one
+# counts until another one is entered
+_TAX_RATES = (
+    ("flatTax", labels.FLAT_TAX, labels.FLAT_TAX_HINT, (rules.FLAT_TAX, Decimal(0))),
+    ("surcharge", labels.SURCHARGE, labels.SURCHARGE_HINT, (rules.SOLIDARITY_SURCHARGE, Decimal(0))),
+)
 
 
 def tax_rate_tab(results: Results, this_year: int, formatter: Formatter) -> Markup:
@@ -24,21 +28,21 @@ def tax_rate_tab(results: Results, this_year: int, formatter: Formatter) -> Mark
 
     without = rules.years_without_base_rate(this_year)
     return markup(
-        paragraph(labels.TAX_RATE_INTRODUCTION, muted=True),
+        introduction(labels.TAX_RATE_INTRODUCTION),
         open_again_notice() if without else "",
-        fields([_tax_rate(formatter), *(_base_rate(year) for year in without)]),
+        fields([*(_tax_rate(formatter, *rate) for rate in _TAX_RATES), *(_base_rate(year) for year in without)]),
     )
 
 
-def _tax_rate(formatter: Formatter) -> Tuple[Any, ...]:
+def _tax_rate(formatter: Formatter, name: str, label: str, hint: str, rates: Sequence[Decimal]) -> Tuple[Any, ...]:
     def in_percent(rate: Decimal) -> str:
         """As it stands in the field."""
         return formatter.plain(rate * 100, fewest=0)
 
-    field_id = "tax-rate"
+    field_id = "tax-rate-%s" % name
     field = element(
         "span",
-        text_input(value=in_percent(_TAX_RATES[0]), numeric=True, id=field_id, data_tax_part="tax-rate"),
+        text_input(value=in_percent(rates[0]), numeric=True, id=field_id, data_tax_rate_of=name),
         # each enters its rate; the script shows the one pressed that counts
         *(
             button(
@@ -46,11 +50,11 @@ def _tax_rate(formatter: Formatter) -> Tuple[Any, ...]:
                 data_tax_percent=(rate * 100).normalize(),
                 aria_pressed="false",
             )
-            for rate in _TAX_RATES
+            for rate in rates
         ),
         class_="tax-line",
     )
-    return field_id, labels.TAX_RATE, field, labels.TAX_RATE_HINT % tuple(in_percent(rate) for rate in _TAX_RATES)
+    return field_id, label, field, hint % tuple(in_percent(rate) for rate in rates)
 
 
 def _base_rate(year: int) -> Tuple[Any, ...]:

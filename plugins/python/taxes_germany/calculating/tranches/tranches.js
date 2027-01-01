@@ -12,6 +12,8 @@ window.ppTaxTranches = (function () {
     'use strict';
 
     const MONTHS = 12;
+    // less than this is shown as nothing
+    const NOTHING = window.ppTaxCents.NOTHING;
 
     /** The sum of a figure; null if one of the results does not have it, or if there is none. */
     function sumOf(results, figure) {
@@ -19,9 +21,15 @@ window.ppTaxTranches = (function () {
         return isComplete ? results.reduce((sum, result) => sum + result[figure], 0) : null;
     }
 
-    /** The sum of what is known of it; null if nothing is. */
+    /**
+     * The sum of what is known of it; null if nothing is. Also if something is not known and the rest adds up to
+     * nothing: that is no 0.
+     */
     function sumOfKnown(results, figure) {
-        return sumOf(results.filter((result) => result[figure] !== null), figure);
+        const known = results.filter((result) => result[figure] !== null);
+        const sum = sumOf(known, figure);
+
+        return known.length < results.length && sum !== null && sum < NOTHING ? null : sum;
     }
 
     /**
@@ -75,11 +83,12 @@ window.ppTaxTranches = (function () {
      *        same form as the others
      * @param {Array<{counted: number, countedShares: number, isFund: boolean, tax: (number|null), paid: number,
      *        open: (number|null)}>} rows - the same, with the tax on each row, and what is paid and still open of it
-     * @returns {{perShare: number, paid: number, open: (number|null), expected: (number|null), years: Array<object>,
-     *        running: (object|null)}} perShare: what a sale deducts for one share. The rest is for all shares: paid
-     *        and open of the tax on all years, and what is expected for the running one, which is in neither of the
-     *        two. The years are those of yearOf(). One whose tax is not known is left out of the sum; null: none is
-     *        known
+     * @returns {{perShare: number, isComplete: boolean, paid: number, open: (number|null),
+     *        expected: (number|null), years: Array<object>, running: (object|null)}} perShare: what a sale deducts
+     *        for one share; isComplete: that is the Vorabpauschale of all its years, none of them cannot be
+     *        calculated. The rest is for all shares: paid and open of the tax on all years, and what is expected for
+     *        the running one, which is in neither of the two. The years are those of yearOf(). One whose tax is not
+     *        known is left out of the sum, see sumOfKnown()
      */
     function carriedBy(lot, rows) {
         const years = lot.years.map((year) => yearOf(lot, year, rows));
@@ -87,6 +96,7 @@ window.ppTaxTranches = (function () {
 
         return {
             perShare: deductedOf(lot, rows),
+            isComplete: years.every((year) => year.lumpSum !== null),
             paid: years.reduce((sum, year) => sum + year.paid, 0),
             open: years.length === 0 ? 0 : sumOfKnown(years, 'open'),
             expected: running === null ? 0 : running.tax,
@@ -115,25 +125,26 @@ window.ppTaxTranches = (function () {
      * What a lot is worth at a price, against what it cost and what was taxed before.
      *
      * @param {{shares: number, cost: (number|null)}} lot - cost: of one share with its fees; null if unknown
-     * @param {number} deducted - the Vorabpauschale of one share, of all years
+     * @param {number|null} deducted - the Vorabpauschale of one share, of all years; null if that of a year is not
+     *        known
      * @param {number|null} price - of one share now; null if unknown
      * @returns {{cost: (number|null), value: (number|null), change: (number|null), changePercent: (number|null),
-     *        deducted: number, gain: (number|null)}} change: against the cost, before the Vorabpauschale is deducted;
-     *        gain: after it. null: a figure is missing
+     *        deducted: (number|null), gain: (number|null)}} change: against the cost, before the Vorabpauschale is
+     *        deducted; gain: after it. null: a figure is missing
      */
     function valueOf(lot, deducted, price) {
         const cost = lot.cost === null ? null : lot.cost * lot.shares;
         const value = price === null ? null : price * lot.shares;
         const change = cost === null || value === null ? null : value - cost;
-        const gain = change === null ? null : change - deducted * lot.shares;
+        const ofAll = deducted === null ? null : deducted * lot.shares;
 
         return {
             cost: cost,
             value: value,
             change: change,
             changePercent: partOf(cost, change),
-            deducted: deducted * lot.shares,
-            gain: gain,
+            deducted: ofAll,
+            gain: change === null || ofAll === null ? null : change - ofAll,
         };
     }
 
@@ -143,7 +154,7 @@ window.ppTaxTranches = (function () {
         ['cost', 'value', 'change', 'deducted', 'gain', 'paid'].forEach(function (figure) {
             total[figure] = sumOf(results, figure);
         });
-        // a security without a price at the start of a year does not hide the tax on all others
+        // a security without a price at the start of a year does not hide the tax on all others, see sumOfKnown()
         ['open', 'expected'].forEach((figure) => { total[figure] = sumOfKnown(results, figure); });
         total.changePercent = partOf(total.cost, total.change);
         return total;

@@ -1,7 +1,8 @@
 /*
- * Writes the results, the type of each security and the tax rate into their
- * places, made by figure(), type_name(), tax_free_part() and tax_rate() in
- * figures.py. Texts, tables and fields are up to the script of their tab.
+ * Writes the results, the accounts in a sum, the type of each security and the
+ * tax rate into their places, made by figure(), accounts_in(), type_name(),
+ * tax_free_part() and tax_rate() in figures.py. Texts, tables and fields are up
+ * to the script of their tab.
  */
 (function () {
     'use strict';
@@ -15,9 +16,12 @@
     const PERCENT = { decimals: 2, factor: 100, unit: '%', withPlus: true, isColored: true };
 
     const write = page.fields.cells('tax', {
-        // of a Vorabpauschale, and most of it also of a sale
+        // of a Vorabpauschale, and most of it also of a sale, a dividend and interest
+        estimated: AMOUNT,
+        estimatedTaxable: AMOUNT,
         lumpSum: AMOUNT,
         taxable: AMOUNT,
+        estimatedTax: AMOUNT,
         losses: AMOUNT,
         exempted: AMOUNT,
         tax: AMOUNT,
@@ -30,11 +34,19 @@
         deducted: AMOUNT,
         gain: GAIN,
         expected: AMOUNT,
-        // of the loss pots of a year
-        companyGains: GAIN,
-        otherGains: GAIN,
+        // of the loss pots of a year; the fields of an account show what it starts with
+        companyStart: AMOUNT,
+        otherStart: AMOUNT,
+        external: AMOUNT,
+        companyNew: AMOUNT,
+        companyUsed: AMOUNT,
         company: AMOUNT,
+        otherNew: AMOUNT,
+        otherUsed: AMOUNT,
         other: AMOUNT,
+        // of the exemption order of a year; "exempted" is above
+        order: AMOUNT,
+        orderLeft: AMOUNT,
         // of a payment
         left: AMOUNT,
     });
@@ -43,14 +55,28 @@
         Object.keys(totals).forEach((name) => write(name, totals[name]));
     }
 
+    const accounts = page.all('[data-tax-accounts]');
+
+    /** The names of the accounts in the sums of a year, in the order of every tab. */
+    function writeAccounts(results) {
+        accounts.forEach(function (place) {
+            // "pots/<year>" or "orders/<year>", as the sums themselves
+            const [sums, year] = place.dataset.taxAccounts.split('/');
+            const inSums = results[sums][year] ? results[sums][year].accounts : [];
+            const names = page.byAccount(inSums, (account) => account).map((account) => data.names[account]);
+
+            place.textContent = names.join(', ');
+        });
+    }
+
     page.show(function (results) {
         results.rows.forEach((row) => write(row.id, row));
         writeAll(results.years);
         writeAll(results.accounts);
 
         results.events.forEach((event) => write(event.id, event));
-        writeAll(results.eventYears);
-        writeAll(results.eventAccounts);
+        writeAll(results.taxedYears);
+        writeAll(results.taxedAccounts);
 
         data.positions.forEach(function (position, place) {
             write(position.id, results.positions[place].total);
@@ -58,9 +84,10 @@
         });
         write('held', results.held);
 
-        results.banks.forEach((bank) => bank.years.forEach(
-            (year) => year.shares.forEach((share) => write('pots/' + share.id, share))
-        ));
+        results.banks.forEach((bank) => bank.years.forEach((year) => write('pots/' + year.id, year)));
+        Object.keys(results.orders).forEach((year) => write('orders/' + year, results.orders[year]));
+        Object.keys(results.pots).forEach((year) => write('pots/' + year, results.pots[year]));
+        writeAccounts(results);
 
         data.payments.forEach(function (payment) {
             const assigned = results.payments[payment.id];

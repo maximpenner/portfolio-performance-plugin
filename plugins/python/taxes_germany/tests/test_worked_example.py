@@ -65,7 +65,7 @@ class WorkedExampleTest(unittest.TestCase):
     def test_the_second_year_belongs_to_both_banks(self):
         rows = {row["id"]: row for row in results_of(example())["rows"]}
 
-        self.assertEqual((rows["2024/P/S"]["lumpSum"], rows["2024/P/S"]["tax"]), (158.7, 29.3))
+        self.assertEqual((rows["2024/P/S"]["lumpSum"], rows["2024/P/S"]["tax"]), (158.7, 29.29))
         self.assertEqual((rows["2024/Q/S"]["lumpSum"], rows["2024/Q/S"]["tax"]), (105.8, 19.53))
         self.assertEqual(rows["2024/Q/S"]["status"], "open")
 
@@ -86,15 +86,18 @@ class WorkedExampleTest(unittest.TestCase):
         self.assertEqual(carried(results)[-1], (42.39, 7.83))
 
     def test_what_is_still_open_of_the_second_year_and_expected_for_the_third(self):
-        amount = replace(TAX.amount, amount=Decimal("29.30"))
+        amount = replace(TAX.amount, amount=Decimal("29.29"))
         taken = replace(TAX, uuid="2025", date_time=datetime(2025, 1, 15), amount=amount, note="Vorabpauschale 2024")
         results = results_of(example(taken))
-        # bank P took its 29.30. Nothing is known of the 19.53 of bank Q, which has a half of its shares left
+        # bank P took its 29.29. Nothing is known of the 19.53 of bank Q, which has a half of its shares left
         self.assertEqual(carried(results, "open"), [(0,), (0,), (9.77,)])
         self.assertEqual(carried(results, "expected"), [(17.0,), (21.25,), (12.75,)])
 
     def test_what_is_taxed_before_only_moves_the_tax(self):
-        """Without an exemption order the tax on the Vorabpauschale and on the sale is that on the whole gain."""
+        """Without an exemption order the tax on the Vorabpauschale and on the sale is that on the whole gain.
+
+        But for a cent: a bank rounds each tax it takes.
+        """
         (sold,) = data_of(example())["sales"][0]["lots"]
         for entered in ({}, {"2024/Q/S": 0}, {"2023/P/S": 0, "2024/Q/S": 0}, {"2024/Q/S": 300}):
             results = results_of(example(), countedLumpSums=entered)
@@ -102,7 +105,7 @@ class WorkedExampleTest(unittest.TestCase):
             before = sum(year["lumpSum"] for year in years) * 0.7 * 0.26375
             tax = taxed_of_the_sale(results)["tax"]
 
-            self.assertAlmostEqual(before + tax, 30 * (140 - 100) * 0.7 * 0.26375, places=6)
+            self.assertAlmostEqual(before + tax, 30 * (140 - 100) * 0.7 * 0.26375, delta=0.01)
 
 
 if __name__ == "__main__":

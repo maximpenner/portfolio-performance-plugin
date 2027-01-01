@@ -97,22 +97,14 @@ def _payment(currency: str) -> Markup:
 
 
 def _pots(currency: str) -> Markup:
-    columns = [
-        Column(labels.DATE),
-        Column(labels.TYPE),
-        Column(labels.SECURITY),
-        *_amounts((labels.TAXABLE, labels.LOSS_POTS, labels.TAX_WITHOUT_ORDER), currency),
-    ]
+    amounts = (
+        labels.TAXABLE, labels.LOSS_POTS, labels.TAX_WITHOUT_ORDER, labels.COMPANY_LOSSES, labels.OTHER_LOSSES
+    )
+    columns = [Column(labels.DATE), Column(labels.TYPE), Column(labels.SECURITY), *_amounts(amounts, currency)]
 
     return markup(
         _values("pots-values", [("bank", labels.BANK), ("year", labels.YEAR)]),
-        # the script shows one of both: several banks abroad use their losses together
-        _table(
-            "pots-steps",
-            [*columns, *_amounts((labels.COMPANY_LOSSES, labels.OTHER_LOSSES), currency)],
-            introduction(labels.POTS_WINDOW_INTRODUCTION),
-        ),
-        _table("pots-share", columns, introduction(labels.SHARE_WINDOW_INTRODUCTION)),
+        _table("pots-steps", columns, introduction(labels.POTS_WINDOW_INTRODUCTION)),
     )
 
 

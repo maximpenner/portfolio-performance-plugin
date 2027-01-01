@@ -1,7 +1,8 @@
 # The tax payments in the plugin `taxes_germany`
 
-Which tax was paid for which Vorabpauschale, and for which
-[sale](#sales-and-income). Portfolio Performance (PP) knows that a tax was booked, and
+What is owed for everything that is taxed, a Vorabpauschale, a
+[sale, a dividend or interest](#sales-and-income), and which tax was paid for it.
+Portfolio Performance (PP) knows that a tax was booked, and
 often for which security, but not what it was for. This document says how the plugin finds
 that out, and what can be entered where it cannot. The overview of the plugin is
 [taxes-germany.md](taxes-germany.md).
@@ -67,7 +68,7 @@ so:
 
 The imports of PP write the word only for a few banks, for example Comdirect,
 ebase and Trade Republic. For most others the note has the number of the document,
-or there is none. The tab **Tax Payments** therefore lists what is probably the
+or there is none. The tab **Taxable Events** therefore lists what is probably the
 tax on a Vorabpauschale. All of this has to fit:
 
 - it is a tax, not a refund, and it was booked with a security;
@@ -90,7 +91,7 @@ are listed.
 
 ## By hand
 
-There are two ways, both in the tab **Tax Payments**.
+There are two ways, both in the tab **Taxable Events**.
 
 **For one security**: click **Assign** beside the payment, under **All tax payments** in
 the year in which it was booked. Once the payment is assigned to something, the button is
@@ -100,15 +101,17 @@ securities account, and click **Add**. Those of the security that was booked com
 the list, and [sales and income](#sales-and-income) last. What the payment is assigned to
 already stays, also if that was done automatically.
 
-**For all funds of a bank**: under **Owed and paid: Vorabpauschale**, open the year of the
-base rate and in it the securities account, enter the reference there, and click **Add**. That helps with
-a bank that takes one amount for all funds. A click on a reference in the tab, or in the plugins
+**For all funds of a bank**: under **Owed and paid**, open the year in which the bank took
+the tax, which is the one after the year of the base rate, and in it the securities
+account. Enter the reference in its last line, **Total**, and click **Add**. That helps with
+a bank that takes one amount for all funds. Each line except **External losses** has the
+same fields, for a payment that was for it alone. A click on a reference in the tab, or in the plugins
 `all_transactions` and `search_transactions`, copies it, see
 [references.md](../../../../docs/references.md). Once a reference is typed, a box beside
 the field shows [the transaction](#what-a-reference-stands-for). The amount is split over
-the funds by the tax that is still open. If no amount is entered, it is what is still
+the lines by the tax that is still open. If no amount is entered, it is what is still
 open; or the whole payment, if that is less or
-[about the same](vorabpauschale.md#the-tab-vorabpauschale). Where no tax is open, or none
+[about the same](#status). Where no tax is open, or none
 is known, the amount has to be entered; of a refund it is then all that is left of it.
 
 - **Amount** is the part of the payment that was for this. In the window of a
@@ -121,7 +124,7 @@ is known, the amount has to be entered; of a refund it is then all that is left 
   other, and all of them are added up.
 - Taxes, tax refunds, deposits and withdrawals can be assigned. A refund and a deposit
   count below zero: something came back. A deposit and a withdrawal are listed once
-  their reference was entered under one of the two lists **Owed and paid**.
+  their reference was entered under **Owed and paid**.
 
 ```
                                fund A      fund B      fund C
@@ -147,25 +150,28 @@ in 2025, and the tax is paid in 2026 with the tax return for 2025, see
 1. In the tab **Location**, choose **abroad** for the securities account.
 2. Book the payment to the tax office in PP, as **Taxes** or as **Withdrawal**, and
    copy its reference.
-3. In the tab **Tax Payments**, under **Owed and paid: Vorabpauschale**, open the year of
-   the base rate and in it the securities account: it says in which year the tax is
-   paid. Enter the reference, and how much of the payment was for the Vorabpauschale. If
-   there were several payments, add one after the other.
-4. If the tax return was for several banks abroad, enter the same reference at each of
+3. In the tab **Taxable Events**, under **Owed and paid**, open the year for which the tax
+   return was made, and in it the securities account. Its lines are what the tax return
+   has of this bank: the Vorabpauschale of the year before, and the sales, dividends and
+   interest of the year.
+4. Enter the reference in its last line, **Total, tax return for** the year, and how much
+   of the payment was for this bank. If there were several payments, add one after the
+   other.
+5. If the tax return was for several banks abroad, enter the same reference at each of
    them, with its part.
-5. The rest of the same payment was for [sales and income](#sales-and-income): enter the
-   reference there too.
 
-The tax office does not say how much of its amount was for the Vorabpauschale.
-If it is not known, the field **Amount** can stay empty: then it is the tax that is
-still open by the calculation of the plugin. What the tax return comes to as a whole, with
-sales, dividends and interest, is in the tab [Loss Pots](loss-pots.md#the-tab-loss-pots),
-column **Tax without exemption order**: the sum of all securities accounts abroad.
+The tax office does not say how much of its amount was for one bank. If it is not known,
+the field **Amount** can stay empty: then it is the tax that is still open by the
+calculation of the plugin. The sum of these last lines of all securities accounts abroad is
+what the plugin has for the tax return as a whole. The tax office can come to less,
+because it sets off a loss at one bank abroad against a gain at another, see
+[loss-pots.md](loss-pots.md#what-is-not-covered).
 
-The amount is split over the funds of the securities account, by the tax
-that is still open. Each part is entered as an amount of its own, can be changed in the
-window of the payment, and is marked **with the tax return**. The window of a tranche
-shows it with the reference, also after the shares were moved.
+The amount is split over the lines of the securities account, by the tax that is still
+open. Each part is entered as an amount of its own, can be changed in the window of the
+payment, and is marked **with the tax return**. A payment can also be added to a single
+line. The window of a tranche shows what was paid for its Vorabpauschale with the
+reference, also after the shares were moved.
 
 ```
 Vorabpauschale 2024, a fund at each of two banks  tax 19.53 and 9.23, together 28.76
@@ -181,34 +187,42 @@ what is left, "For other taxes"                   783.64
   still entered above zero. What is left is then further below zero than the
   refund: that much would have come back without the Vorabpauschale.
 - Before the year in which the tax return can be made, the tax is
-  [not due yet](vorabpauschale.md#the-tab-vorabpauschale), and needs no attention.
+  [not due yet](#status), and needs no attention.
 - A tax with the word "Vorabpauschale" and a security is assigned
   automatically also for a bank abroad.
 
 ## Sales and income
 
-**Owed and paid: sales and income** lists every sale, and each dividend and interest of a
-bank abroad: the tax that is owed for it, what was paid, and what is still open. When the
-tax is paid depends on the bank:
+**Owed and paid** lists every sale, dividend and interest: the tax that is owed for it,
+what was paid, and what is still open. When the tax is paid depends on the bank:
 
-| Sale | With a gain | With a loss |
+| At a bank | A gain, a dividend or interest | A sale with a loss |
 |---|---|---|
-| at a bank in Germany | the bank takes the tax at once. The tax that PP has booked with the sale counts as paid, nothing is to do | nothing is owed. If tax was taken earlier in the same year, a part of it comes back: the tax owed is below zero |
-| at a bank abroad | the tax is **pending** until it was paid with the tax return in the next year, and the payment was added | nothing is owed. The loss lowers the other gains in the tax return |
+| in Germany | the bank takes the tax at once. The tax that PP has booked with the transaction counts as paid, nothing is to do | nothing is owed. If tax was taken earlier in the same year, a part of it comes back: the tax owed is below zero |
+| abroad | the tax is **pending** until it was paid with the tax return in the next year, and the payment was added | nothing is owed. The loss lowers the other gains of this securities account in the tax return |
 
-**The tax owed** is the tax on what the losses leave of the gain, as **Details** in the tab
-[Loss Pots](loss-pots.md#the-tab-loss-pots) shows it. An exemption order is not
-known here. If the bank or the tax office calculated another amount, enter it in the field
-**Tax owed**: below zero if tax comes back. It counts in this list. It changes nothing in
-the tab **Loss Pots**, and nothing for another sale. An empty field shows the calculated
-amount again.
+**The tax owed** is the tax on what the losses and the exemption order leave of the gain or
+the income. It is calculated and cannot be entered. If the bank calculated something else,
+that is said by what it is calculated from:
+
+- **What the losses or the exemption order covered** of a line is entered in the columns
+  **Covered by losses** and **Covered by exemption order**. This is what the bank used of
+  its pools, so the other lines, and what is left in the tabs **Loss Pots** and
+  **Exemption Order**, follow from it; see
+  [loss-pots.md](loss-pots.md#if-the-bank-used-another-amount) and
+  [exemption-order.md](exemption-order.md#if-the-bank-used-another-amount).
+- **Another amount of a Vorabpauschale**, or none, is entered as
+  **Vorabpauschale overwrite** in the tab **Vorabpauschale**: the tax here follows from it,
+  and so does [what a later sale deducts](vorabpauschale.md#what-counts).
+
+An empty field for what is covered shows the calculated amount again.
 
 **A payment is added** by its reference, as everywhere in this tab:
 
-- **In the line of a sale**, for this one.
-- **In the last line of a bank abroad**, "Total, tax return", for all its sales and income of
-  the year. The amount is split over those that are still open, by what is open of each. If
-  the tax return was for several banks, enter the reference at each of them, with its part.
+- **In a line**, for this one.
+- **In the last line** of the securities account, for everything in it. The amount is split
+  over the lines that are still open, by what is open of each. If a tax return was for
+  several banks, enter the reference at each of them, with its part.
 - **In the window of the payment**, one after the other.
 - A sale can have several payments, for example two instalments, and a payment can be for
   several sales.
@@ -219,73 +233,107 @@ amount again.
 - **A tax refund** is added the same way and lowers what was paid. It can be for a loss that
   brings back tax, or for a sale of which the bank took too much, for example because the
   exemption order was only used in the tax return. In the first case the tax owed is below
-  zero already, in the second one it is entered.
+  zero already. In the second one enter the order in the tab **Exemption Order**: the tax
+  owed then is lower by the refund.
 
 ```
                                       owed      booked    payments    status
-gain, bank in Germany               195.18      195.18                paid
-loss after it, bank in Germany      -47.48        0.00                tax comes back
-    with the refund                 -47.48        0.00      -47.48    paid
+gain, bank in Germany               195.17      195.17                paid
+loss after it, bank in Germany      -47.47        0.00                tax comes back
+    with the refund                 -47.47        0.00      -47.47    paid
 gain, bank abroad                    73.85        0.00                pending: tax return
     first instalment                 73.85        0.00       40.00    pending: tax return
     second instalment                73.85        0.00       33.85    paid
 ```
 
-| Status | Meaning |
-|---|---|
-| paid | about the tax owed was paid: a tenth more or less, or 1 in the currency of the file |
-| another amount was paid | the difference is larger. With a bank abroad only if too much was paid, or a refund was added where none was owed |
-| open | a bank in Germany should have taken tax, and PP has none booked with the sale |
-| pending: tax return | with a bank abroad: not paid yet, or only a part |
-| tax comes back | a loss brings back tax, and no refund was added |
-| no tax due | the losses cover the gain, or the sale was one with a loss |
-| cannot be calculated | the gain or the amount is not known: a cost or an exchange rate is missing |
+What each [status](#status) means is said below.
 
-To check are those that are open, that were paid with another amount, or that are still
-pending once the year is over. A dividend or interest that cannot be calculated is one too;
-a sale whose gain is not known has a line of its own in the tab **Checks**. Tax that comes
-back is not missed: a bank often lowers the tax of the next sale by it instead of booking a
-refund. The next sale then says that another amount was paid: enter what the bank took as
-its **Tax owed**, and 0 for the loss.
-
-Nothing is still open where no tax is owed, also if a refund was added there.
-
-A tax that PP has booked with a sale at a bank abroad is one of the other country. It is
-not counted as paid.
+A tax that PP has booked with a transaction at a bank abroad is one of the other country.
+It is not counted as paid. With a bank in Germany it is in what was booked: if that is more
+than the tax owed, the line counts as paid.
 
 Two files show all of this: `testfiles_pp/sales.xml` has 22 sales with their payments, see
 [docs/testfiles.md](../../../../docs/testfiles.md), and `tests/test_simulation.py` makes up
 lists of about 1,500 transactions, whose tax is calculated a second time in another way.
 
-## The tab Tax Payments
+## Status
 
-**Owed and paid: Vorabpauschale** has a section for the base rate of every year at whose end a fund was
-held, the latest on top, also if no tax is due. Its heading is the same as in the tab
-[Vorabpauschale](vorabpauschale.md#the-tab-vorabpauschale). Behind it are the sums of the
-year: the tax that is owed, what was paid of it and what is still open. What was paid too
-much for one security lowers no other tax, so that can be more than the difference of the
-two.
+| Status | Meaning |
+|---|---|
+| paid | about the tax owed was paid: a tenth more or less, or 1 in the currency of the file. Also if a bank in Germany booked more with a dividend or interest: the tax of another country is in it |
+| another amount was paid | the difference is larger. For a sale, a dividend or interest at a bank abroad only if too much was paid, or a refund was added where none was owed |
+| open | a tax is due, and no payment is known: a bank in Germany should have taken it, or the Vorabpauschale of a bank abroad was not paid with the tax return |
+| not due yet | a Vorabpauschale before its tax has to be paid: a bank in Germany takes it until the end of January, and with a bank abroad it is paid in the next year |
+| pending: tax return | a sale, a dividend or interest at a bank abroad: not paid yet, or only a part |
+| tax comes back | a loss brings back tax, and no refund was added |
+| no tax due | nothing is taxable, or the losses and the exemption order cover it, also if the order leaves [a small rest](exemption-order.md#if-the-bank-used-another-amount) |
+| set to zero | it was entered that the Vorabpauschale does not count |
+| cannot be calculated | of a Vorabpauschale a price, its exchange rate or the base rate is missing, whatever was paid. Of a sale, a dividend or interest the gain or the amount is not known: a cost or an exchange rate is missing |
+| year not over | a Vorabpauschale that is calculated as if the year ended today |
+| no fund | there is no Vorabpauschale on this security, but a payment was assigned to it |
+
+To check are the lines that are open, that were paid with another amount, or that are
+still pending once the year is over. A Vorabpauschale, a dividend or interest that cannot
+be calculated is one too; a sale whose gain is not known has a line of its own in the tab
+**Checks**. The year and the securities account say how many of them there are.
+
+Tax that comes back is not missed: a bank often lowers the tax of the next sale by it
+instead of booking a refund. The next sale then says that another amount was paid: enter
+the loss as what that sale **covered by losses**. The loss then brings back nothing, and
+the tax of the sale is the one the bank took.
+
+Nothing is still open where no tax is owed, also if a refund was added there.
+
+## The tab Taxable Events
+
+**Owed and paid** has a section for every year in which something is taxed, the latest on
+top. Its heading says what that is, the Vorabpauschale of the year before and the sales and
+income of the year itself, and when the tax on it is paid. Behind it are the sums of the
+year: the tax that is owed, what was paid of it and what is still open, and how many lines
+are [to check](#status).
 
 In it, each securities account has a section of its own, with its name and the same sums.
-Open, it says when the tax is paid and what it was paid from, and has the fields to add a
-payment.
+Open, it has a line for everything the bank taxes in the year, in the order in which it
+taxes: each Vorabpauschale, sale, dividend and interest. The virtual gain of a
+Vorabpauschale is made on the first working day of January, so it comes first.
 
+| Column | Shows |
+|---|---|
+| **What** | the Vorabpauschale with the year of its base rate, or the type of the transaction; and the security |
+| **Taxable** | the virtual gain, the gain of the sale or the income, without the tax-free part of the security type. A loss is below zero |
+| **Covered by losses** | what the losses cover of it, see [loss-pots.md](loss-pots.md). The field shows the calculated amount; what the bank used for this gain [can be entered](loss-pots.md#if-the-bank-used-another-amount). For a loss nothing can be entered: its amount is what it puts into the pots, below zero |
+| **Covered by exemption order** | what the exemption order covers of the rest, see [exemption-order.md](exemption-order.md). The field shows the calculated amount; what the bank used for this line [can be entered](exemption-order.md#if-the-bank-used-another-amount) |
+| **Tax owed** | the tax on what is left, see [above](#sales-and-income). None if the exemption order left only a [small rest](#status) |
+| **Tax paid** | the payments that were added, and the tax that the bank booked with the transaction |
+| **Still open** | what is still to be paid |
+| **Status** | how the tax stands, see [above](#status) |
+| **Paid from** | the payments by the cash account they were booked in, with the sum of each account and the references. A tax can have been paid from several accounts, also at another bank than its own. **Change** opens the window of a payment |
+| **Reference**, **Amount** | the fields to [add a payment](#by-hand) |
+| **Remark** | a field for a note of your own, see [below](#remarks) |
+
+- The last line, **Total**, is for the securities account as a whole: its sums, the status
+  of the line that needs attention most, and the fields for a payment that was for several
+  lines. With a bank abroad it is called **Total, tax return for** the year: this is its
+  part of the tax return.
+- A loss has amounts below zero: it goes into the loss pots, frees a part of the exemption
+  order, or brings back tax. Nothing can be entered as covered by losses for it.
+- **External losses** is the first line, in a year for which such losses are entered in
+  the tab **Loss Pots**. They count from the start of the year and lower the tax on the
+  lines that follow, so the line itself owes nothing, and no payment can be added to it,
+  nor to **Total** if it is the only line. If a bank in Germany took the tax without them,
+  add the refund of the tax return to the line whose tax was too high.
+- What is entered for the lines can be more than the bank has: more losses than in its
+  pots, or more than its exemption order. That counts, and the tab **Checks** says by how
+  much.
+- A Vorabpauschale is listed if it has a virtual gain, or a payment was assigned to it.
 - What cannot be calculated, because a price or a base rate is missing, is left out of the
   sums. Where nothing else is in a sum, a dash stands in its place.
-- The year that is not over is calculated as if it ended today, and no payment can be
-  added to it yet.
-
-**Owed and paid: sales and income** has a section for every year in which something was sold,
-or a bank abroad paid a dividend or interest, the latest on top. Behind the heading are the
-same sums, and how many lines are [to check](#sales-and-income). In it, each securities
-account has a section of its own, with the same. Open, it has a line for each sale,
-dividend and interest, the latest on top. A bank abroad has a last line for all of them
-together: this is its part of the tax return. **Still open** behind a heading is what is
-still to be paid: tax that comes back does not lower it.
-
-**Paid from** lists the payments of a line by the cash account they were booked in, with
-the sum of each account and the references. A tax can have been paid from several
-accounts, also at another bank than its own.
+- The Vorabpauschale of the year that is not over is listed in the next year. It is
+  calculated as if the year ended today, and no payment can be added to it yet.
+- Years before 2009 are not listed: there were no loss pots before the flat tax.
+- **Still open** behind a heading is what is still to be paid: tax that comes back does not
+  lower it. What was paid too much for one line lowers no other tax, so it can be more than
+  the difference of the other two sums.
 
 **Suggestions** is shown if there are [any](#suggested).
 
@@ -310,17 +358,27 @@ reference.
 
 ## Remarks
 
-Each line of the tab **Vorabpauschale**, and in the tab **Tax Payments** each one of both
-lists **Owed and paid** and of **All tax payments**, has a field **Remark** at its end, for example
-for the reason why a bank took another amount. A remark changes no figure and settles
-nothing in the tab **Checks**.
+These lines have a field **Remark** at their end:
 
-- It belongs to a securities account in a year, to one of its securities in that year, to
-  a sale, a dividend or interest, to all of these at a bank abroad in a year, or to a
-  payment.
-- The remark on the Vorabpauschale of a securities account in a year is shown in both tabs,
-  and can be changed in either of them.
-- A remark that is longer than its field is shown in full while the pointer is on it.
+| Tab | Lines | For example |
+|---|---|---|
+| **Vorabpauschale** | all | why another amount counts |
+| **Taxable Events** | all of **Owed and paid** and of **All tax payments** | why a bank took another amount |
+| **Loss Pots** | each year of a securities account, and each year of all of them together | where the external losses come from |
+| **Tranches** | each tranche | why the shares were bought |
+
+A remark changes no figure and settles nothing in the tab **Checks**.
+
+- The remark on the Vorabpauschale of a security is shown in the tabs **Vorabpauschale** and
+  **Taxable Events**, and can be changed in either of them. The remarks on the last lines of
+  the two tabs are different ones, and so is the one on the loss pots.
+- The remark on a tranche belongs to the purchase. It stays with the shares when some of
+  them are sold or moved, so all lines of one purchase show the same remark. When all of
+  them are sold, it is no longer shown.
+- The field shows the first words. The button behind it opens a window with a large field
+  for the whole remark, which can have several lines: a new line is typed there, in the
+  small field Enter does nothing. The remark is also shown in full while the pointer is on
+  the field.
 - An empty field deletes the remark. **Reset state** above the page deletes all of them,
   together with everything else that was entered.
 
@@ -339,7 +397,9 @@ What concerns the whole plugin is in
   a fund or the losses in the tab **Loss Pots** are changed later. They can be changed
   one by one.
 - Nothing is suggested or assigned automatically for sales and income.
-- The dividends and interest of a bank in Germany are not listed: it takes the tax with them.
-- **External losses** of a bank in Germany, entered in the tab **Loss Pots**, bring back tax at
-  the end of the year. They belong to no transaction, so no line shows it. Such a refund can
-  be added to the sale whose tax came back, with another tax owed.
+- If a bank in Germany booked more tax with a dividend or interest than is owed, it counts as
+  paid. Whether the rest is the tax of another country is not checked.
+- A tax that a bank booked apart from the sale, the dividend or the interest, as a
+  transaction of its own, is not counted with it. It can be added by its reference.
+- A year of a securities account is listed although nothing was taxed in it if external
+  losses are entered for it.

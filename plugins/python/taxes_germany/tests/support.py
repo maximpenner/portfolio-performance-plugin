@@ -4,7 +4,7 @@ import sys
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any, Iterable, Iterator, List, Optional, Sequence
 from unittest import mock
@@ -47,6 +47,13 @@ DELIVERY_OUT = TransactionKind.OUTBOUND_DELIVERY
 def run(*calls: Sequence[Any]) -> List[Any]:
     """What each call returns: the object in ``window``, its function and the arguments. Needs ``needs_engine``."""
     return run_scripts([PLUGIN / name for name in (*CALCULATION, "tests/calls.js")], calls)
+
+
+def tax_on(amount: Decimal) -> Decimal:
+    """What a bank takes: the flat tax in whole cents, and the surcharge on it without the rest of a cent."""
+    cent = Decimal("0.01")
+    flat = (amount.quantize(cent, ROUND_HALF_UP) * rules.FLAT_TAX).quantize(cent, ROUND_HALF_UP)
+    return flat + (flat * rules.SOLIDARITY_SURCHARGE).quantize(cent, ROUND_DOWN)
 
 
 def load_document() -> Document:

@@ -27,6 +27,9 @@ from .values import to_date, to_datetime, to_decimal
 # the version of the input that is read here
 SUPPORTED_API_VERSION = "0.1.0"
 
+# a version as Portfolio Performance reads it, see VersionNumber.java: no number has a leading zero or over six digits
+_VERSION = re.compile(r"(0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})")
+
 # the sections read here; a plugin that reads a further one looks into Document.errors itself
 SECTIONS = ("securities", "accounts", "portfolios", "transactions", "exchangeRates", "statementOfAssets")
 
@@ -87,8 +90,8 @@ def _must_fit(version: Any) -> None:
 
 def _numbers(version: Any) -> Optional[Tuple[int, ...]]:
     """The three numbers of a version such as "0.1.0"; None if it is no version."""
-    is_version = isinstance(version, str) and re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version)
-    return tuple(int(number) for number in version.split(".")) if is_version else None
+    match = _VERSION.fullmatch(version) if isinstance(version, str) else None
+    return tuple(int(number) for number in match.groups()) if match else None
 
 
 def _stop_if_incomplete(errors: Sequence[Tuple[str, str]]) -> None:

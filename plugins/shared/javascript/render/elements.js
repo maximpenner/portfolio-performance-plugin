@@ -192,13 +192,17 @@
         },
 
         /**
-         * @param {Array<[string, Node|string|Array<Node|string>]>} pages label
-         *            and content of each tab; the first one is shown initially
+         * @param {Array<[string, Node|string|Array<Node|string>, string?]>} pages label
+         *            and content of each tab; the first one is shown initially.
+         *            A third entry is the name of its group: tabs that follow
+         *            each other with the same one stand under it
          */
         tabs: function (pages) {
             return element('pp-tabs', '', pages.map((page) => {
                 const tab = element('pp-tab', '', page[1]);
                 tab.setAttribute('label', page[0]);
+                if (page[2])
+                    tab.setAttribute('group', page[2]);
                 return tab;
             }));
         },
@@ -215,6 +219,35 @@
             node.value = settings.value || '';
             if (settings.placeholder)
                 node.placeholder = settings.placeholder;
+            return node;
+        },
+
+        /**
+         * A field for a text that can be long: it shows the first words, and
+         * a button behind it opens a window with all of it. The plugin reads
+         * and writes the <textarea> in it, and listens to that.
+         *
+         * @param {string} heading the heading of the window
+         * @param {{value?: string, placeholder?: string, label?: string, closeLabel?: string}} [options]
+         *            label and closeLabel: replace the English texts of the
+         *            two buttons, the one that opens the window and the one
+         *            that closes it
+         */
+        longTextInput: function (heading, options) {
+            const settings = options || {};
+            const field = element('textarea', 'pp-input');
+            field.rows = 1;
+            // inside the field, as in the HTML that a Python plugin writes: it is the value until something is typed
+            field.textContent = settings.value || '';
+            if (settings.placeholder)
+                field.placeholder = settings.placeholder;
+
+            const node = element('pp-long-text', '', field);
+            node.setAttribute('heading', heading);
+            if (settings.label)
+                node.setAttribute('label', settings.label);
+            if (settings.closeLabel)
+                node.setAttribute('close-label', settings.closeLabel);
             return node;
         },
 
@@ -264,7 +297,8 @@
             for (const row of rows) {
                 const label = element('label', '', row[1]);
                 label.htmlFor = row[0];
-                row[2].id = row[0];
+                // of a field for a long text, the field is inside
+                (row[2].matches('pp-long-text') ? row[2].querySelector('textarea') : row[2]).id = row[0];
                 list.append(label, row[2], element('span', 'pp-field-hint', row[3] || ''));
             }
             return list;

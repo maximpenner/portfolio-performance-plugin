@@ -77,28 +77,30 @@ security shows its tranches:
 | **Sold as** | the place in the order of sale |
 | **Acquired** | the day of the purchase |
 | **Shares** | |
-| **Cost per share**, **Cost** | with the fees and taxes of the purchase |
+| **Purchase price per share**, **Purchase value** | what was paid for one share and for all shares of the line, with the fees and taxes of the purchase |
 | **Value now** | shares x last price |
-| **Change in %** | the value against the cost |
+| **Change in %** | the value now against the purchase value |
 | **Vorabpauschale** | what a sale now would deduct for the years before this one |
-| **Gain / loss** | value - cost - Vorabpauschale |
+| **Gain / loss** | value now - purchase value - Vorabpauschale |
 | **Tax if sold now** | gain x (1 - tax-free part of the security type) x tax rate, and 0 for a loss. The losses in the [loss pots](loss-pots.md) and the exemption order are not counted here |
 | **Vorabpauschale tax paid** | the part of these shares in the tax that was paid for the years before this one |
 | **Vorabpauschale tax still open** | their part in the tax for these years that is not paid yet, also if it is not due yet: with a bank abroad it is paid a year later |
 | **Vorabpauschale tax expected for** this year | their part in the tax for this year, as if it ended today with the last price. It is not owed yet: there is none for shares that are sold before the end of the year |
+| **Remark** | a field for a note of your own. It belongs to the purchase, see [tax-payments.md](tax-payments.md#remarks) |
 
 ```
 30 shares bought at 100, last price 140, equity fund, Vorabpauschale 2023: 42.39
-value      30 x 140 = 4,200        cost  30 x 100 = 3,000      change  1,200 / 3,000 = +40 %
-gain       4,200 - 3,000 - 42.39 = 1,157.61
-tax        1,157.61 x 70 % x 26.375 % = 213.72
+purchase value  30 x 100 = 3,000    value now  30 x 140 = 4,200    change  1,200 / 3,000 = +40 %
+gain            4,200 - 3,000 - 42.39 = 1,157.61
+tax             1,157.61 x 70 % x 26.375 % = 213.72
 ```
 
-- All amounts are in the base currency of the file. The cost is converted with
-  PP's exchange rate of the day of the purchase, as the law wants it, and the
-  value with the last one.
-- The last price is the newest one PP knows. The tax rate is the one in the tab
-  [Tax Rate](vorabpauschale.md#the-tab-tax-rate).
+- All amounts are in the base currency of the file. The purchase value is converted
+  with PP's exchange rate of the day of the purchase, as the law wants it, and the
+  value now with the last one.
+- The last price is the newest one PP knows. The tax rate is both rates of the tab
+  [Tax Rate](vorabpauschale.md#the-tab-tax-rate) in one, 26.375 %: a bank rounds its tax
+  in two steps, so it can take a cent more or less.
 - The line **Total** has the tax if all shares of the security are sold. A loss on one
   tranche then lowers the tax on the others, so it can be less than the sum of the lines
   above it.
@@ -106,8 +108,13 @@ tax        1,157.61 x 70 % x 26.375 % = 213.72
   is shares that came with the same purchase and were in the same securities
   accounts since. Only these have the same Vorabpauschale.
 - If a figure is missing, everything that depends on it is missing too, also in
-  the line **Total**. Only the open and the expected tax are the sum of what is known:
-  a year that cannot be calculated is left out.
+  the line **Total**.
+- If the Vorabpauschale of a year [cannot be calculated](vorabpauschale.md#the-tab-vorabpauschale),
+  that of the tranche is missing, and with it the gain and the tax if sold now, until the
+  amount is entered in the tab **Vorabpauschale**. A sale deducts nothing for such a year,
+  also one in the tab [Sale Optimizer](sale-optimizer.md).
+- Only the open and the expected tax are the sum of what is known: a year that cannot be
+  calculated is left out. If that leaves no amount, they are missing as well.
 - The [example](vorabpauschale.md#example) shows the open and the expected tax with
   figures.
 
@@ -120,7 +127,7 @@ of a year says
 - the year in which the tax is paid, the tax that is owed, what was paid of it and what
   is still open;
 - with which payment it was paid or, without one,
-  [how the tax stands](vorabpauschale.md#the-tab-vorabpauschale).
+  [how the tax stands](tax-payments.md#status).
 
 The line of this year is a preview with the last price.
 
@@ -164,13 +171,13 @@ shares that were bought before. One of these can be chosen:
   outbound deliveries of the same security on the same day or before are
   offered. If more shares arrive than left, the rest counts as bought on the day
   of the delivery.
-- **were bought earlier**: with the day, the cost per share with fees, and the
+- **were bought earlier**: with the day, the purchase price per share with fees, and the
   Vorabpauschale per share that was taxed before the delivery. The amounts are in
   the base currency of the file. This is for shares from a bank that is not in the
   file, for a gift and for an inheritance: who gets the shares takes over the cost
   and the Vorabpauschale of the one who gave them (letter of the Federal Ministry of
   Finance [of 5 September 2023](https://www.bzst.de/SharedDocs/BMF/DE/Downloads/bmf_schreiben_20230905_InvStG_18_anwendung.pdf?__blob=publicationFile&v=2),
-  no. 19.4a). Without a cost the value of the delivery counts.
+  no. 19.4a). Without a purchase price the value of the delivery counts.
 
 The years after the delivery need no entry: their Vorabpauschale is calculated like
 that of all other shares.
@@ -199,7 +206,7 @@ itself per security and securities account (`statementOfAssets`), for today. The
 tranches as of that day are compared with them.
 
 Each line has **OK** or **Differs**, and the last transaction booked is on top.
-The tab **Tranches** says whether everything passed. What a difference means:
+If something differs, the tab **Tranches** says so at its top. What a difference means:
 
 - After a transaction: the file sells or transfers more shares than the
   securities account held at that point. The transaction is booked as far as
@@ -214,7 +221,7 @@ What concerns the whole plugin is in
 [taxes-germany.md](taxes-germany.md#what-is-not-covered).
 
 - One inbound delivery with shares of several purchases: only one day and one
-  cost can be entered for it. It can be split into several deliveries in PP.
+  purchase price can be entered for it. It can be split into several deliveries in PP.
 - Shares that were in no securities account at the end of a year, because the
   outbound delivery was in one year and the inbound one in the next. No
   Vorabpauschale is counted for that year, and the tab **Checks** says so. A
@@ -223,7 +230,7 @@ What concerns the whole plugin is in
   purchases of the same day keep the order of their times.
 - What a tranche is worth is calculated without the fees of a sale.
 - The open tax is that on the shares that are held. What is open for shares that were
-  sold since is only in the tabs **Vorabpauschale** and **Tax Payments**.
+  sold since is only in the tab **Taxable Events**.
 - After a share split, what was entered for a delivery or a transfer has to be
   entered again: PP converts only its own transactions.
 - The history has no amounts, only shares.

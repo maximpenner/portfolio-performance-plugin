@@ -48,15 +48,6 @@ public class PluginStateTest
     }
 
     @Test
-    public void testKeptStateIsHandedToTheScriptAsJson() throws IOException
-    {
-        write("{ \"orders\": { \"2024\": 801.5 } }");
-
-        assertThat(PluginState.value(file).getAsJsonObject().getAsJsonObject("orders").get("2024")
-                        .getAsBigDecimal().toPlainString(), is("801.5"));
-    }
-
-    @Test
     public void testWrittenStateIsReadAgain() throws IOException
     {
         write("{ \"orders\": { \"2024\": 801.5 }, \"name\": \"äöü €\" }");

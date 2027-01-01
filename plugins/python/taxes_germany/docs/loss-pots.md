@@ -3,10 +3,12 @@
 A bank does not tax every gain on its own: it first sets off the losses, and keeps
 those that are left for later gains. Where it keeps them is called a loss pot. This
 document says how the plugin calculates them, what has to be entered, and what the tab
-**Loss Pots** shows.
+**Loss Pots** shows: what each bank has in its pots, and how much of it was used. What the
+losses cover of each gain is in the tab
+[Taxable Events](tax-payments.md#the-tab-taxable-events).
 
 An exemption order is something else. It covers what the losses leave of a gain, and is
-described in [vorabpauschale.md](vorabpauschale.md#the-exemption-order).
+described in [exemption-order.md](exemption-order.md).
 
 The figures are an approximation from the data in Portfolio Performance (PP),
 not tax advice. The overview of the plugin is [taxes-germany.md](taxes-germany.md).
@@ -38,7 +40,7 @@ rule, at the latest until 31 December 2027.
 | Vorabpauschale, on the first working day of the next year | **Other losses** | what [counts](vorabpauschale.md#what-counts) of it, without the tax-free part |
 | Dividend, distribution | **Other losses** | before taxes and fees, without the tax-free part of a fund |
 | Interest | **Other losses** | before taxes and fees. Interest that is charged is no loss for the tax |
-| External losses | **Other losses** | what was [entered](#what-is-entered), at the end of the year |
+| External losses | **Other losses** | what was [entered](#what-is-entered), from the start of the year |
 
 - Dividends and interest belong to the securities account that uses the cash account they
   were booked in. If several use it, a dividend belongs to the one with the most shares,
@@ -57,10 +59,11 @@ Each securities account in Germany counts as a bank of its own, with its own pot
 - What is left at the end of a year is carried into the next one. It lowers nothing in
   the years before.
 
-### Banks abroad
+### A bank abroad
 
 A bank abroad takes no German tax. The losses are set off with the tax return, which is
-one for all of these banks: a loss at one of them also lowers the gains at the others.
+made after the year. Each securities account abroad has pots of its own as well: a loss
+there lowers no gain at another account, see [what is not covered](#what-is-not-covered).
 All losses of the year come first, whatever their day, so no tax has to come back. The
 order is
 
@@ -68,10 +71,7 @@ order is
 2. **Stock losses** carried over from the years before;
 3. **Other losses** carried over.
 
-What is left at the end of a year is divided among the securities accounts abroad, so
-that each has pots of its own. Each uses its own losses first, and what the others need
-besides comes from what is left of all, in proportion. Together this is always what the
-tax return leaves.
+What is left at the end of a year is carried into the next one, as at a bank in Germany.
 
 ## What is entered
 
@@ -90,46 +90,104 @@ Another amount than the one carried over is right in these cases:
   at the old bank, and at the new one what was taken along.
 
 The tax office states the losses that are carried over in one amount for all banks abroad.
-With several of them, it is entered at one, and 0 at the others.
+With several of them, divide it among them by hand: each starts the year with its part.
 
-**External losses** count at the end of the year, as **Other losses**. They first bring
-back the tax of the year, on funds as on stocks, and what is left of them is carried
-over.
+**External losses** count from the start of the year, as **Other losses**. They lower
+the tax on every gain of the year, on funds as on stocks, and what is left of them is
+carried over. A bank in Germany that did not know them took more tax than is owed then:
+what the tax return brings back of it is added to the sale as a
+[refund](tax-payments.md#sales-and-income).
 
 - They must not be in the file as well: a sale with a loss would count twice.
 - Losses made at one bank do not lower the tax of another one by themselves; that takes
   the tax return
   ([section 32d (4) of the Income Tax Act](https://www.gesetze-im-internet.de/estg/__32d.html)).
   To calculate with it, enter them at the bank with the gains. This also holds for
-  losses made abroad. What the plugin shows as tax that comes back is then paid by the
-  tax office, a year later.
+  losses made abroad. The tax the plugin shows is then lower than what the bank took: the
+  difference is paid back by the tax office, a year later.
+
+## If the bank used another amount
+
+The plugin calculates with the prices in Portfolio Performance (PP), and knows only the
+losses that are in the file or entered. So a bank can have used more or less of its losses
+for a gain. What it used can be entered in the tab **Taxable Events**, in the column
+**Covered by losses** of the line:
+
+- **Only for a gain**, and at most all of it: a Vorabpauschale, a sale with a gain, a
+  dividend or interest. A loss covers nothing; it goes into its pot.
+- **The amount is taken from the losses of the year for this line**, whatever is
+  calculated. It is kept for the line from the start of the year, so the lines before it
+  cannot use it. All other lines are calculated with what is left.
+- **A gain on a stock** takes it from **Stock losses** first, then from **Other losses**.
+- **The rest of the gain is taxed.** What is not used of the losses stays in the pot: for
+  the next gain, or for the next year.
+- **A later loss still brings back tax**, at a bank in Germany, as it does without an
+  entry. It first makes up for what is entered, and then brings back the tax of the year.
+  Which loss of a year brings back how much can therefore differ from the bank; what the
+  year comes to does not.
+- **Entering what is calculated changes nothing** for the year: not its tax, and not what
+  is left in the pots.
+
+```
+other losses at the start: 100         taxable    covered by losses    taxed
+calculated   2 March    gain            100.00               100.00     0.00
+             1 June     gain            100.00                 0.00   100.00
+
+entered      2 March    gain            100.00                50.00    50.00
+             1 June     gain            100.00        entered 50.00    50.00
+```
+
+**More than the bank has.** What is entered counts as it is, also if it is more than all
+the losses of the year: those at the start, the new ones and the external ones. The tab
+**Checks** then says by how much: *More losses used than the bank has*. Enter the losses
+of the bank in the tab **Loss Pots**, or change the lines. Nothing more is carried over
+than there is: a pot never ends a year below zero.
+
+The figures are tested: `tests/test_loss_pots.py` and `tests/test_page_calculation.py`.
 
 ## The tab Loss Pots
 
 **What to enter**, on top, explains the fields. Below it each securities account has a
 section, by name as in every tab. Its line says what is left in both pots now, and whether
 the bank is abroad. Open, it has a line for each year since the first booking, the latest
-on top:
+on top. The first line is the next year: it shows what is carried into it. Every line has
+the same columns for each pot:
 
 | Column | Shows |
 |---|---|
-| **Stock losses at the start**, **Other losses at the start** | the losses the year begins with |
-| **Gains on stocks** | all gains and losses on stocks, added up |
-| **Other gains and income** | all others, without the external losses |
-| **External losses** | what was entered |
-| **Tax without exemption order** | the tax on what the losses leave of all gains and income |
-| **Stock losses at the end**, **Other losses at the end** | the losses that are carried into the next year |
+| **Stock losses at the start**, **Other losses at the start** | the fields for the losses the year begins with. Empty, they show what the year before left |
+| **New stock losses**, **New other losses** | the losses of the year from the sales in the file |
+| **External losses** | the field for losses of the year that are not in the file. They are other losses |
+| **Stock losses used**, **Other losses used** | what was set off against gains in the year |
+| **Stock losses at the end**, **Other losses at the end** | at the start + new + external - used. This is carried into the next year |
+| **Remark** | a field for a note of your own, for example where the external losses come from; see [tax-payments.md](tax-payments.md#remarks) |
 
-With several [banks abroad](#banks-abroad), the tax of the tax return is the sum of theirs.
-The losses of a year lower its gains in the order of their days, so an early gain has less
-tax than a later one, whichever bank made the loss. On the same day the Vorabpauschale
-comes first, in the order of the accounts in the file; then dividends and interest, then
-the sales, both by their time and then in the order of the file. So another name changes
-no tax.
+The last section, **All securities accounts**, adds them up: how much all pots had at the
+start and at the end of each year, and how much was entered as external losses in all. It
+has the same columns, and a remark of its own for each year. Nothing else is entered there.
+Its column **Securities accounts in the sums** names the accounts that have an amount in
+one of the columns of the year, in the order of every tab. An account whose pots are empty
+all year is not named.
+
+- The start of a year is the end of the year before, except where another amount was
+  entered, and except for what an account had before its first transaction.
+- It is a check, and no pot: losses at one securities account do not lower the tax at
+  another one.
+
+The gains and the tax are not listed here. They are in the tab
+[Taxable Events](tax-payments.md#the-tab-taxable-events), line by line, with what the
+losses cover of each. A loss that is used up in its own year is in both **New** and
+**Used**.
+
+At a [bank abroad](#a-bank-abroad), the losses of the year lower the gains of the
+securities account in the order of their days, whenever the losses were made, so an
+early gain has less tax than a later one. On the same day the Vorabpauschale comes
+first; then dividends and interest, then the sales, both by their time and then in the
+order of the file.
 
 **Details** lists everything that was taxed in the year, in the order in which it is set
-off, with both pots after each step. With several banks abroad it leaves out the pots,
-because a step can use the losses of another bank:
+off, with both pots after each step. What is entered for a line is taken from the pots at
+that line, not before:
 
 | Column | Above zero | Below zero |
 |---|---|---|
@@ -140,8 +198,8 @@ The losses also count in other tabs:
 
 | Tab | Where |
 |---|---|
-| **Tax Payments** | the tax owed for each [sale](tax-payments.md#sales-and-income) is the one of **Details**, and whether it was paid is said there |
-| **Vorabpauschale** | what they cover of a Vorabpauschale is in the column **Losses**: no tax is owed on it |
+| **Exemption Order** | the exemption order covers only what they leave, see [exemption-order.md](exemption-order.md) |
+| **Taxable Events** | what they cover of each Vorabpauschale, sale, dividend and interest is in the column **Covered by losses**: no tax is owed on it, and [another amount can be entered](#if-the-bank-used-another-amount). The external losses of a year have a line there too. See [tax-payments.md](tax-payments.md#the-tab-taxable-events) |
 | **Sale Optimizer** | the best sale uses what is left of them, and can bring back what was taxed in this year |
 | **Tranches** | nowhere: **Tax if sold now** is the tax on the gain of the shares alone |
 
@@ -161,11 +219,11 @@ are equity funds.
        1 Dec.    20 Lambda, -400      -280.00    100.00    460.00      0.00
 
 2023   start                                     100.00    460.00
-       1 Feb.    30 Omega, +600        600.00      0.00      0.00     10.55
-       2 May     10 Omega, -100       -100.00      0.00     60.00    -10.55
-       3 July    dividend of Omega      30.00      0.00     30.00      0.00
-       2 Oct.    30 Lambda, +600       420.00      0.00      0.00    102.86
-       31 Dec.   box spreads          -520.00      0.00    130.00   -102.86
+       box spreads                    -520.00    100.00    980.00      0.00
+       1 Feb.    30 Omega, +600        600.00      0.00    480.00      0.00
+       2 May     10 Omega, -100       -100.00      0.00    580.00      0.00
+       3 July    dividend of Omega      30.00      0.00    550.00      0.00
+       2 Oct.    30 Lambda, +600       420.00      0.00    130.00      0.00
 
 2024   start                                       0.00    130.00
        2 Jan.    Vorabpauschale        124.95      0.00      5.05      0.00
@@ -176,14 +234,18 @@ are equity funds.
        3 March   20 Omega, +800        800.00      0.00      0.00    211.00
 ```
 
-- **1 February 2023**: the gain of 600 uses 100 of the stock losses and 460 of the other
-  losses. The 40 that are left are taxed: 40 x 26.375 % = 10.55.
+- **2023**: 520 of losses from box spreads were entered. They count from the start of the
+  year: with the 460 that were carried over, there are 980 of other losses.
+- **1 February 2023**: the gain of 600 uses the 100 of stock losses and 500 of the other
+  losses. Nothing is left to be taxed.
 - **2 May 2023**: the loss of 100 lowers this gain to 500. After 100 of stock losses, 400
-  of the other losses are enough: 60 of them are free again, and the tax of 10.55 comes
-  back.
-- **31 December 2023**: 520 of losses from box spreads were entered. 390 were taxed in
-  October, 420 - 30. Their tax comes back, and 520 - 390 = 130 are carried over. So the
-  box spreads save 520 x 26.375 % = 137.15 of tax: 102.86 in 2023 and 34.29 in 2024.
+  of the other losses are enough: 100 of them are free again.
+- **2 October 2023**: the 420 that count of the gain on the fund use the other losses, and
+  130 are carried over.
+- **Without the box spreads** 40 would be taxed in February, with a tax of 10.55 that the
+  loss in May brings back, and 390 in October, with a tax of 102.86. Nothing would be
+  carried over, so the Vorabpauschale of January 2024 would be taxed too. The box spreads
+  save about 520 x 26.375 % = 137.15 of tax.
 - **1 August 2024**: the loss on Kappa is one on a stock. It does not lower the tax on
   the fund that is sold in September.
 - **2025**: the bank certified the 400 at the end of 2024, so 0 was entered as stock
@@ -200,14 +262,14 @@ losses of the year come first:
 ```
                                       taxable    stocks     other       tax
 
-2023   10 Kappa, +300                  300.00
+2023   box spreads                    -120.00
        10 Lambda, -200                -140.00
-       box spreads                    -120.00      0.00      0.00     10.55
+       10 Kappa, +300                  300.00      0.00      0.00     10.55
 
 2024   10 Kappa, -100                 -100.00    100.00      0.00      0.00
 
-2025   10 Kappa, +250                  250.00
-       box spreads                    -200.00     50.00      0.00      0.00
+2025   box spreads                    -200.00
+       10 Kappa, +250                  250.00     50.00      0.00      0.00
 ```
 
 In 2025 the box spreads lower the gain to 50, and only then 50 of the 100 of stock losses
@@ -219,15 +281,23 @@ the box spreads instead.
 What concerns the whole plugin is in
 [taxes-germany.md](taxes-germany.md#what-is-not-covered).
 
-- The tax in this tab is higher than what the bank took if the customer gave it an
-  exemption order. How much of it was used for a dividend, for interest or for a sale is
-  not entered anywhere. For a sale the tax that is owed with it can be entered in the tab
-  [Tax Payments](tax-payments.md#sales-and-income).
+- The tax under **Details** is higher than what the bank took if the customer gave it an
+  exemption order. The tax after the order is in the tab
+  [Taxable Events](tax-payments.md#the-tab-taxable-events), line by line.
+- What is entered as covered by losses is kept for its line from the start of the year. A
+  bank uses its losses strictly by date, so the losses of a year can bring back tax in
+  another line than at the bank, see [above](#if-the-bank-used-another-amount).
 - A bank has one pair of pots for all securities accounts of a person, and one for both
   spouses if they gave it a joint exemption order. The plugin has one for each securities
   account. What one of two such accounts has left in its pots at the end of a year can be
-  moved by hand: as external losses of the other one, and as 0 at the start of its own
-  next year.
+  moved by hand: add it to what the other one has at the start of the next year, stock
+  losses to stock losses and other losses to other losses, and enter 0 at the start of its
+  own next year.
+- One tax return is made for all banks abroad, so it sets off a loss at one of them
+  against a gain at another. The plugin does not: every securities account has its own
+  pots, abroad as in Germany. The tax it shows for the banks abroad can therefore be
+  higher than what the tax return comes to. What an account has left at the end of a year
+  can be moved to another one by hand, as in the point before.
 - The tax return for the banks abroad does not set off losses against gains of the banks
   in Germany by itself, see [above](#what-is-entered).
 - Accrued interest paid with the purchase of a bond. It lowers other gains at once; here
@@ -237,8 +307,9 @@ What concerns the whole plugin is in
 
 ## What it was compared with
 
-- A worked example of the Federal Ministry of Finance: losses at two banks that are set
-  off with the tax return (no. 119). It is a unit test.
+- A worked example of the Federal Ministry of Finance (no. 119): two banks, each on its
+  own, and the order in which a tax return sets off their losses. The plugin uses that
+  order for one securities account abroad. It is a unit test.
 - The formula of [pp-steuerschaetzer](https://github.com/inazr/pp-steuerschaetzer): the
   same tax and the same pots in 3,000 years of a bank made up by chance.
 

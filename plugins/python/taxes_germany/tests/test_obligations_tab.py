@@ -21,14 +21,17 @@ from page_parts import (
     table_after,
     text_of,
 )
-from support import BUY, SELL, booking, document, load_document, security, with_entries, without_base_rates
+from support import (
+    BUY, PLUGIN, SELL, booking, document, load_document, security, with_entries, without_base_rates
+)  # fmt: skip
 
 from builders import quotes
 from parse import TransactionKind
 
-NAMES = ("lumpSum", "taxable", "losses", "exempted", "tax")
-# those in the line of a section
-SUMS = ("lumpSum", "exempted", "tax")
+# the figures in the line of a section: what counts
+NAMES = ("lumpSum", "taxable")
+# those of a security and of the last line: the calculated amounts, each with the field for another one behind it
+LISTED = ("estimated", "estimatedTaxable", "estimatedTax")
 
 
 def tab(file) -> str:
@@ -37,8 +40,8 @@ def tab(file) -> str:
 
 def window(shown: str, row_id: str) -> str:
     """The window of a security in a securities account for a year."""
-    place = shown.index('data-tax-counted="%s"' % row_id)
-    return shown[shown.rindex("<pp-dialog", 0, place) : shown.index("</pp-dialog>", place)]
+    place = shown.index("<pp-dialog", shown.index('data-tax-line="%s"' % row_id))
+    return shown[place : shown.index("</pp-dialog>", place)]
 
 
 def without_the_first_prices():
@@ -59,8 +62,7 @@ class YearsTest(unittest.TestCase):
         return [re.search(r"<summary>(.*?)</summary>", year).group(1) for year in sections_of(tab(file))]
 
     def test_a_line_for_each_the_latest_on_top(self):
-        names = ("Vorabpauschale", "Exemption order", "Tax owed")
-        sums = " \u00b7 ".join("%s %s EUR" % (name, UNKNOWN) for name in names)
+        sums = " \u00b7 ".join("%s %s EUR" % (name, UNKNOWN) for name in ("Vorabpauschale", "Taxable"))
 
         def course(year):
             gain = "Base rate of %d \u2192 virtual gain in January %d" % (year, year + 1)
@@ -75,7 +77,7 @@ class YearsTest(unittest.TestCase):
         """The scripts write the sums, and how many securities are to be checked."""
         second = self.lines(example())[1]
 
-        self.assertEqual(figures_of(second), [("2024", "lumpSum"), ("2024", "exempted"), ("2024", "tax")])
+        self.assertEqual(figures_of(second), [("2024", "lumpSum"), ("2024", "taxable")])
         self.assertIn('data-tax-attention="2024" hidden></span>', second)
         self.assertEqual(set(re.findall(r"data-[\w-]+", second)), {"data-tax-row", "data-tax", "data-tax-attention"})
 
@@ -106,11 +108,24 @@ class YearsTest(unittest.TestCase):
             shown = tab(with_entries(example(), baseRates={"2024": 2}))
         self.assertNotIn("not known yet", shown)
         # 110 x 70 % x 2 % for each of the 60 shares
-        self.assertIn('value="92.40"', window(shown, "2024/Q/S"))
+        self.assertIn(">92.40</td>", window(shown, "2024/Q/S"))
 
-    def test_names_the_tax_rate(self):
-        named = "\u201cLoss Pots\u201d and without the exemption order, \u00d7 <span data-tax-rate>%s</span>." % UNKNOWN
-        self.assertIn(named, tab(example()))
+    def test_says_where_the_tax_is(self):
+        shown = text_of(tab(example()))
+        self.assertIn(
+            "Taxable The Vorabpauschale without the tax-free part of the security type, as calculated.", shown
+        )
+        self.assertIn(
+            "What the losses and the exemption order cover of it, the tax that is left and your payments are in "
+            "the tab \u201cTaxable Events\u201d.",
+            shown,
+        )
+        # here is only the tax on all that is taxable
+        self.assertIn("Tax owed Taxable \u00d7", shown)
+        self.assertIn("Losses and the exemption order are not deducted here", shown)
+        # nothing of the rest is in this tab
+        for name in ("Covered by", "Tax paid", "Still open", "Exemption order (EUR)", "Status"):
+            self.assertNotIn(name, shown.replace("exemption order cover", ""))
 
 
 class YearTest(unittest.TestCase):
@@ -124,15 +139,14 @@ class YearTest(unittest.TestCase):
         self.lines = [line for account in self.accounts for line in lines_of(account)]
 
     def test_a_section_for_each_account_with_its_sums(self):
-        names = ("Vorabpauschale", "Exemption order", "Tax owed")
-        sums = " \u00b7 ".join("%s %s EUR" % (name, UNKNOWN) for name in names)
+        sums = " \u00b7 ".join("%s %s EUR" % (name, UNKNOWN) for name in ("Vorabpauschale", "Taxable"))
 
         self.assertEqual(summaries_of("".join(self.accounts)), ["Depot P " + sums, "Depot Q " + sums])
         for name, account in zip(("2024/P", "2024/Q"), self.accounts):
             line = account.split("</summary>")[0]
             # it can be hidden by its name
             self.assertTrue(line.startswith('<details class="pp-section" data-tax-section="%s">' % name))
-            self.assertEqual(figures_of(line), [(name, figure) for figure in SUMS])
+            self.assertEqual(figures_of(line), [(name, figure) for figure in NAMES])
             self.assertIn('data-tax-attention="%s" hidden></span>' % name, line)
             # below it when its tax is paid
             self.assertIn('<span data-tax-due="%s"></span>' % name, account)
@@ -141,48 +155,108 @@ class YearTest(unittest.TestCase):
         for name, account in zip(("2024/P", "2024/Q"), self.accounts):
             self.assertEqual(
                 columns_of(account),
-                ["Security", "Vorabpauschale (EUR)", "Taxable (EUR)", "Losses (EUR)", "Exemption order (EUR)"]
-                + ["Tax owed (EUR)", "Status", "", "Remark"],
+                ["Security", "Vorabpauschale (EUR)", "Vorabpauschale overwrite (EUR)", "Taxable (EUR)"]
+                + ["Taxable overwrite (EUR)", "Tax owed (EUR)", "Tax owed overwrite (EUR)", "", "Remark"],
             )
             (line,) = lines_of(account)
             self.assertEqual(text_of(line[0]), "Example ETF")
             self.assertIn('data-tax-line="%s/S"' % name, line[0])
-            # what the exemption order covers of a security is entered
-            self.assertEqual(
-                figures_of("".join(line)), [(name + "/S", figure) for figure in NAMES if figure != "exempted"]
-            )
+            self.assertEqual(figures_of("".join(line)), [(name + "/S", figure) for figure in LISTED])
 
-    def test_a_field_for_the_exemption_order_of_every_security(self):
-        place = columns_of(self.accounts[0]).index("Exemption order (EUR)")
-
-        for line, of in zip(self.lines, (("2024/P/S", "Depot P"), ("2024/Q/S", "Depot Q"))):
+    def test_another_amount_can_be_entered_beside_the_calculated_one(self):
+        """The field is empty and has no placeholder: the calculated amount stands beside it and counts."""
+        for row_id, line in zip(("2024/P/S", "2024/Q/S"), self.lines):
+            self.assertEqual(figures_of(line[1]), [(row_id, "estimated")])
             self.assertEqual(
-                line[place],
-                '<input type="text" value="" class="pp-input pp-number" placeholder="0.00" data-tax-order="%s"'
-                ' aria-label="Exemption order: Example ETF, %s, 2024">' % of,
+                line[2],
+                '<input type="text" value="" class="pp-input pp-number" data-tax-counted="%s" '
+                'aria-label="Vorabpauschale overwrite: Example ETF">' % row_id,
             )
-            self.assertEqual("".join(line).count("<input"), 2)
-        self.assertIn("Enter for each security how much of it was used.", text_of(self.tab))
+            # the same for what is taxable of it
+            self.assertEqual(figures_of(line[3]), [(row_id, "estimatedTaxable")])
+            self.assertEqual(
+                line[4],
+                '<input type="text" value="" class="pp-input pp-number" data-tax-counted-taxable="%s" '
+                'aria-label="Taxable overwrite: Example ETF">' % row_id,
+            )
+            # and for the tax on that
+            self.assertEqual(figures_of(line[5]), [(row_id, "estimatedTax")])
+            self.assertEqual(
+                line[6],
+                '<input type="text" value="" class="pp-input pp-number" data-tax-counted-tax="%s" '
+                'aria-label="Tax owed overwrite: Example ETF">' % row_id,
+            )
+        self.assertIn(
+            "If your bank or the tax office used another amount, enter it here: 0 if it was not taxed at all.",
+            text_of(self.tab),
+        )
+        entry = "The three fields keep the same entry: fill in one, and the other two follow."
+        self.assertIn(entry, text_of(self.tab))
+
+    def test_the_three_fields_keep_one_entry(self):
+        """The Vorabpauschale that counts: the other two are entered as what follows from it."""
+        script = (PLUGIN / "rendering" / "obligations_tab.js").read_text(encoding="utf-8")
+
+        # nothing else is kept, and it is not rounded: the field shows again what was typed
+        self.assertEqual(script.count("entries.setCounted("), 1)
+        self.assertIn("amount === null || !kind.isUsed(row) ? null : kind.countedOf(row, amount)", script)
+        self.assertIn("cents.round(kind.shownOf(row, counted))", script)
+        kinds = re.findall(r"fields: byId\('([\w-]+)'\),\s+totals: byId\('([\w-]+)'\),\s+figure: '(\w+)',", script)
+        self.assertEqual(
+            kinds,
+            [
+                ("data-tax-counted", "data-tax-counted-total", "lumpSum"),
+                ("data-tax-counted-taxable", "data-tax-counted-taxable-total", "taxable"),
+                ("data-tax-counted-tax", "data-tax-counted-tax-total", "plainTax"),
+            ],
+        )
+        # what is taxable is a part of it, and the tax is the one a bank takes on that part
+        self.assertIn("countedOf: (row, taxable) => taxable / taxedPartOf(row),", script)
+        self.assertIn("shownOf: (row, counted) => cents.taxOn(counted * taxedPartOf(row), entries.taxRates()),", script)
+        self.assertIn("countedOf: (row, tax) => cents.taxedBy(tax, entries.taxRates()) / taxedPartOf(row),", script)
+        # a field that is left shows what counts: a tax that no amount has became the next one below
+        self.assertIn("field.addEventListener('blur', () => follow(field, amountOf(kind, row)));", script)
+        # every field shows cents, and follows the others
+        self.assertIn("const written = (amount) => fields.format(amount, 2);", script)
+        self.assertNotIn("fields.plain", script)
+        self.assertIn("follow(field, amountOf(kind, row.id));", script)
+
+    def test_no_exemption_order_is_entered_here(self):
+        """Only that and the remark: the order has a tab of its own, and what was used is in "Taxable Events"."""
+        for line in self.lines:
+            fields = re.findall(r"<input[^>]*>|<pp-long-text.*?</pp-long-text>", "".join(line))
+            self.assertEqual(fields, [line[2], line[4], line[6], line[-1]])
+        self.assertNotIn("data-tax-order", self.tab)
 
     def test_each_line_has_a_field_for_a_remark(self):
-        self.assertEqual([line[-1] for line in self.lines], [remark_field(line) for line in ("2024/P/S", "2024/Q/S")])
+        fields = [remark_field(line, "Vorabpauschale 2024", "Example ETF") for line in ("2024/P/S", "2024/Q/S")]
+        self.assertEqual([line[-1] for line in self.lines], fields)
 
-    def test_a_security_says_its_type_and_how_its_tax_stands(self):
+    def test_a_security_says_its_type_and_what_is_special_about_its_calculation(self):
         security = self.lines[0]
 
         self.assertIn('<span data-tax-type-name="S"></span>', security[0])
-        self.assertIn('data-tax-status="2024/P/S"', security[6])
+        # written by the script: that the year is not over, or that it cannot be calculated
+        self.assertIn('<span class="pp-chip" data-tax-calculation="2024/P/S" hidden></span>', security[0])
+        # the tax on all that is taxable of it
+        self.assertEqual(figures_of(security[5]), [("2024/P/S", "estimatedTax")])
         self.assertEqual(security[7], "WINDOW")
+        # how the tax stands is said where it is owed
+        self.assertNotIn("data-tax-status", self.tab)
 
     def test_the_last_line_is_the_account_as_a_whole(self):
-        for name, account in zip(("2024/P", "2024/Q"), self.accounts):
+        for name, bank, account in zip(("2024/P", "2024/Q"), ("Depot P", "Depot Q"), self.accounts):
             (total,) = lines_of(account, "tfoot")
 
             self.assertEqual(text_of(total[0]), "Total")
-            self.assertEqual(figures_of("".join(total)), [(name, figure) for figure in NAMES])
-            # what counts is entered for each security on its own
-            self.assertIn('data-tax-reset-all="%s">Reset all</button>' % name, total[7])
-            self.assertEqual(total[8], remark_field(name))
+            self.assertEqual(figures_of("".join(total)), [(name, figure) for figure in LISTED])
+            # written by the script once an amount was entered for a security: what counts of all of them
+            self.assertEqual(total[2], '<span data-tax-counted-total="%s"></span>' % name)
+            self.assertEqual(total[4], '<span data-tax-counted-taxable-total="%s"></span>' % name)
+            self.assertEqual(figures_of(total[5]), [(name, "estimatedTax")])
+            self.assertEqual(total[6], '<span data-tax-counted-tax-total="%s"></span>' % name)
+            self.assertEqual(total[7], "")
+            self.assertEqual(total[8], remark_field(name, "Vorabpauschale 2024", bank))
 
     def test_only_what_was_held_at_the_end_of_a_year(self):
         # everything bank P has is sold before the end of 2024
@@ -191,7 +265,7 @@ class YearTest(unittest.TestCase):
 
 
 class WindowTest(unittest.TestCase):
-    """What can be entered for a security in a securities account for a year."""
+    """What is said about a security in a securities account for a year."""
 
     def setUp(self):
         self.tab = tab(example())
@@ -211,22 +285,15 @@ class WindowTest(unittest.TestCase):
         self.assertIn('<span data-tax-received-in="2024/Q/S">', self.window)
         self.assertIn('<span data-tax-paid-in="2024/Q/S">', self.window)
 
-    def test_its_only_field_is_what_counts(self):
-        named = re.findall(r'<label for="([^"]*)">([^<]*)</label>', self.window)
-        self.assertEqual(named, [("tax-counted-2024/Q/S", "Vorabpauschale that counts (EUR)")])
-        self.assertEqual(self.tab.count(' id="tax-counted-2024/Q/S"'), 1)
-        self.assertEqual(self.window.count("<input"), 1)
+    def test_nothing_is_entered_in_it(self):
+        """Another amount is entered in the line of the security."""
+        self.assertNotIn("<input", self.window)
+        self.assertNotIn("<button", self.window)
         self.assertIn(
-            "Enter the exemption order in the line of the security, and losses in the tab \u201cLoss Pots\u201d.",
+            "Losses are entered in the tab \u201cLoss Pots\u201d, the exemption order in the tab \u201cExemption "
+            "Order\u201d.",
             self.window,
         )
-
-    def test_what_counts_starts_with_what_was_calculated(self):
-        place = self.window[self.window.index('data-tax-counted="2024/Q/S"') : self.window.index("<h3>Calculation")]
-
-        self.assertIn('value="105.80"', place)
-        self.assertEqual(re.findall(r'data-part="(\w+)"', place), ["counted", "zero", "reset"])
-        self.assertIn('title="It was not taxed, so a sale does not deduct it" data-part="zero">Zero</button>', place)
 
     def test_what_is_said_about_the_year(self):
         self.assertIn(
@@ -237,10 +304,12 @@ class WindowTest(unittest.TestCase):
         self.assertNotIn("Bought during the year", self.window)
 
     def test_what_cannot_be_calculated_can_be_entered(self):
-        shown = window(tab(without_the_first_prices()), "2024/P/S")
+        shown = tab(without_the_first_prices())
 
-        self.assertIn('value="" class="pp-input pp-number" placeholder="%s"' % UNKNOWN, shown)
-        self.assertIn("No price at the start of the year, or no exchange rate for it.", shown)
+        self.assertIn('data-tax-counted="2024/P/S"', shown)
+        self.assertIn(
+            "No price at the start of the year, or no exchange rate for it.", window(shown, "2024/P/S")
+        )
 
     def test_a_distribution_that_cannot_be_counted(self):
         """The sample has a dividend; in a currency without an exchange rate it is left out and named."""
@@ -294,7 +363,8 @@ class CalculationTest(unittest.TestCase):
             figures_of("".join(steps["Tax"])),
             [("2023/P/S", name) for name in ("taxable", "losses", "exempted", "tax")],
         )
-        self.assertEqual(steps["Tax"][0], "(Taxable \u2212 losses \u2212 exemption order) \u00d7 tax rate")
+        rule = "(Taxable \u2212 losses \u2212 exemption order) \u00d7 tax rate"
+        self.assertEqual(steps["Tax"][0], rule + ", rounded as in the tab \u201cTax Rate\u201d")
         self.assertIn("<span data-tax-rate>", steps["Tax"][1])
 
     def test_distributions_are_deducted(self):
@@ -315,10 +385,6 @@ class CalculationTest(unittest.TestCase):
 
 
 class EmptyTest(unittest.TestCase):
-    def test_without_transactions(self):
-        shown = tab(replace(load_document(), transactions=()))
-        self.assertEqual(text_of(shown), "The file has no transactions with securities.")
-
     def test_without_shares_at_the_end_of_a_year(self):
         bookings = [booking(BUY, "2024-03-01", "5", ETF, P), booking(SELL, "2024-04-01", "5", ETF, P)]
         shown = tab(document(bookings, "2024-06-01"))

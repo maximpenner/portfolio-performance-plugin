@@ -26,7 +26,6 @@ window.ppTaxWindows = (function () {
     const years = rowsOf('tranche-years');
     const history = rowsOf('tranche-history');
     const potSteps = rowsOf('pots-steps');
-    const shareSteps = rowsOf('pots-share');
 
     function open(name) {
         document.querySelector('[data-tax-window="' + name + '"] pp-dialog').show();
@@ -114,29 +113,20 @@ window.ppTaxWindows = (function () {
 
     function pots(id) {
         const years = [].concat(...page.results().banks.map((bank) => bank.years));
-        const whole = years.find((year) => year.shares.some((share) => share.id === id));
-        const share = whole.shares.find((one) => one.id === id);
-        // the pots after a step are those of all accounts in the tax return
-        const isOfSeveral = whole.shares.length > 1;
+        const year = years.find((one) => one.id === id);
         const left = (state) => [figure(state.company, AMOUNT), figure(state.other, AMOUNT)];
 
-        showValues('pots-values', { bank: data.names[share.portfolio], year: String(share.year) });
+        showValues('pots-values', { bank: data.names[year.portfolio], year: String(year.year) });
 
-        page.part('pots-steps').hidden = isOfSeveral;
-        page.part('pots-share').hidden = !isOfSeveral;
-
-        const lines = isOfSeveral ? shareSteps : potSteps;
-        lines.clear();
-        if (!isOfSeveral) {
-            lines.add(['', texts.atStart, '', '', '', ''].concat(left(share.carried)));
-        }
+        potSteps.clear();
+        potSteps.add(['', texts.atStart, '', '', '', ''].concat(left(year.carried)));
         // a Vorabpauschale of zero changes nothing
-        share.steps.filter((step) => step.taxable !== 0).forEach((step) => lines.add(
+        year.steps.filter((step) => step.taxable !== 0).forEach((step) => potSteps.add(
             eventOf(step).concat([
                 figure(step.taxable, AMOUNT),
                 figure(step.change, CHANGE),
                 figure(step.tax, AMOUNT),
-            ], isOfSeveral ? [] : left(step))
+            ], left(step))
         ));
 
         open('pots');

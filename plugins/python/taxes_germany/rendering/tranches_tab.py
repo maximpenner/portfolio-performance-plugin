@@ -16,11 +16,13 @@ from .figures import (
     scrolling,
     sum_of,
     sums,
+    tranche_id,
     type_name,
     with_currency,
 )
 from .moves_section import moves_section
 from .page_data import lot_id, position_id
+from .remarks import remark_field
 
 # what the shares cost and are worth, and what they carry: the fields of valueOf() and carriedBy() in tranches.js
 _FIGURES = {
@@ -49,7 +51,7 @@ def tranches_tab(results: Results, this_year: int, formatter: Formatter) -> Mark
 
     return markup(
         introduction(labels.TRANCHES_INTRODUCTION),
-        _verdict(results),
+        _failed_checks(results),
         tiles((with_currency(names[key], currency), figure(HELD, key)) for key in _TILES)
         if results.portfolios
         else notice(labels.NO_POSITIONS),
@@ -58,18 +60,17 @@ def tranches_tab(results: Results, this_year: int, formatter: Formatter) -> Mark
     )
 
 
-def _verdict(results: Results) -> Markup:
-    steps = len(results.booking.steps)
+def _failed_checks(results: Results) -> Markup:
+    """Says that the tranches do not add up; nothing if they do. The tab "Checks" has the result of every check."""
+    if not (results.failed_steps or results.failed_comparisons):
+        return markup()
 
-    if results.failed_steps or results.failed_comparisons:
-        return notice(
-            labels.CHECKS_FAILED
-            % (results.failed_steps, steps, results.failed_comparisons, len(results.comparisons), labels.TAB_CHECKS),
-            kind="error",
-        )
-    if results.compared_on is None:
-        return notice(labels.ALL_STEPS_PASSED % steps, kind="warning")
-    return notice(labels.ALL_CHECKS_PASSED % steps)
+    steps = len(results.booking.steps)
+    return notice(
+        labels.CHECKS_FAILED
+        % (results.failed_steps, steps, results.failed_comparisons, len(results.comparisons), labels.TAB_CHECKS),
+        kind="error",
+    )
 
 
 def _portfolio(held: HeldPortfolio, names: Dict[str, str], currency: str, formatter: Formatter) -> Markup:
@@ -113,6 +114,7 @@ def _position(held: HeldPosition, names: Dict[str, str], currency: str, formatte
                     *(Column(_heading(key, name, currency), numeric=True) for key, name in names.items()),
                     # the button that opens the window of the tranche
                     Column(""),
+                    Column(labels.REMARK),
                 ],
                 [_lot(held, number, lot, formatter) for number, lot in enumerate(held.lots, start=1)],
                 footer=[
@@ -121,6 +123,7 @@ def _position(held: HeldPosition, names: Dict[str, str], currency: str, formatte
                     formatter.shares(held.position.shares),
                     "",
                     *(figure(total, key) for key in names),
+                    "",
                     "",
                 ],
             )
@@ -153,4 +156,7 @@ def _lot(held: HeldPosition, number: int, lot: Lot, formatter: Formatter) -> Lis
         labels.MISSING if lot.cost is None else formatter.number(lot.cost, PRICE_DECIMALS),
         *(figure(name, key) for key in _FIGURES),
         button(labels.DETAILS, data_tax_tranche=name),
+        remark_field(
+            tranche_id(lot.part.acquisition.uuid), held.security.name, formatter.date(lot.tranche.acquired)
+        ),
     ]

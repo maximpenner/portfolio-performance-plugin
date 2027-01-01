@@ -23,7 +23,7 @@ A plugin cannot write into a file of PP, so the last step is done by hand.
 | `all_transactions` | says below the note, and in the details of the timeline as **Refers to**, which transaction is meant |
 | `search_transactions` | finds a reference wherever it is: the transaction itself and every note that names it. The start of the code is enough. |
 | `sanity_check` | lists the notes with a reference that leads nowhere, or that fits more than one transaction |
-| `taxes_germany` | adds a payment to what it was for: the Vorabpauschale of a security in a year, a sale, or a dividend or interest of a bank abroad. It can be a tax, a tax refund, a deposit or a withdrawal, or a part of one. The reference is typed into the page of the plugin, not into a note, see [tax-payments.md](../plugins/python/taxes_germany/docs/tax-payments.md#by-hand). While the pointer is on a reference, a box shows the transaction |
+| `taxes_germany` | adds a payment to what it was for: the Vorabpauschale of a security in a year, a sale, a dividend or interest. It can be a tax, a tax refund, a deposit or a withdrawal, or a part of one. The reference is typed into the page of the plugin, not into a note, see [tax-payments.md](../plugins/python/taxes_germany/docs/tax-payments.md#by-hand). While the pointer is on a reference, a box shows the transaction |
 
 ## The form
 

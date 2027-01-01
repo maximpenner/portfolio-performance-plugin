@@ -1,6 +1,7 @@
 package name.abuchen.portfolio.ui.plugins.page;
 
 import name.abuchen.portfolio.ui.plugins.PluginMessages;
+import name.abuchen.portfolio.ui.plugins.input.PluginInput;
 import name.abuchen.portfolio.ui.plugins.registry.Versions;
 
 /** The tab "Build" of the "Plugins" entry: which versions work together. */
@@ -30,17 +31,25 @@ import name.abuchen.portfolio.ui.plugins.registry.Versions;
         commit(body, versions.overlayCommit());
         body.append("</tr><tr>");
 
-        // a part of the plugin system, shown as such: moved in below it
-        body.append("<td class=\"part\">").append(PluginPages.escape(PluginMessages.OverviewShared)).append("</td>");
-        PluginPages.cell(body, known(versions.shared()));
-        PluginPages.cell(body, "");
-        PluginPages.cell(body, "");
+        // the parts of the plugin system, shown as such: moved in below it. The input is made by this build
+        part(body, PluginMessages.OverviewInput, PluginInput.API_VERSION);
+        body.append("</tr><tr>");
+        part(body, PluginMessages.OverviewShared, known(versions.shared()));
         body.append("</tr></tbody></table>");
 
         PluginPages.note(body, PluginMessages.OverviewVersionsNote);
         PluginPages.note(body, PluginMessages.OverviewFoldersNote);
 
         return body.toString();
+    }
+
+    /** A line without a commit: it has the one of the plugin system. */
+    private static void part(StringBuilder body, String name, String version)
+    {
+        body.append("<td class=\"part\">").append(PluginPages.escape(name)).append("</td>");
+        PluginPages.cell(body, version);
+        PluginPages.cell(body, "");
+        PluginPages.cell(body, "");
     }
 
     private static String known(String version)

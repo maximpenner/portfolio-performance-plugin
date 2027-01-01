@@ -21,12 +21,12 @@ window.ppTaxCalls = {
     /**
      * yearsOf() of calculating/loss_pots.js.
      *
-     * @param {Array<object>} accounts - as it takes them, but with what is "entered" by year, and not with a function
+     * @param {object} account - as it takes it, but with what is "entered" by year, and not with a function
      */
-    ofYears: function (accounts, to, events, isAbroad) {
-        return window.ppTaxLossPots.yearsOf(accounts.map((account) => Object.assign({
+    ofYears: function (account, to, events, isAbroad) {
+        return window.ppTaxLossPots.yearsOf(Object.assign({
             enteredOf: (year) => Object.assign({ external: 0 }, account.entered[year]),
-        }, account)), to, events, isAbroad);
+        }, account), to, events, isAbroad);
     },
 
     /**

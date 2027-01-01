@@ -13,7 +13,7 @@ def story() -> Story:
         "Gains and losses at three banks",
         "Two banks in Germany and one abroad, two stocks and two equity funds, 2022 to 2025. "
         "Sales with a gain and with a loss, a dividend and a Vorabpauschale: which losses lower which gains, what "
-        "is carried into the next year, and what losses from elsewhere bring back.",
+        "is carried into the next year, and what losses from elsewhere cover.",
     )
     first = story.depot("First Bank")
     second = story.depot("Second Bank")
@@ -93,21 +93,22 @@ def story() -> Story:
     # ------------------------------------------------------ what is left
     story.expect(first, omega, [("2025-09-01", 10, 95), ("2025-10-01", 5, 98)])
 
-    # The year; the losses at its start; the gains on company shares and all others; the losses from
-    # elsewhere; the tax; the losses at its end. Always first those on company shares, then all others.
+    # The year; the losses at its start; the new ones from the sales; the losses from elsewhere; what was used;
+    # what the losses leave to be taxed; the losses at its end. Always first those on company shares, then
+    # all others.
     story.expect_losses(
         first,
-        (2022, 500, 180, 400, -280, 0, 0, 100, 460),
-        (2023, 100, 460, 500, 450, 520, 0, 0, 130),
-        (2024, 0, 130, -400, 1400, 0, "334.96", 400, 0),
-        (2025, 0, 0, 800, 0, 0, 211, 0, 0),
+        (2022, 500, 180, 0, 280, 0, 400, 0, 0, 100, 460),
+        (2023, 100, 460, 100, 0, 520, 200, 850, 0, 0, 130),
+        (2024, 0, 130, 400, 0, 0, 0, 130, 1270, 400, 0),
+        (2025, 0, 0, 0, 0, 0, 0, 0, 800, 0, 0),
     )
-    story.expect_losses(second, (2024, 0, 0, 200, 0, 0, "52.75", 0, 0), (2025, 0, 0, 0, 0, 0, 0, 0, 0))
+    story.expect_losses(second, (2024, 0, 0, 0, 0, 0, 0, 0, 200, 0, 0), (2025, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
     # with the tax return
     story.expect_losses(
         abroad,
-        (2023, 0, 0, 300, -140, 120, "10.55", 0, 0),
-        (2024, 0, 0, -100, 0, 0, 0, 100, 0),
-        (2025, 100, 0, 250, 0, 200, 0, 50, 0),
+        (2023, 0, 0, 0, 140, 120, 0, 260, 40, 0, 0),
+        (2024, 0, 0, 100, 0, 0, 0, 0, 0, 100, 0),
+        (2025, 100, 0, 0, 0, 200, 50, 200, 0, 50, 0),
     )
     return story

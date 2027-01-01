@@ -29,8 +29,8 @@ sample file that ships with PP the document is about 1.3 MB and takes PP well un
 
 ## The version of the input
 
-`apiVersion` is `0.1.0`. A plugin says in its `plugin.json` for which version it
-was written:
+`apiVersion` is `0.1.0`; the tab **Build** of the page behind **Plugins** names
+it. A plugin says in its `plugin.json` for which version it was written:
 
 ```json
 "input_version": "0.1.0"

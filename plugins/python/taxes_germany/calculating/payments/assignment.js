@@ -4,8 +4,8 @@
  * with what is entered by hand, and an amount for several rows is split.
  *
  * A row is what a payment can be for: a Vorabpauschale, or an event of events.js,
- * which is a sale, or a dividend or interest of a bank abroad. To an event a
- * payment is only assigned by hand.
+ * which is a sale, a dividend or interest. To an event a payment is only
+ * assigned by hand. For the losses from elsewhere of a year no tax is owed.
  *
  * 1. What is entered by hand counts. A payment entered for one row is not
  *    assigned by itself to any other.

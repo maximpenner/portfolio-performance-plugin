@@ -26,6 +26,7 @@ same meaning in every language:
 | panel, button | `panel`, `button` | `panel`, `button` |
 | section | `section` | `section` |
 | input, select, slider, fields with name and remark | `text_input`, `select`, `slider`, `fields` | `textInput`, `select`, `slider`, `fields` |
+| input for a long text | `long_text_input` | `longTextInput` |
 | time filter | `period_filter` | `periodFilter` |
 | text to copy | `copy_text` | `copyText` |
 | code, details | `code`, `details` | `code`, `details` |
@@ -52,7 +53,7 @@ page starts as it is written. See "Keeping how a page looks" in
 | File | Needed for |
 |---|---|
 | `pp-elements.css` | every page |
-| `pp-elements.js` | `<pp-tabs>`, `<pp-dialog>`, a table that can be sorted, a text to copy; the names of the [colors](#colors) for the timeline and the chart |
+| `pp-elements.js` | `<pp-tabs>`, `<pp-dialog>`, `<pp-long-text>`, a table that can be sorted, a text to copy; the names of the [colors](#colors) for the timeline and the chart |
 | `pp-timeline.css`, `pp-timeline.js` | `<pp-timeline>` |
 | `vendor/vis-timeline/` | `<pp-timeline>`; third-party, see its `README.md` |
 | `pp-chart.css`, `pp-chart.js`, `pp-chart-range.js` | `<pp-chart>` |
@@ -169,6 +170,18 @@ apart for readers with a color vision deficiency.
 The first tab is shown unless another one has `selected`. Each time a tab
 becomes visible, a `pp-tab-shown` event is fired on it.
 
+Many tabs can be grouped: tabs that follow each other with the same `group`
+stand under its name, and a line separates the groups. A tab without `group`
+stands for itself.
+
+```html
+<pp-tabs>
+  <pp-tab label="Overview">...</pp-tab>
+  <pp-tab label="Accounts" group="Setup">...</pp-tab>
+  <pp-tab label="Rates" group="Setup">...</pp-tab>
+</pp-tabs>
+```
+
 ### Dialog
 
 A button. A click on it shows the content of the element in a window above
@@ -195,8 +208,8 @@ in Portfolio Performance that key did not reach the page when it was tried
 - The window is moved to the end of the page, so it is written like the page
   and not like the place of its button.
 - A script of the plugin can open the window too, with `show()` of the
-  element. Several buttons can so share one window: hide the element, whose
-  own button is then not needed.
+  element. Several buttons can so share one window: hide the element with the
+  attribute `hidden`, because its own button is then not needed.
 - Each time the window is shown, a `pp-tab-shown` event is fired on it.
 - While the window is shown, the scroll bars of the page behind it are
   hidden: Portfolio Performance on Linux would draw them on top of it.
@@ -331,7 +344,8 @@ attribute `open`.
 ```
 
 `pp-number` aligns the text of an input to the right; `pp-invalid` marks it
-red, and `pp-entered` marks one that holds something its button can take back.
+red, and `pp-entered` marks one that holds something its button can take back;
+no shared script sets the latter.
 Input and select are drawn lighter than the page, so that what can be changed stands
 out from what only shows figures; the content of a section is slightly darker
 than the page. The elements only look the part: reading them and reacting to
@@ -350,6 +364,29 @@ Fields below each other, each with its name and a remark:
 ```
 
 The three parts of a field are three columns, and all fields have one width.
+
+A field for a text that can be long, for example a remark:
+
+```html
+<pp-long-text heading="Remark">
+  <textarea class="pp-input" rows="1"></textarea>
+</pp-long-text>
+```
+
+The field shows the first words. The button behind it opens a window with a large
+field for the same text, which can have several lines. In the field itself Enter
+adds no line.
+
+| Attribute | Meaning |
+|---|---|
+| `heading` | heading of the window |
+| `label` | optional; replaces the English text `Expand` that the button shows while the pointer is on it |
+| `close-label` | optional; replaces the English text `Close` of the button that closes the window |
+
+A script of the plugin reads and writes the `<textarea>` only: what is typed into the
+window is in it at once, and it fires `input` and `change` for that as well. Like
+every field it keeps nothing by itself. The window is moved to the end of the page,
+like the one of a [dialog](#dialog).
 
 A page whose figures follow what is entered can use `pp-fields.js`. Its
 `window.ppFields(...)` returns an object with all of this; the comments in the

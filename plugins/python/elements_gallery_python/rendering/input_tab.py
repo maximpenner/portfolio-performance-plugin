@@ -3,7 +3,7 @@
 from datetime import date
 from decimal import Decimal
 
-from render import Formatter, Markup, fields, paragraph, period_filter, select, slider, text_input
+from render import Formatter, Markup, fields, long_text_input, paragraph, period_filter, select, slider, text_input
 
 from .example import example, tab
 
@@ -24,6 +24,13 @@ def input_tab(formatter: Formatter) -> Markup:
             "Input marked as wrong",
             paragraph(text_input(value="12,,5", numeric=True, invalid=True)),
             "A script of the plugin adds the class pp-invalid to text it cannot read.",
+        ),
+        example(
+            "Input for a long text",
+            paragraph(
+                long_text_input("Remark", "The field shows the first words.\nThe button shows all of it in a window.")
+            ),
+            "What is typed into the window is in the field at once. A script of the plugin only reads the field.",
         ),
         example("Select", paragraph(select([("a", "First entry"), ("b", "Second entry")], selected="b"))),
         example(

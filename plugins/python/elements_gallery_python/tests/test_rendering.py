@@ -37,6 +37,10 @@ class GalleryTest(unittest.TestCase):
         self.assertGreater(examples, len(TABS))
         self.assertEqual(examples, self.html.count("<summary>%s</summary>" % SOURCE))
 
+    def test_the_field_for_a_long_text_is_shown_with_a_text_of_two_lines(self):
+        field = r'<pp-long-text heading="[^"]+"><textarea class="pp-input" rows="1">(.*?)</textarea>'
+        self.assertEqual(re.search(field, self.html, re.DOTALL).group(1).count("\n"), 1)
+
     def test_every_kind_of_chart_is_shown(self):
         for kind in ("line", "bar", "pie", "doughnut"):
             self.assertIn('{"type":"%s"' % kind, self.html)

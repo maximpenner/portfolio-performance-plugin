@@ -1,4 +1,4 @@
-"""The figures of the law: sections 18 and 20 of the Investment Tax Act.
+"""The figures of the law: sections 18 and 20 of the Investment Tax Act, and the two rates of the tax.
 
 Everything that changes when the law or a yearly figure changes is in this
 file. The base rate of a new year is published by the Federal Ministry of
@@ -30,13 +30,10 @@ BASE_RATES: Mapping[int, Decimal] = {
 # the part of the base rate that counts, section 18 (1) of the Investment Tax Act
 BASE_INCOME_SHARE = Decimal("0.7")
 
-# the flat tax of 25 % on income from capital plus the solidarity surcharge of 5.5 % of it; no church tax
-TAX_RATE = Decimal("0.26375")
-
-# The same with church tax, which lowers the flat tax: section 32d (1) of the Income Tax Act with 8 % in Bavaria
-# and Baden-Württemberg, and with 9 % elsewhere
-TAX_RATE_CHURCH_8 = Decimal("0.278186")
-TAX_RATE_CHURCH_9 = Decimal("0.279951")
+# The flat tax on income from capital, section 32d (1) of the Income Tax Act, and the solidarity surcharge, which
+# is a part of that tax: section 4 of the Solidarity Surcharge Act. Church tax is not covered
+FLAT_TAX = Decimal("0.25")
+SOLIDARITY_SURCHARGE = Decimal("0.055")
 
 # since the flat tax a bank sets off losses and carries what is left into the next year
 FIRST_YEAR_OF_LOSSES = 2009

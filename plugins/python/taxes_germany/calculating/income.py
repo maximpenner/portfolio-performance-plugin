@@ -1,8 +1,7 @@
 """Dividends, distributions of funds and interest: what a bank taxes besides the sales and the Vorabpauschale.
 
 They matter for the losses: a bank sets them off against every gain of the year,
-see ``loss_pots.js``. At a bank abroad the tax on them is listed too, see
-``events.js``.
+see ``loss_pots.js``. The tax on them is listed too, see ``events.js``.
 """
 
 from collections import defaultdict
@@ -27,6 +26,8 @@ class Income:
     portfolio: Portfolio
     # before fees and taxes, in the base currency; None without an exchange rate
     amount: Optional[Decimal]
+    # the taxes booked with it, in the base currency; None without an exchange rate
+    taxes: Optional[Decimal]
 
 
 def gross_of(transaction: Transaction, currencies: Currencies) -> Optional[Decimal]:
@@ -57,7 +58,8 @@ def income_of(
 
         portfolio = _portfolio_of(transaction, portfolios, held)
         if portfolio is not None:
-            found.append(Income(transaction, portfolio, gross_of(transaction, currencies)))
+            taxes = currencies.to_base(taxes_of(transaction), transaction.amount.currency, transaction.date)
+            found.append(Income(transaction, portfolio, gross_of(transaction, currencies), taxes))
     return tuple(found)
 
 

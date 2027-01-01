@@ -16,7 +16,7 @@ from page_parts import (
     text_lines_of,
     text_of,
 )
-from support import run, with_entries, without_base_rates
+from support import run, tax_on, with_entries, without_base_rates
 
 from calculating.lump_sum import rules
 from page_scripts import needs_engine
@@ -84,15 +84,18 @@ class InstructionsTabTest(unittest.TestCase):
         rate, exemption = rules.BASE_RATES[2023], rules.PARTIAL_EXEMPTIONS[rules.FundType.EQUITY]
         per_share = 100 * rules.BASE_INCOME_SHARE * rate
         received = rules.received_on(2023)
+        taxable = per_share * 100 * (1 - exemption)
+        flat = (taxable * rules.FLAT_TAX).quantize(D("0.01"))
         self.assertLess(per_share, 120 - 100)
 
         for figure in (
             "The base rate is %s %%" % (rate * 100).normalize(),
             "%s EUR per share, %.2f EUR in all" % (per_share.normalize(), per_share * 100),
             "%d January %d The virtual gain" % (received.day, received.year),
-            "%d %% of it is tax-free" % (exemption * 100),
-            "\u00d7 %s %%" % (rules.TAX_RATE * 100).normalize(),
-            "= %.2f EUR" % (per_share * 100 * (1 - exemption) * rules.TAX_RATE),
+            "%d %% of it is tax-free, so %.2f EUR are taxable" % (exemption * 100, taxable),
+            "Tax: %.2f EUR flat tax + %.2f EUR solidarity surcharge" % (flat, tax_on(taxable) - flat),
+            "surcharge = %.2f EUR" % tax_on(taxable),
+            "takes the %.2f EUR" % tax_on(taxable),
             "you pay them in %d, with the tax return for %d" % (rules.return_paid_in(2023), received.year),
             "= {:,.2f} EUR".format(D(12500) - 10000 - per_share * 100),
         ):

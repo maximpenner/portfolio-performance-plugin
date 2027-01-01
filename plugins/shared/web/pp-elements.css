@@ -150,6 +150,38 @@ pp-tabs:not(:defined) > pp-tab ~ pp-tab:not([selected]) {
     margin-bottom: 14px;
 }
 
+/* tabs that belong together stand under the name of their group */
+.pp-tabs-bar.pp-tabs-grouped {
+    align-items: flex-end;
+    gap: 6px 0;
+}
+
+.pp-tabs-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.pp-tabs-group + .pp-tabs-group {
+    border-left: 1px solid var(--ppe-line);
+    margin-left: 8px;
+    padding-left: 8px;
+}
+
+/* a tab without a group has an empty one, so that all buttons stand on one line */
+.pp-tabs-group-name {
+    color: var(--ppe-muted);
+    font-size: 0.85em;
+    min-height: 1.3em;
+    padding: 0 14px 2px;
+    text-align: center;
+}
+
+.pp-tabs-group-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+}
+
 .pp-tabs-bar button {
     font: inherit;
     color: var(--ppe-heading);
@@ -293,6 +325,46 @@ pp-tabs:not(:defined) > pp-tab ~ pp-tab:not([selected]) {
 .pp-input.pp-entered {
     border-color: var(--ppe-accent);
     font-weight: bold;
+}
+
+/* a field for a long text: one line of it, and the button that shows all in a window */
+pp-long-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* the first words, also if they are in several lines; while typing each line is one of its own */
+pp-long-text .pp-input {
+    resize: none;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+pp-long-text .pp-input:focus {
+    white-space: pre;
+}
+
+.pp-long-text-open {
+    padding: 4px 5px;
+}
+
+.pp-long-text-open svg {
+    display: block;
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+}
+
+/* in the window */
+.pp-long-text-all {
+    display: block;
+    width: min(680px, 84vw);
+    height: min(380px, 60vh);
+    padding: 8px 10px;
+    resize: vertical;
 }
 
 /* drawn here, like the select: the slider of the browser does not follow the theme */
@@ -600,8 +672,9 @@ pp-dialog {
     display: inline-block;
 }
 
-/* until the script has made the button, the content is not part of the page */
-pp-dialog:not(:defined) {
+/* until the script has made the button, the content is not part of the page; a hidden one is opened by a script */
+pp-dialog:not(:defined),
+pp-dialog[hidden] {
     display: none;
 }
 

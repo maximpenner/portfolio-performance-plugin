@@ -10,6 +10,7 @@ from page_parts import (
     columns_of,
     figures_of,
     lines_of,
+    remark_field,
     render,
     summaries_of,
     tab_of,
@@ -25,6 +26,11 @@ from parse import StatedPosition
 
 # the class alone is also in the style sheet of the page
 ERROR_NOTICE = 'class="pp-notice pp-notice-error"'
+
+
+def shown_notices(tab: str):
+    """The notices of a tab, without the hidden places that a script fills."""
+    return [notice for notice in re.findall(r'<div class="pp-notice[^>]*>', tab) if " hidden" not in notice]
 
 # of a tranche and of all tranches of a security, in the order of the columns
 FIGURES = ["cost", "value", "changePercent", "deducted", "gain", "tax", "paid", "open", "expected"]
@@ -56,11 +62,12 @@ class TranchesTest(unittest.TestCase):
         # the longest word can be divided
         self.assertEqual(
             columns_of(table),
-            ["Sold as", "Acquired", "Shares", "Cost per share (EUR)", "Cost (EUR)", "Value now (EUR)", "Change in %"]
+            ["Sold as", "Acquired", "Shares", "Purchase price per share (EUR)", "Purchase value (EUR)"]
+            + ["Value now (EUR)", "Change in %"]
             + ["Vorab\u00adpauschale (EUR)", "Gain / loss (EUR)", "Tax if sold now (EUR)"]
             + ["Vorab\u00adpauschale tax paid (EUR)", "Vorab\u00adpauschale tax still open (EUR)"]
             # with the running year
-            + ["Vorab\u00adpauschale tax expected for 2025 (EUR)", ""],
+            + ["Vorab\u00adpauschale tax expected for 2025 (EUR)", "", "Remark"],
         )
         self.assertEqual(
             [line[:4] for line in text_lines_of(table)],
@@ -85,6 +92,20 @@ class TranchesTest(unittest.TestCase):
             re.findall(r'data-tax-tranche="([^"]*)">Details</button>', self.tab), ["P/S/1", "P/S/2", "Q/S/1"]
         )
 
+    def test_a_remark_belongs_to_the_purchase(self):
+        def remarks(*others):
+            return re.findall(r'data-tax-remark="([^"]*)"', tranches_of(example(*others)))
+
+        # some shares of the first purchase were moved to the other account
+        self.assertEqual(remarks(), ["tranche/first", "tranche/second", "tranche/first"])
+        # the second one is now the first in the order of sale
+        sold = booking(SELL, "2025-05-21", "40", ETF, P, uuid="sold")
+        self.assertEqual(remarks(sold), ["tranche/second", "tranche/first"])
+
+        table = table_after(self.tab, "Last price")
+        self.assertEqual(lines_of(table)[0][-1], remark_field("tranche/first", "Example ETF", "03/10/2023"))
+        self.assertEqual(text_lines_of(table, "tfoot")[0][-2:], ["", ""])
+
     def test_the_type_stands_above_the_tranches(self):
         shown = (
             '<p class="pp-muted"><span data-tax-type-name="S"></span> \u00b7 Last price 140.00 EUR on 05/20/2025</p>'
@@ -105,16 +126,14 @@ class TranchesTest(unittest.TestCase):
         self.assertEqual((summaries_of(tab), figures_of(tab)), ([], []))
 
 
-class VerdictTest(unittest.TestCase):
-    """Above the tranches: whether they add up."""
+class FailedChecksTest(unittest.TestCase):
+    """Above the tranches: that they do not add up. That they do is said by the tab "Checks" alone."""
 
     def setUp(self):
         self.document = load_document()
 
-    def test_all_checks_passed(self):
-        tab = tranches_of(self.document)
-        self.assertIn("All checks passed. After each of the 3 transactions, the tranches added up", tab)
-        self.assertNotIn(ERROR_NOTICE, tab)
+    def test_nothing_is_said_if_the_tranches_add_up(self):
+        self.assertEqual(shown_notices(tranches_of(self.document)), [])
 
     def test_a_difference_to_portfolio_performance(self):
         statement = self.document.statement_of_assets
@@ -122,7 +141,7 @@ class VerdictTest(unittest.TestCase):
         other = replace(statement, positions=(StatedPosition(position.portfolio, position.security, 2),))
         tab = tranches_of(replace(self.document, statement_of_assets=other))
 
-        self.assertIn(ERROR_NOTICE, tab)
+        self.assertEqual(shown_notices(tab), ["<div %s>" % ERROR_NOTICE])
         self.assertIn("0 of 3 transactions and 1 of 1 comparisons with Portfolio Performance differ", tab)
 
     def test_more_was_sold_than_there_was(self):
@@ -132,11 +151,17 @@ class VerdictTest(unittest.TestCase):
         self.assertIn(ERROR_NOTICE, tab)
         self.assertIn("The tranches do not add up: 1 of 4 transactions and 1 of 1 comparisons", tab)
 
-    def test_nothing_to_compare_with(self):
-        tab = tranches_of(replace(self.document, statement_of_assets=None))
-        self.assertIn("After each of the 3 transactions, the tranches added up to the shares booked.", tab)
-        self.assertIn("provided no figures of its own", tab)
-        self.assertNotIn(ERROR_NOTICE, tab)
+    def test_more_was_sold_than_there_was_and_nothing_to_compare_with(self):
+        sold = booking(SELL, "2024-12-01", "2", self.document.securities[0], self.document.portfolios[0])
+        transactions = self.document.transactions + (sold,)
+        tab = tranches_of(replace(self.document, transactions=transactions, statement_of_assets=None))
+
+        self.assertIn(ERROR_NOTICE, tab)
+        self.assertIn("The tranches do not add up: 1 of 4 transactions and 0 of 0 comparisons", tab)
+
+    def test_nothing_is_said_without_figures_to_compare_with(self):
+        # the tab "Checks" says that there are none
+        self.assertEqual(shown_notices(tranches_of(replace(self.document, statement_of_assets=None))), [])
 
 
 class MovesTest(unittest.TestCase):
@@ -157,7 +182,7 @@ class MovesTest(unittest.TestCase):
         self.assertEqual(
             columns_of(table),
             ["Date", "Security", "Securities account", "Shares", "The shares", "Bought on"]
-            + ["Cost per share (EUR)", "Vorabpauschale per share (EUR)"],
+            + ["Purchase price per share (EUR)", "Vorabpauschale per share (EUR)"],
         )
         ((*what, choice, bought_on, cost, lump_sums),) = lines_of(table)
         self.assertEqual([text_of(cell) for cell in what], ["02/20/2024", "Example ETF", "Depot Q", "2"])
@@ -233,8 +258,8 @@ class WindowsTest(unittest.TestCase):
                 ("Acquired", "acquired"),
                 ("By", "origin"),
                 ("Shares", "shares"),
-                ("Buy price without fees", "price"),
-                ("Cost per share with fees", "cost"),
+                ("Purchase price per share without fees", "price"),
+                ("Purchase price per share with fees", "cost"),
                 ("Vorabpauschale per share from before the file", "earlier"),
             ],
         )

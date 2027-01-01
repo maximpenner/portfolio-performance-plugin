@@ -44,12 +44,15 @@ class FieldsTest(unittest.TestCase):
             ["Securities account", "Cash needed", "Exemption order for 2025", "Market change", "Shares sold"],
         )
 
-    def test_the_exemption_order_of_the_bank_for_this_year(self):
+    def test_the_exemption_order_of_the_bank_is_the_one_of_its_tab(self):
+        """It is shown, and not entered here."""
+        self.assertIn('<span id="tax-sale-order"><span data-sale="orderOfYear">\u2013</span></span>', self.tab)
         self.assertIn(
-            '<input type="text" value="" class="pp-input pp-number" placeholder="0.00" id="tax-sale-order" '
-            'data-sale="order"> EUR',
+            "The amount of this bank in the tab \u201cExemption Order\u201d. For a bank abroad it is the amount of"
+            " all banks abroad together. The sale uses what is left of it.",
             self.tab,
         )
+        self.assertEqual(re.findall(r'<input[^>]*data-sale="(\w+)"', self.tab.split("<details")[0]), ["cash", "market"])
 
     def test_the_market_moves_by_80_percent_up_and_down(self):
         self.assertIn(
@@ -110,8 +113,9 @@ class ResultTest(unittest.TestCase):
     def test_has_a_place_for_each_figure_of_the_sale(self):
         self.assertEqual(
             re.findall(r'<span data-sale="([^"]*)">\u2013</span>', self.tab),
-            # the tiles, then the line below each of the two tables
-            ["paidOut", "proceeds", "gain", "taxable", "tax", "company", "other", "order"] + AMOUNTS * 2,
+            # the exemption order of the bank, the tiles, then the line below each of the two tables
+            ["orderOfYear", "paidOut", "proceeds", "gain", "taxable", "tax", "company", "other", "order"]
+            + AMOUNTS * 2,
         )
 
     def test_says_what_the_losses_are_set_off_against(self):
@@ -122,9 +126,10 @@ class ResultTest(unittest.TestCase):
 
     def test_the_tables_have_no_line_until_the_script_writes_them(self):
         amounts = ["Sold for", "Vorabpauschale", "Gain / loss", "Taxable"]
+        sold = ["Security", "Sold as", "Acquired", "Purchase price per share", "Shares sold", "Shares left"]
         headings = {
             "securities": ["Security", "Shares to sell", "Shares held", "Simulated price"] + amounts,
-            "tranches": ["Security", "Sold as", "Acquired", "Cost per share", "Shares sold", "Shares left"] + amounts,
+            "tranches": sold + amounts,
         }
         for name, columns in headings.items():
             table = table_after(self.tab, '<div data-sale="%s">' % name)
@@ -138,7 +143,7 @@ class ResultTest(unittest.TestCase):
         self.assertIn('<div class="pp-notice pp-notice-info" data-sale="verdict" hidden></div>', self.tab)
 
     def test_says_that_the_oldest_shares_are_always_sold_first(self):
-        self.assertIn("The oldest shares of a security are always sold first.", self.tab)
+        self.assertIn("The oldest shares of a security are always sold first (FIFO).", self.tab)
         self.assertIn(">Which tranches this takes, the oldest first</h2>", self.tab)
 
     def test_nothing_to_sell(self):

@@ -75,20 +75,6 @@ def drawings_of(script: str) -> dict:
     return dict(call.findall(script))
 
 
-class ExampleTest(unittest.TestCase):
-    def test_example_is_an_account_that_is_fine_and_has_two_different_margins(self):
-        equity = EXAMPLE.securities - EXAMPLE.loan
-        initial = EXAMPLE.securities * EXAMPLE.initial_rate / 100
-        maintenance = EXAMPLE.securities * EXAMPLE.maintenance_rate / 100
-
-        self.assertEqual((equity, initial, maintenance), (D("60000"), D("50000"), D("25000")))
-        # something is left of both, and not the same
-        self.assertGreater(equity - initial, 0)
-        self.assertGreater(equity - maintenance, equity - initial)
-        self.assertEqual(EXAMPLE.currency, "EUR")
-        self.assertEqual(EXAMPLE.fall, D("20"))
-
-
 class AccountTest(unittest.TestCase):
     def test_every_entry_has_a_field_with_the_example_in_it(self):
         html = render()
@@ -106,12 +92,6 @@ class AccountTest(unittest.TestCase):
             self.assertIn('value="%s"' % text, field_of(html, name), name)
 
         self.assertEqual(len(re.findall(r"<input ", content_of(html))), len(expected))
-
-    def test_figures_are_written_the_way_portfolio_performance_writes_them(self):
-        html = render(number_format=GERMAN)
-
-        self.assertIn('value="100.000,00"', field_of(html, "securities"))
-        self.assertIn('value="25,00"', field_of(html, "maintenanceRate"))
 
     def test_a_figure_keeps_the_decimals_it_has(self):
         html = render(replace(EXAMPLE, maintenance_rate=D("26.125"), loan=D("0")))

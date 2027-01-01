@@ -9,8 +9,8 @@
   the same plugins, in the same groups, and every plugin has its settings in
   the file plugin.json of its folder, as docs/api/plugin.schema.json defines them
 - VERSION has the version of this repository
-- every plugin fits the version of the shared files, and what
-  plugins/shared/version.json says about them is true
+- every plugin fits the versions of the input and of the shared files, and
+  what plugins/shared/version.json says about them is true
 - every file named in plugins/shared/web/assets.json exists
 - every link between the documents leads somewhere
 - docs/README.md lists every document of docs/, every document in the folder of a

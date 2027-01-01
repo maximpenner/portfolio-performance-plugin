@@ -67,7 +67,7 @@ smallest self-contained plugins.
 
 The shared files are a part of the plugin system with a version of their own,
 beside [the one of the whole repository](patching-and-building.md#the-version-of-the-repository):
-`plugins/shared/version.json` has it, `0.3.0` at present. A plugin that uses them
+`plugins/shared/version.json` has it, `0.4.0` at present. A plugin that uses them
 says in `shared_version` for which version it was written. If it were 1.2.0 in
 `version.json`:
 

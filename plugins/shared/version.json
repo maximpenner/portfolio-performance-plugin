@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "What plugins can use if they are not self-contained: parsing, calculating and rendering for Python and JavaScript, and the graphical elements.",
   "input_version": "0.1.0",
   "libraries": {
@@ -9,6 +9,23 @@
     "vis-timeline": "8.8.0"
   },
   "history": [
+    {
+      "version": "0.4.0",
+      "date": "2026-12-31",
+      "changes": [
+        "Tabs can be grouped: <pp-tab> has the attribute group, and tabs() in Python and JavaScript takes its name as a third entry. Tabs that follow each other with the same group stand under its name.",
+        "A field for a long text: <pp-long-text> shows the first words, and a button opens a window with all of it. It is long_text_input() in Python and longTextInput() in JavaScript.",
+        "A <pp-dialog> with the attribute hidden has no button: a script opens it.",
+        "The version of an input has the form Portfolio Performance reads: no number of it has a leading zero or more than six digits."
+      ]
+    },
+    {
+      "version": "0.3.1",
+      "date": "2026-12-31",
+      "changes": [
+        "A field with a button that brings back its default is no longer marked while it holds an entry: ppFields.setting does not set the class pp-entered."
+      ]
+    },
     {
       "version": "0.3.0",
       "date": "2026-12-31",

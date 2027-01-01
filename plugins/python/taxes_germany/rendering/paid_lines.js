@@ -1,8 +1,8 @@
 /*
- * What the lists of the tab "Tax Payments" have in common: a section for each
- * year, in most of them one for each securities account, and lines that say what
- * was paid and to which a payment can be added by its reference. The places are
- * made in payments_tab.py and sales_section.py.
+ * What the lists of the tab "Taxable Events" have in common: a section for each
+ * year, in one of them with a section for each securities account, and lines
+ * that say what was paid and to which a payment can be added by its reference.
+ * The places are made in payments_tab.py and owed_section.py.
  */
 window.ppTaxPaidLines = (function () {
     'use strict';
@@ -77,7 +77,8 @@ window.ppTaxPaidLines = (function () {
         if (amount === null && assigned.left * payment.amount <= 0) {
             return texts.nothingLeft;
         }
-        if (part === 0) {
+        // nothing that a payment can be for is listed
+        if (part === 0 || owed.rows.length === 0) {
             return texts.nothingOpen;
         }
 
@@ -99,7 +100,7 @@ window.ppTaxPaidLines = (function () {
     function connect(line, owedOf) {
         const field = page.inside(line, 'amount');
 
-        // the year that is not over has none
+        // the year that is not over has none, and losses from elsewhere have none
         if (field) {
             window.ppTaxPaymentForm(
                 line, 'reference', (reference, amount) => add(reference, amount, owedOf(page.results()))

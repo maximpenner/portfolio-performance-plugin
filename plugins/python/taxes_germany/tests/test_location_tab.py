@@ -1,11 +1,10 @@
 """The tab "Location": where the bank of each securities account is."""
 
 import unittest
-from dataclasses import replace
 
 from example import ETF, P, example
-from page_parts import columns_of, lines_of, render, tab_of, table_after, text_of
-from support import BUY, SELL, booking, document, load_document
+from page_parts import columns_of, lines_of, render, tab_of, table_after
+from support import BUY, SELL, booking, document
 
 
 def tab(file) -> str:
@@ -31,10 +30,6 @@ class LocationTest(unittest.TestCase):
     def test_also_for_one_that_holds_nothing_any_more(self):
         bookings = [booking(BUY, "2024-03-01", "5", ETF, P), booking(SELL, "2024-04-01", "5", ETF, P)]
         self.assertIn('data-tax-location="P"', tab(document(bookings, "2024-06-01")))
-
-    def test_without_transactions(self):
-        shown = tab(replace(load_document(), transactions=()))
-        self.assertEqual(text_of(shown), "The file has no transactions with securities.")
 
 
 if __name__ == "__main__":

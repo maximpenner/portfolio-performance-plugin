@@ -119,6 +119,15 @@ class DocumentTest(unittest.TestCase):
         with self.assertRaises(UnsupportedInput):
             read_document(io.StringIO("{}"))
 
+    def test_rejects_a_version_that_portfolio_performance_does_not_read(self):
+        # VersionNumber.java: a number has no leading zero and at most six digits
+        for version in ("00.1.0", "0.01.0", "0.1.00", "0.1000000.0", "0.1.1000000", "0,1,0"):
+            with self.assertRaisesRegex(UnsupportedInput, "apiVersion %s, but apiVersion 0.1.0" % version):
+                parse_document(dict(load_raw(), apiVersion=version))
+
+        highest = "0.999999.999999"
+        self.assertEqual(parse_document(dict(load_raw(), apiVersion=highest)).api_version, highest)
+
     def test_reads_what_was_added_or_corrected_later(self):
         for version in ("0.1.0", "0.1.1", "0.2.0", "0.10.0"):
             self.assertEqual(parse_document(dict(load_raw(), apiVersion=version)).api_version, version)

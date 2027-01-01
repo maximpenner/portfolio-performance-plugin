@@ -1,8 +1,9 @@
 /*
- * The tab "Sale Optimizer": reads the cash, the exemption order and the changes
- * of the prices, has the best sale found by best_sale.js and worked out by
- * sale.js, and writes the results into their places and into the tables. Nothing
- * is calculated here but the simulated price of a share.
+ * The tab "Sale Optimizer": reads the cash and the changes of the prices, has
+ * the best sale found by best_sale.js and worked out by sale.js, and writes the
+ * results into their places and into the tables. The exemption order is the one
+ * of the tab of its name. Nothing is calculated here but the simulated price of
+ * a share.
  */
 (function () {
     'use strict';
@@ -30,7 +31,6 @@
 
     const portfolio = find('select[data-sale="portfolio"]');
     const cash = find('input[data-sale="cash"]');
-    const order = find('input[data-sale="order"]');
     const whole = find('button[data-sale="whole"]');
     const market = find('input[data-sale="market"]');
     const marketValue = find('[data-sale="market-value"]');
@@ -155,11 +155,14 @@
         };
     }
 
-    /** What the bank has taxed so far in the running year, its loss pots and its exemption order. */
+    /**
+     * What the bank has taxed so far in the running year, its loss pots and its exemption order: "entered" is its
+     * amount, and "order" what one more sale counts with: "orderForSale" of banksOf() in banks.js.
+     */
     function yearOfSale() {
-        const owner = entries.isAbroad(portfolio.value) ? null : portfolio.value;
-        const bank = page.results().banks.find((one) => one.portfolio === owner);
-        return bank.years.find((year) => year.year === data.year);
+        const bank = page.results().banks.find((one) => one.portfolio === portfolio.value);
+        const year = bank.years.find((one) => one.year === data.year);
+        return Object.assign({}, year, { entered: year.order, order: year.orderForSale });
     }
 
     /** The securities of the account at their prices, and what all shares of them would bring. */
@@ -263,31 +266,6 @@
         return isLossLeft ? texts.atALoss : texts.balanced;
     }
 
-    // ---------------------------------------------------- exemption order
-
-    const readOrder = fields.setting({
-        field: order,
-        standard: { value: 0, text: '' },
-        isValid: (amount) => amount >= 0,
-        write: fields.plain,
-        load: () => entries.orderOf(yearOfSale().id),
-        store: (amount) => entries.setOrder(yearOfSale().id, amount),
-        changed: page.refresh,
-    });
-    // whose amount is in the field
-    let bankOfOrder = yearOfSale().id;
-
-    /** Writes the amount of another bank into the field, once this one is chosen. */
-    function showOrder(bank) {
-        if (bank !== bankOfOrder) {
-            const amount = entries.orderOf(bank);
-
-            bankOfOrder = bank;
-            order.value = amount === 0 ? '' : fields.plain(amount);
-            readOrder();
-        }
-    }
-
     // -------------------------------------------------------------- update
 
     /** The cash in the field: null if it is empty or cannot be read. */
@@ -314,7 +292,7 @@
             .filter((place) => data.positions[place].portfolio === portfolio.value)
             .map(simulated);
         const year = yearOfSale();
-        showOrder(year.id);
+        write('orderOfYear', year.entered, AMOUNT);
         showSecurities(held, year);
 
         const securities = held.filter((security) => security.sold !== null);

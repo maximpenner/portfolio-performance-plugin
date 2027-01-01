@@ -41,16 +41,18 @@ TAXES = PLUGINS / "python" / "taxes_germany"
 EXPECTED = HERE / "expected"
 SAVED_INPUT = HERE.parent / "local" / "save_input" / "output" / "input.json"
 
-# the plugins that are run with the input, and what their page must say if nothing is wrong
+# the plugins that are run with the input, each with a text of its page and when the page says it: True if nothing
+# is wrong, False if something is
 PAGES = {
-    "taxes_germany": "All checks passed",
-    "sanity_check": "No problems found",
+    "taxes_germany": ("The tranches do not add up", False),
+    "sanity_check": ("No problems found", True),
 }
 
 # a price can be a division that never ends
 PRICE_TOLERANCE = Decimal("0.000001")
-# amounts that are the same when they are written with two decimals
-HALF_A_CENT = 0.005
+# amounts that are the same when they are written with two decimals; a bit more, because half a cent itself can be
+# rounded up or down
+HALF_A_CENT = 0.005 + 1e-9
 TIMEOUT_SECONDS = 60
 
 # the library shared by all plugins, what runs the scripts of a page without one, and the plugin "taxes_germany"
@@ -211,10 +213,13 @@ def check_checks(results: Results, expectation: Expectation) -> Problems:
 LOSS_FIGURES: List[Tuple[str, str, Callable[[Dict[str, Any]], float]]] = [
     ("company_at_start", labels.COMPANY_AT_START, lambda year: year["carried"]["company"]),
     ("other_at_start", labels.OTHER_AT_START, lambda year: year["carried"]["other"]),
-    ("company_gains", labels.COMPANY_GAINS, lambda year: year["companyGains"]),
-    ("other_gains", labels.OTHER_GAINS, lambda year: year["otherGains"]),
+    ("company_new", labels.COMPANY_NEW, lambda year: year["companyNew"]),
+    ("other_new", labels.OTHER_NEW, lambda year: year["otherNew"]),
     ("external", labels.EXTERNAL_LOSSES, lambda year: year["external"]),
-    ("tax", labels.TAX_WITHOUT_ORDER, lambda year: year["tax"]),
+    ("company_used", labels.COMPANY_USED, lambda year: year["companyUsed"]),
+    ("other_used", labels.OTHER_USED, lambda year: year["otherUsed"]),
+    # no column: the window "Details" has the tax on it, step by step
+    ("taxed", "Taxed after losses (in no column)", lambda year: year["taxed"]),
     ("company_at_end", labels.COMPANY_AT_END, lambda year: year["company"]),
     ("other_at_end", labels.OTHER_AT_END, lambda year: year["other"]),
 ]
@@ -237,12 +242,7 @@ def check_losses(document: Document, results: Results, expectation: Expectation)
     calculated = _calculated(document, results, _entered(document, told))
 
     names = {portfolio.uuid: portfolio.name for portfolio in document.portfolios}
-    years = {
-        (names[share["portfolio"]], share["year"]): share
-        for bank in calculated["banks"]
-        for year in bank["years"]
-        for share in year["shares"]
-    }
+    years = {(names[bank["portfolio"]], year["year"]): year for bank in calculated["banks"] for year in bank["years"]}
     problems: Problems = []
     for must in told["years"]:
         year = years.get((must["bank"], must["year"]))
@@ -304,6 +304,8 @@ def check_taxes(document: Document, results: Results, expectation: Expectation) 
         if transaction.kind in (TransactionKind.TAX, TransactionKind.TAX_REFUND, TransactionKind.REMOVAL)
     }
 
+    portfolios = {portfolio.name: portfolio.uuid for portfolio in document.portfolios}
+
     transactions: Dict[str, List[str]] = {}
     amounts: Dict[str, Dict[str, float]] = {}
     for entry in told["payments"]:
@@ -314,9 +316,14 @@ def check_taxes(document: Document, results: Results, expectation: Expectation) 
         **_entered(document, expectation["losses"]),
         "taxTransactions": transactions,
         "taxAmounts": amounts,
-        "owedTaxes": {sales.get((entry["bank"], entry["sale"]), ""): float(entry["tax"]) for entry in told["entered"]},
+        "exemptionOrders": {
+            account_id(entry["year"], portfolios.get(entry["bank"], "")): float(entry["order"])
+            for entry in told["orders"]
+        },
     }
-    events = {event["id"]: event for event in _calculated(document, results, entered)["events"]}
+    # dividends and interest are events too: the story has no figures for them
+    calculated = _calculated(document, results, entered)["events"]
+    events = {event["id"]: event for event in calculated if event["kind"] == "sale"}
 
     problems: Problems = []
     for must in told["sales"]:
@@ -343,7 +350,7 @@ def check_pages(input_file: Path, expectation: Expectation) -> Problems:
     problems: Problems = []
     nothing_wrong = not expectation["failing_steps"] and not expectation["failing_comparisons"]
 
-    for plugin, verdict in PAGES.items():
+    for plugin, (verdict, says_it_if_right) in PAGES.items():
         script = PLUGINS / "python" / plugin / (plugin + ".py")
         with open(input_file, "rb") as stream:
             run = subprocess.run(
@@ -360,10 +367,9 @@ def check_pages(input_file: Path, expectation: Expectation) -> Problems:
             problems.append("%s ends with code %d: %s" % (plugin, run.returncode, " ".join(last_line)))
         elif not page.startswith("<!DOCTYPE html>"):
             problems.append("%s returns no page" % plugin)
-        elif (verdict in page) != nothing_wrong:
-            problems.append(
-                '%s: the page %s "%s"' % (plugin, "does not say" if nothing_wrong else "says", verdict)
-            )
+        elif (verdict in page) != (nothing_wrong == says_it_if_right):
+            says = "says" if verdict in page else "does not say"
+            problems.append('%s: the page %s "%s"' % (plugin, says, verdict))
     return problems
 
 
@@ -465,16 +471,19 @@ def _show_losses(losses: Dict[str, Any]) -> None:
     for year in losses["years"]:
         print("    %s" % _bank_and_year(year))
         for name, title, _ in LOSS_FIGURES:
-            print("      %-26s %12s" % (title, year[name]))
+            print("      %-34s %12s" % (title, year[name]))
 
 
 def _show_taxes(taxes: Dict[str, Any]) -> None:
-    print("\n  To enter in the tab %s, under %s:" % (labels.TAB_PAYMENTS, labels.SALES_HEADING))
+    if taxes["orders"]:
+        print("\n  To enter in the tab %s:" % labels.TAB_ORDERS)
+    for entry in taxes["orders"]:
+        print("    %s: %s" % (_bank_and_year(entry), entry["order"]))
+
+    print("\n  To enter in the tab %s, under %s:" % (labels.TAB_PAYMENTS, labels.OWED_HEADING))
     for entry in taxes["payments"]:
         print("    %s, sale of %s: %s of the payment of %s" % (
             entry["bank"], entry["sale"], entry["part"], entry["payment"]))
-    for entry in taxes["entered"]:
-        print("    %s, sale of %s: %s %s" % (entry["bank"], entry["sale"], labels.TAX_OWED, entry["tax"]))
 
     print("\n  What it must show then:")
     print("    %-16s %-12s %10s %10s %10s  %s" % (

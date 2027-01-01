@@ -68,7 +68,8 @@ window.ppTaxSale = (function () {
      * @param {Array<number>} shares - to sell of each security; more than are held sells all
      * @param {number} taxRate - 0.26375 for 26.375 %
      * @param {{carried: object, gains: object, isAbroad: boolean, order: number}} year - the bank so far in the year
-     *        of the sale, of yearsOf() in loss_pots.js; and its exemption order for the whole year
+     *        of the sale, of yearsOf() in loss_pots.js; and the exemption order the sale counts with for the whole
+     *        year: of the page "orderForSale" of banksOf() in banks.js
      * @returns {{positions: Array<object>, proceeds: number, deducted: number, gain: number, taxable: number,
      *        exempted: number, taxed: number, tax: number, refund: number, paidOut: number, company: number,
      *        other: number, order: number}} positions has one entry per security: sold, left, proceeds, deducted, gain

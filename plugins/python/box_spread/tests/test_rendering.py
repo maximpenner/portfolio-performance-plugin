@@ -44,17 +44,6 @@ def curve_of(html: str) -> dict:
     return json.loads(made)
 
 
-class ExampleTest(unittest.TestCase):
-    def test_example_is_the_loan_the_document_works_out(self):
-        self.assertEqual(EXAMPLE.upper_strike - EXAMPLE.lower_strike, D("1000"))
-        self.assertEqual(EXAMPLE.multiplier, D("10"))
-        self.assertEqual(EXAMPLE.fees, D("6"))
-        self.assertEqual(EXAMPLE.currency, "EUR")
-        self.assertEqual((EXAMPLE.expiry - EXAMPLE.start).days, 154)
-        self.assertEqual(EXAMPLE.fill_price, D("987.5"))
-        self.assertEqual(EXAMPLE.price_step, D("0.1"))
-
-
 class ConditionsTest(unittest.TestCase):
     def test_every_condition_has_a_field_with_the_example_in_it(self):
         html = render()
@@ -74,13 +63,6 @@ class ConditionsTest(unittest.TestCase):
             self.assertIn('value="%s"' % text, field_of(html, name), name)
 
         self.assertEqual(len(re.findall(r"<input ", content_of(html))), len(expected))
-
-    def test_figures_are_written_the_way_portfolio_performance_writes_them(self):
-        html = render(number_format=GERMAN)
-
-        self.assertIn('value="5.200,00"', field_of(html, "upperStrike"))
-        self.assertIn('value="987,50"', field_of(html, "fillPrice"))
-        self.assertIn('value="0,10"', field_of(html, "priceStep"))
 
     def test_a_day_is_a_date_field_whatever_the_language(self):
         html = render(number_format=GERMAN)

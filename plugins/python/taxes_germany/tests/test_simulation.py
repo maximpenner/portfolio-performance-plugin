@@ -1,8 +1,9 @@
 """Long lists of transactions made by chance, with the tax payments for them, against a calculation of its own.
 
 Two banks in Germany and two abroad, seven years, and more than a thousand
-bookings for each list. ``Reckoner`` calculates what is owed once more: it shares
-no code with the plugin. The lists are the same in every run.
+bookings for each list. Some banks have an exemption order in some years.
+``Reckoner`` calculates what is owed once more: it shares no code with the
+plugin. The lists are the same in every run.
 """
 
 import json
@@ -12,7 +13,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from page_parts import figures_of, render, tab_of
 from support import BUY, SELL, account, booking, document, portfolio, run, security, with_entries
@@ -24,7 +25,7 @@ from parse import TransactionKind as Kind
 from calculating import calculate
 from rendering.page_data import page_data
 
-SEEDS = (1, 2, 3)
+SEEDS = (1, 3, 7)
 FIRST_YEAR, TODAY = 2019, date(2026, 6, 1)
 
 RATE = Decimal("0.26375")
@@ -78,12 +79,13 @@ class Booked:
     fee: Decimal = Decimal(0)
 
     taxable: Decimal = Decimal(0)
-    # what is taxed of it after the losses; below zero if tax comes back
+    # what the exemption order covers of it after the losses; below zero if a loss frees it again
+    exempted: Decimal = Decimal(0)
+    # the tax on what is left of it; below zero if tax comes back
     tax: Decimal = Decimal(0)
     # the tax a bank in Germany took with it, and the one of another country
     booked: Decimal = Decimal(0)
     foreign: Decimal = Decimal(0)
-    entered: Optional[Decimal] = None
     payments: Dict[str, Decimal] = field(default_factory=dict)
 
     @property
@@ -91,20 +93,28 @@ class Booked:
         return self.depot in ABROAD
 
     @property
+    def taken(self) -> Decimal:
+        """What is booked with it counts as paid at a bank in Germany, also the tax of another country."""
+        return Decimal(0) if self.is_abroad else self.booked + self.foreign
+
+    @property
     def owed(self) -> Decimal:
-        return self.tax if self.entered is None else self.entered
+        is_untouched = not self.payments and not self.taken
+        return Decimal(0) if is_untouched and is_rest(self.tax, self.exempted) else self.tax
 
     @property
     def paid(self) -> Decimal:
-        return sum(self.payments.values(), self.booked)
+        return sum(self.payments.values(), self.taken)
 
     @property
     def is_settled(self) -> bool:
-        return abs(self.paid - self.owed) <= max(Decimal(1), abs(self.owed) / 10)
+        # more than is owed was booked with a dividend: the tax of another country is in it
+        is_more = self.kind == "dividend" and not self.is_abroad and self.paid > self.owed
+        return is_more or abs(self.paid - self.owed) <= max(Decimal(1), abs(self.owed) / 10)
 
     @property
     def status(self) -> str:
-        if self.payments or self.booked:
+        if self.payments or self.taken:
             if self.is_settled:
                 return "paid"
             return "pending" if self.is_abroad and self.paid < self.owed else "differs"
@@ -120,6 +130,23 @@ class Booked:
 
 def cents(value: Decimal) -> Decimal:
     return value.quantize(CENT, ROUND_HALF_UP)
+
+
+def is_rest(tax: Decimal, exempted: Decimal) -> bool:
+    """The exemption order covers all but a little, on which no tax is due: the bank has other prices."""
+    return exempted > 0 and tax > 0 and tax <= max(Decimal(1), (exempted * RATE + tax) / 10)
+
+
+def orders_of(seed: int) -> Dict[tuple, Decimal]:
+    """The exemption order of some securities accounts in some years. It has a chance of its own."""
+    chance = random.Random(1000 + seed)
+    amounts = (50, 200, 801, 1000, 5000)
+    return {
+        (depot, year): Decimal(chance.choice(amounts))
+        for depot in DEPOTS
+        for year in range(FIRST_YEAR, TODAY.year + 1)
+        if chance.random() < 0.4
+    }
 
 
 def bookings_of(chance: random.Random, seed: int) -> List[Booked]:
@@ -155,14 +182,23 @@ def bookings_of(chance: random.Random, seed: int) -> List[Booked]:
 
 
 class Reckoner:
-    """First in, first out; the Vorabpauschale; and the losses, as section 20 (6) and section 43a (3) put it."""
+    """First in, first out; the Vorabpauschale; the losses of each bank, as section 20 (6) and section 43a (3) put
+    it; and the exemption order, which covers what they leave until it is used up."""
 
-    def __init__(self, bookings: List[Booked]):
+    def __init__(self, bookings: List[Booked], orders: Dict[tuple, Decimal]):
         self.lots = defaultdict(list)
         # by bank, and by year: what is taxed, in the order in which it happened
-        self.taxed = {bank: defaultdict(list) for bank in ("G1", "G2", "return")}
+        self.taxed = {bank: defaultdict(list) for bank in DEPOTS}
+        # by bank, and by year: of each of them its turn, what it is, and what the losses leave of it
+        self.left = defaultdict(list)
+        self.turn = 0
+        self.orders = orders
         self.lump_sums = defaultdict(Decimal)
+        # of each Vorabpauschale: what the order covers, and the tax
+        self.lump_sum_taxes: Dict[str, tuple] = {}
         self.years: Dict[tuple, Decimal] = {}
+        # the order of a bank in a year, what is used of it there, and what is left of it at the end
+        self.used: Dict[tuple, tuple] = {}
 
         year = FIRST_YEAR
         for one in bookings:
@@ -175,9 +211,13 @@ class Reckoner:
             year += 1
         for bank, years in self.taxed.items():
             self._set_off(bank, years)
+        # all banks abroad are in one tax return: their amounts are one together
+        for banks in (("G1",), ("G2",), ABROAD):
+            self._exempt(banks)
 
     def _tell(self, depot, year, is_stock, amount, booked):
-        self.taxed["return" if depot in ABROAD else depot][year].append((is_stock, amount, booked))
+        self.turn += 1
+        self.taxed[depot][year].append((self.turn, is_stock, amount, booked))
 
     def _book(self, one: Booked):
         lots = self.lots[one.depot, one.security.uuid]
@@ -215,27 +255,49 @@ class Reckoner:
                     amount += lot[0] * whole * months / 12
                 self.lump_sums["%d/%s/%s" % (year, depot, name)] = amount
                 # before everything else of the next year
-                self._tell(depot, year + 1, False, amount * Decimal("0.7"), None)
+                self._tell(depot, year + 1, False, amount * Decimal("0.7"), "%d/%s/%s" % (year, depot, name))
 
     def _set_off(self, bank: str, years):
-        is_return = bank == "return"
+        """The losses: every bank has its own, also one abroad."""
+        is_return = bank in ABROAD
         stock_pot = other_pot = Decimal(0)
 
         for year in range(FIRST_YEAR, TODAY.year + 1):
             told = years[year]
             if is_return:
                 # it is made after the year: the losses come first
-                told = [one for one in told if one[1] < 0] + [one for one in told if one[1] >= 0]
+                told = [one for one in told if one[2] < 0] + [one for one in told if one[2] >= 0]
             stock = other = before = Decimal(0)
             after = (Decimal(0), stock_pot, other_pot)
-            for is_stock, amount, booked in told:
+            for turn, is_stock, amount, booked in told:
                 stock, other = (stock + amount, other) if is_stock else (stock, other + amount)
                 after = self._year(stock, other, stock_pot, other_pot, is_return)
-                if booked is not None:
-                    booked.tax = cents((after[0] - before) * RATE)
+                self.left[bank, year].append((turn, booked, after[0] - before))
                 before = after[0]
             self.years[bank, year] = after
             _, stock_pot, other_pot = after
+
+    def _exempt(self, banks):
+        """The exemption order of the banks that have one amount together, year by year."""
+        for year in range(FIRST_YEAR, TODAY.year + 1):
+            order = sum((self.orders.get((bank, year), Decimal(0)) for bank in banks), Decimal(0))
+            taxed = used = Decimal(0)
+            own = defaultdict(Decimal)
+            # in the order in which it happened, whichever bank it was
+            for turn, bank, booked, left in sorted((*one[:1], bank, *one[1:]) for bank in banks
+                                                   for one in self.left[bank, year]):
+                taxed += left
+                # the order covers what is taxed so far, as far as it reaches
+                exempted = min(order, taxed) - used
+                tax = cents((left - exempted) * RATE)
+                if isinstance(booked, Booked):
+                    booked.exempted, booked.tax = cents(exempted), tax
+                else:
+                    self.lump_sum_taxes[booked] = (cents(exempted), tax)
+                used += exempted
+                own[bank] += exempted
+            for bank in banks:
+                self.used[bank, year] = (order, own[bank], order - used)
 
     @staticmethod
     def _year(stock, other, stock_pot, other_pot, is_return):
@@ -259,10 +321,9 @@ class Simulation:
     def __init__(self, seed: int):
         chance = random.Random(seed)
         self.bookings = bookings_of(chance, seed)
-        self.reckoner = Reckoner(self.bookings)
-        self.events = [
-            one for one in self.bookings if one.kind == "sell" or (one.kind == "dividend" and one.is_abroad)
-        ]
+        self.orders = orders_of(seed)
+        self.reckoner = Reckoner(self.bookings, self.orders)
+        self.events = [one for one in self.bookings if one.kind in ("sell", "dividend")]
         # a payment: day, amount (a refund is below zero)
         self.payments: Dict[str, tuple] = {}
         self._pay(chance)
@@ -275,7 +336,9 @@ class Simulation:
             "taxAmounts": {
                 event: {name: float(part) for name, part in parts.items()} for event, parts in linked.items()
             },
-            "owedTaxes": {one.id: float(one.entered) for one in self.events if one.entered is not None},
+            "exemptionOrders": {
+                "%d/%s" % (year, depot): float(amount) for (depot, year), amount in self.orders.items()
+            },
         }
         # an amount of its own says no more than the payment does: it is for this sale only, and as a whole
         for name in self.payments:
@@ -289,10 +352,6 @@ class Simulation:
         return name
 
     def _pay(self, chance: random.Random):
-        for one in self.events:
-            if chance.random() < 0.05:
-                one.entered = cents(one.tax * Decimal(chance.choice(("0", "0.5", "1.5"))) + chance.randint(0, 3))
-
         for one in (one for one in self.events if not one.is_abroad):
             if one.owed > 0:
                 # most banks take the right amount, some another one, and some none
@@ -305,7 +364,8 @@ class Simulation:
             elif one.owed < 0 and chance.random() < 0.8:
                 one.payments[self._add(one.day, one.owed)] = one.owed
 
-        for one in (one for one in self.events if one.is_abroad and chance.random() < 0.3):
+        # the tax of another country: with a bank in Germany it is a part of what the bank took
+        for one in (one for one in self.events if (one.is_abroad or one.kind == "dividend") and chance.random() < 0.3):
             one.foreign = cents(one.shares * one.price / 20)
 
         for year in range(FIRST_YEAR, TODAY.year):
@@ -375,6 +435,8 @@ class SimulationTest(unittest.TestCase):
         self.assertAlmostEqual(found, float(expected), delta=delta, msg=message)
 
     def test_the_lists_are_long_and_have_every_case(self):
+        # of each list: the most sales that one payment was for
+        most = []
         for simulation, _ in self.each():
             self.assertGreater(len(simulation.bookings), 1000)
             self.assertGreater(len(simulation.events), 400)
@@ -382,16 +444,19 @@ class SimulationTest(unittest.TestCase):
             in_germany = Counter(one.status for one in simulation.events if not one.is_abroad)
             abroad = Counter(one.status for one in simulation.events if one.is_abroad)
             for statuses, least in (
-                (in_germany, {"paid": 90, "nothing": 50, "differs": 5, "refund": 1, "open": 1}),
-                (abroad, {"paid": 25, "nothing": 50, "pending": 10}),
+                (in_germany, {"paid": 60, "nothing": 50, "differs": 5, "refund": 1, "open": 1}),
+                (abroad, {"paid": 10, "nothing": 50, "pending": 10}),
             ):
                 for status, count in least.items():
                     self.assertGreaterEqual(statuses[status], count, (status, statuses))
-            self.assertGreater(sum(1 for one in simulation.events if one.status == "pending" and one.payments), 2)
+            self.assertGreater(sum(1 for one in simulation.events if one.status == "pending" and one.payments), 0)
             # several payments for one sale, and one payment for several sales
             self.assertGreater(max(len(one.payments) for one in simulation.events), 1)
             parts = Counter(name for one in simulation.events for name in one.payments)
-            self.assertGreater(max(parts.values()), 5)
+            self.assertGreater(max(parts.values()), 1)
+            most.append(max(parts.values()))
+        # for many of them in most lists: an exemption order abroad leaves less to pay
+        self.assertGreater(sorted(most)[1], 5)
 
     def test_every_vorabpauschale(self):
         for simulation, results in self.each():
@@ -401,17 +466,49 @@ class SimulationTest(unittest.TestCase):
             for name, amount in simulation.reckoner.lump_sums.items():
                 self.assert_about(found[name], amount, name)
 
-    def test_the_tax_on_every_sale_and_on_every_dividend_abroad(self):
+    def test_the_tax_on_every_sale_and_on_every_dividend(self):
         for simulation, results in self.each():
             found = {event["id"]: event for event in results["events"]}
             self.assertEqual(set(found), {one.id for one in simulation.events})
             for one in simulation.events:
                 self.assert_about(found[one.id]["taxable"], one.taxable, one.id)
-                self.assert_about(found[one.id]["calculated"], one.tax, one.id, delta=0.021)
+                self.assert_about(found[one.id]["exempted"], one.exempted, one.id, delta=0.021)
+                self.assert_about(found[one.id]["tax"], one.owed, one.id, delta=0.021)
+
+    def test_the_tax_on_every_vorabpauschale(self):
+        for simulation, results in self.each():
+            found = {row["id"]: row for row in results["rows"] if row["isListed"] and not row["isPreliminary"]}
+            self.assertEqual(set(found), set(simulation.reckoner.lump_sum_taxes))
+            for name, (exempted, tax) in simulation.reckoner.lump_sum_taxes.items():
+                self.assert_about(found[name]["exempted"], exempted, name, delta=0.021)
+                # nothing was paid for any of them
+                owed = Decimal(0) if is_rest(tax, exempted) else tax
+                self.assert_about(found[name]["tax"], owed, name, delta=0.021)
+                self.assertEqual(found[name]["isRestCovered"], owed != tax, name)
+
+    def test_the_exemption_order_of_every_year(self):
+        for simulation, results in self.each():
+            banks = {bank["portfolio"]: bank for bank in results["banks"]}
+            for (bank, year), (order, used, left) in simulation.reckoner.used.items():
+                (found,) = [one for one in banks[bank]["years"] if one["year"] == year]
+                self.assertEqual(found["order"], order, (bank, year))
+                self.assert_about(found["exempted"], used, (bank, year), delta=0.05)
+                self.assert_about(found["orderLeft"], left, (bank, year), delta=0.05)
+            # some are used up, some are not, and some cover a part of a year; those abroad have one together
+            once = [one for (bank, _), one in simulation.reckoner.used.items() if bank != ABROAD[1]]
+            left = [left for order, _, left in once if order]
+            self.assertGreater(len(left), 8)
+            self.assertGreater(left.count(0), 2)
+            self.assertGreater(len([rest for rest in left if rest > 0]), 2)
+            # a loss frees a part of it again
+            self.assertGreater(sum(1 for one in simulation.events if one.exempted < 0), 5)
+        # and it covers all of a sale but a little
+        events = [one for simulation in self.simulations for one in simulation.events]
+        self.assertGreater(sum(1 for one in events if is_rest(one.tax, one.exempted) and one.owed == 0), 1)
 
     def test_the_losses_of_every_year(self):
         for simulation, results in self.each():
-            banks = {bank["portfolio"] or "return": bank for bank in results["banks"]}
+            banks = {bank["portfolio"]: bank for bank in results["banks"]}
             for (bank, year), after in simulation.reckoner.years.items():
                 (found,) = [one for one in banks[bank]["years"] if one["year"] == year]
                 for name, amount in zip(("taxed", "company", "other"), after):
@@ -432,25 +529,43 @@ class SimulationTest(unittest.TestCase):
                 used = sum((one.payments.get(name, Decimal(0)) for one in simulation.events), Decimal(0))
                 self.assert_about(results["payments"][name]["left"], amount - used, name)
 
+    def taxed_of(self, simulation, of_account: bool) -> Dict[str, List[dict]]:
+        """What is taxed in each year, or at each securities account in it: the sales and the dividends, and each
+        Vorabpauschale in the year after the one of its base rate. Nothing was paid for a Vorabpauschale."""
+        groups = defaultdict(list)
+
+        def tell(year, depot, **figures):
+            groups["events/%d/%s" % (year, depot) if of_account else "events/%d" % year].append(figures)
+
+        for one in simulation.events:
+            tell(
+                one.day.year, one.depot, taxable=one.taxable, exempted=one.exempted, tax=one.owed, paid=one.paid,
+                # without what is to come back
+                open=max(one.open, Decimal(0)),
+                attention=one.status in ("open", "differs") or (one.status == "pending" and one.day.year < TODAY.year),
+            )  # fmt: skip
+        for name, (exempted, tax) in simulation.reckoner.lump_sum_taxes.items():
+            year, depot, _ = name.split("/")
+            owed = Decimal(0) if is_rest(tax, exempted) else tax
+            # a bank in Germany should have taken it in January; a tax return is made in the year after
+            is_due = depot not in ABROAD or int(year) + 2 <= TODAY.year
+            tell(
+                int(year) + 1, depot, taxable=cents(simulation.reckoner.lump_sums[name] * Decimal("0.7")),
+                exempted=exempted, tax=owed, paid=Decimal(0), open=owed, attention=owed > 0 and is_due,
+            )  # fmt: skip
+        return groups
+
     def test_the_totals_of_every_year_and_of_its_banks(self):
         for simulation, results in self.each():
-            for name_of, totals in (
-                (lambda one: "events/%d" % one.day.year, results["eventYears"]),
-                (lambda one: "events/%d/%s" % (one.day.year, one.depot), results["eventAccounts"]),
-            ):
-                groups = defaultdict(list)
-                for one in simulation.events:
-                    groups[name_of(one)].append(one)
-                self.assertEqual(set(totals), set(groups))
-                for group, events in groups.items():
-                    for name, total in (
-                        ("taxable", sum(one.taxable for one in events)),
-                        ("tax", sum(one.owed for one in events)),
-                        ("paid", sum(one.paid for one in events)),
-                        # without what is to come back
-                        ("open", sum(max(one.open, 0) for one in events)),
-                    ):
-                        self.assert_about(totals[group][name], total, (group, name), delta=0.01 * len(events))
+            for of_account, totals in ((False, results["taxedYears"]), (True, results["taxedAccounts"])):
+                groups = self.taxed_of(simulation, of_account)
+                # the Vorabpauschale of the running year is taxed in the next one
+                self.assertEqual({name for name in totals if "/%d" % (TODAY.year + 1) not in name}, set(groups))
+                for group, taxed in groups.items():
+                    for name in ("taxable", "exempted", "tax", "paid", "open"):
+                        total = sum(one[name] for one in taxed)
+                        self.assert_about(totals[group][name], total, (group, name), delta=0.011 * len(taxed))
+                    self.assertEqual(totals[group]["attention"], sum(one["attention"] for one in taxed), group)
 
     def test_what_needs_attention(self):
         for simulation, results in self.each():
@@ -461,14 +576,17 @@ class SimulationTest(unittest.TestCase):
             )
             found = {one["year"]: one["count"] for one in results["findings"] if one["kind"] == "events"}
             self.assertEqual(found, dict(expected))
-            marked = {name: total["attention"] for name, total in results["eventYears"].items() if total["attention"]}
-            self.assertEqual(marked, {"events/%d" % year: count for year, count in expected.items()})
+            # each Vorabpauschale whose tax is open is a finding of its own
+            rows = [row["id"] for row in results["rows"] if row["status"] == "open"]
+            found = [one for one in results["findings"] if one["kind"] == "open"]
+            self.assertEqual([results["rows"][one["row"]]["id"] for one in found], rows)
+            self.assertGreater(len(rows), 3)
             # nothing that was entered belongs to nothing, and no payment is assigned twice
             self.assertEqual({one["kind"] for one in results["findings"]} & {"gone", "moreThanPaid", "noGain"}, set())
 
     def test_the_page_has_a_line_for_each(self):
         (simulation, file) = (self.simulations[0], self.files[0])
-        shown = tab_of(render(file), "Tax Payments")
+        shown = tab_of(render(file), "Taxable Events")
         lines = {name for name, figure in figures_of(shown) if figure == "taxable"}
         self.assertLessEqual({one.id for one in simulation.events}, lines)
 

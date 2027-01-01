@@ -8,7 +8,7 @@
  *   window.ppTaxStatus.dueText(entry);       // "Tax is paid in 2026, with the tax return for 2025"
  *
  * This depends on where the bank is, and not on how much is owed. How the tax
- * stands is also said of a sale or an income, an event of results.js:
+ * stands is also said of a sale, a dividend or interest, an event of results.js:
  *
  *   window.ppTaxStatus.statusText(entry);    // "pending: tax return"
  *   window.ppTaxStatus.write(place, entry);  // the same into a place, marked if it needs attention
@@ -57,13 +57,13 @@ window.ppTaxStatus = (function () {
     page.show(function (results) {
         const rows = new Map(results.rows.concat(results.events).map((row) => [row.id, row]));
         const totals = Object.assign(
-            {}, results.years, results.accounts, results.eventYears, results.eventAccounts
+            {}, results.years, results.accounts, results.taxedYears, results.taxedAccounts
         );
-        // a bank in Germany with nothing but income has no sales to add up
+        // a year or a securities account has no total if nothing of it is listed
         const entryOf = (name) => rows.get(name) || totals[name] || {};
 
         statuses.forEach(function (place) {
-            // the income of a bank in Germany is not listed
+            // external losses have a line only in the years they are entered for
             if (rows.has(place.dataset.taxStatus)) {
                 write(place, rows.get(place.dataset.taxStatus));
             }

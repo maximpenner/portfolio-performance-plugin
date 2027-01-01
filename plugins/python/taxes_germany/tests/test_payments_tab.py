@@ -1,4 +1,4 @@
-"""The tab "Tax Payments": what was owed and paid, suggestions, and every payment."""
+"""The tab "Taxable Events": what was owed and paid, suggestions, and every payment."""
 
 import re
 import unittest
@@ -21,13 +21,13 @@ from page_parts import (
     text_lines_of,
     text_of,
 )
-from support import BUY, SELL, booking, document, load_document
+from support import BUY, PLUGIN, SELL, booking, document
 
 from parse import TransactionKind as Kind
 
 
 def tab(file) -> str:
-    return tab_of(render(file), "Tax Payments")
+    return tab_of(render(file), "Taxable Events")
 
 
 SUMS = "Tax owed \u2013 EUR \u00b7 Tax paid \u2013 EUR \u00b7 Still open \u2013 EUR"
@@ -35,12 +35,8 @@ SUMS = "Tax owed \u2013 EUR \u00b7 Tax paid \u2013 EUR \u00b7 Still open \u2013 
 
 # each of them has a section for each year
 
-def occasions_of(shown: str) -> List[str]:
-    return sections_of(shown.split('<div data-tax-part="occasions" hidden>')[1].split("<h2>Owed and paid: sales")[0])
-
-
-def sales_of(shown: str) -> List[str]:
-    return sections_of(shown.split('<div data-tax-part="sales" hidden>')[1].split("<h2>Suggestions</h2>")[0])
+def owed_of(shown: str) -> List[str]:
+    return sections_of(shown.split('<div data-tax-part="owed" hidden>')[1].split("<h2>Suggestions</h2>")[0])
 
 
 def payments_of(shown: str) -> List[str]:
@@ -62,105 +58,51 @@ def lines_at_the_top(sections: List[str]) -> List[str]:
     return [summaries_of(section)[0] for section in sections]
 
 
-class OccasionsTest(unittest.TestCase):
-    """What was owed and paid: in every year a section for each bank, by its name."""
+class OwedTest(unittest.TestCase):
+    """What is owed and paid: each Vorabpauschale, sale, dividend and interest, by the year in which it is taxed."""
 
-    def setUp(self):
-        self.years = occasions_of(tab(example()))
-        self.headings = headings_of(self.years)
-
-    def test_a_section_for_each_year_with_its_sums(self):
-        # the latest on top, the running one too
-        self.assertEqual(
-            lines_at_the_top(self.years),
-            [
-                "%s %s%s" % (heading, SUMS, hint)
-                for heading, hint in zip(self.headings, (" \u00b7 year not over", "", ""))
-            ],
-        )
-        # the same as in the tab with the tax that is owed
-        obligations = sections_of(tab_of(render(example()), "Vorabpauschale"))
-        self.assertEqual(self.headings, headings_of(obligations))
-        # and the same accounts in it
-        for own, other in zip(self.years, obligations):
-            self.assertEqual(headings_of(accounts_of(own)), headings_of(accounts_of(other)))
-        self.assertEqual(
-            self.headings[1],
-            "Base rate of 2024 \u2192 virtual gain in January 2025 \u2192 tax is paid in January 2025 (Germany), "
-            "2026 (abroad)",
-        )
-        for year, section in zip(("2025", "2024", "2023"), self.years):
-            summary = section.split("</summary>")[0]
-            self.assertEqual(figures_of(summary), [(year, figure) for figure in ("tax", "paid", "open")])
-
-    def test_a_section_for_each_bank_and_none_for_several_together(self):
-        self.assertEqual(
-            [lines_at_the_top(accounts_of(year)) for year in self.years],
-            [["Depot P " + SUMS, "Depot Q " + SUMS], ["Depot P " + SUMS, "Depot Q " + SUMS], ["Depot P " + SUMS]],
-        )
-        self.assertNotIn("anks abroad, tax return", tab(example()))
-
-    def test_its_figures_and_its_fields(self):
-        for of_year, year in zip([["2025/P", "2025/Q"], ["2024/P", "2024/Q"], ["2023/P"]], self.years):
-            for name, account in zip(of_year, accounts_of(year)):
-                self.assertEqual(figures_of(account), [(name, figure) for figure in ("tax", "paid", "open")])
-                # the script shows the section by this name, and writes when the tax is paid, and the payments
-                self.assertIn('<details class="pp-section" data-tax-occasion="%s">' % name, account)
-                self.assertEqual(
-                    columns_of(account),
-                    ["Tax is paid in", "Paid from (EUR)", "Reference", "Amount (EUR)", "", "Remark"],
-                )
-                (line,) = lines_of(account)
-                self.assertEqual(line[0], '<span data-tax-paid-in="%s">%s</span>' % (name, UNKNOWN))
-                self.assertEqual(line[1], '<div data-part="paid-from"></div>')
-
-                # a payment can be added once the year is over, and a remark at any time
-                fields = re.findall(r'data-part="([\w-]+)"', "".join(line[2:]))
-                self.assertEqual(fields, [] if "2025" in name else ["reference", "amount", "add", "message"])
-                self.assertEqual(line[5], remark_field(name))
-
-    def test_a_year_without_a_tax_has_its_banks_too(self):
-        bought = booking(BUY, "2020-03-10", "100", ETF, P, amount="10000")
-        years = occasions_of(tab(document([bought], "2024-06-01")))
-
-        # the base rates of 2021 and 2022 were below zero
-        self.assertEqual(
-            [heading[: len("Base rate of 2024")] for heading in headings_of(years)],
-            ["Base rate of %d" % year for year in (2024, 2023, 2022, 2021, 2020)],
-        )
-        self.assertEqual(headings_of(accounts_of(years[2])), ["Depot P"])
-
-
-class SalesTest(unittest.TestCase):
-    """What was owed and paid for each sale, and for the dividends and the interest of the banks abroad."""
-
-    COLUMNS = ["Date", "Transaction", "Taxable (EUR)", "Tax owed (EUR)", "Tax paid (EUR)", "Still open (EUR)"]
-    COLUMNS += ["Status", "Paid from (EUR)", "Reference", "Amount (EUR)", "", "Remark"]
+    COLUMNS = ["Date", "What", "Taxable (EUR)", "Covered by losses (EUR)", "Covered by exemption order (EUR)"]
+    COLUMNS += ["Tax owed (EUR)", "Tax paid (EUR)", "Still open (EUR)", "Status"]
+    COLUMNS += ["Paid from (EUR)", "Reference", "Amount (EUR)", "", "Remark"]
 
     def setUp(self):
         dividend = booking(Kind.DIVIDEND, "2024-07-01", "100", ETF, amount="8", uuid="dividend", account=CASH)
         interest = booking(Kind.INTEREST, "2025-05-20", None, amount="5", uuid="interest", account=CASH)
         later = booking(SELL, "2025-05-21", "10", ETF, P, amount="1400", uuid="later")
-        self.years = sales_of(tab(example(dividend, interest, later)))
+        self.tab = tab(example(dividend, interest, later))
+        self.years = owed_of(self.tab)
+
+    def test_one_list_for_everything_that_is_taxed(self):
+        self.assertEqual(re.findall(r"<h2>(.*?)</h2>", self.tab), ["Owed and paid", "Suggestions", "All tax payments"])
+        self.assertIn("each Vorabpauschale, sale, dividend and interest.", text_of(self.tab))
+        self.assertIn("What is left, \u00d7 <span data-tax-rate>%s</span>, as a bank rounds it" % UNKNOWN, self.tab)
 
     def test_a_section_for_each_year_with_its_sums(self):
+        """The latest on top. A Vorabpauschale is taxed in the year after the one of its base rate.
+
+        Every year of a securities account is one of them: losses from elsewhere can be entered for it.
+        """
         self.assertEqual(
             lines_at_the_top(self.years),
             [
-                "Sales and income of %d \u2192 tax is paid at once (Germany), %d (abroad) %s" % (year, year + 1, SUMS)
-                for year in (2025, 2024)
+                "Taxed in %d (Vorabpauschale %d, sales and income) \u2192 tax is paid at once (Germany), %d (abroad) %s"
+                % (year, year - 1, year + 1, SUMS)
+                for year in (2026, 2025, 2024, 2023)
             ],
         )
 
     def test_in_it_one_for_each_bank_by_its_name(self):
+        both = ["Depot P " + SUMS, "Depot Q " + SUMS]
         self.assertEqual(
-            [lines_at_the_top(accounts_of(year)) for year in self.years],
-            [["Depot P " + SUMS, "Depot Q " + SUMS], ["Depot P " + SUMS]],
+            [lines_at_the_top(accounts_of(year)) for year in self.years], [both, both, both, ["Depot P " + SUMS]]
         )
+        self.assertNotIn("anks abroad", self.tab)
 
     def test_the_sums_of_a_year_and_of_a_bank(self):
         accounts = [account for year in self.years for account in accounts_of(year)]
-        names = ("events/2025", "events/2024", "events/2025/P", "events/2025/Q", "events/2024/P")
+        names = ["events/2026", "events/2025", "events/2024", "events/2023"]
+        names += ["events/2026/P", "events/2026/Q", "events/2025/P", "events/2025/Q", "events/2024/P"]
+        names += ["events/2024/Q", "events/2023/P"]
 
         for name, section in zip(names, self.years + accounts):
             line = section.split("</summary>")[0]
@@ -168,62 +110,167 @@ class SalesTest(unittest.TestCase):
             # how many lines need attention
             self.assertTrue(line.endswith('data-tax-attention="%s" hidden></span>' % name))
 
-    def test_the_latest_on_top_and_all_of_the_bank_at_the_end(self):
+    def test_the_lines_of_a_bank_in_the_order_in_which_it_taxes(self):
         accounts = [[text_lines_of(account) for account in accounts_of(year)] for year in self.years]
+        # The script shows a line for the losses from elsewhere if some are entered for the year. They count from
+        # its start
+        external, total = ["", "External losses"], ["", "Total"]
+        # the next year has them too: the tab "Loss Pots" has a line for it
+        preview = [external, ["01/02/2026", "Vorabpauschale 2025 \u00b7 Example ETF"], total]
 
         self.assertEqual(
             [[[line[:2] for line in lines] for lines in of_year] for of_year in accounts],
             [
+                [preview, preview],
                 [
                     [
-                        ["05/21/2025", "Sell \u00b7 Example ETF"],
+                        external,
+                        ["01/02/2025", "Vorabpauschale 2024 \u00b7 Example ETF"],
                         ["05/20/2025", "Interest"],
-                        ["", "Total, tax return for 2025"],
+                        ["05/21/2025", "Sell \u00b7 Example ETF"],
+                        total,
                     ],
-                    [["05/20/2025", "Sell \u00b7 Example ETF"], ["", "Total, tax return for 2025"]],
+                    [
+                        external,
+                        ["01/02/2025", "Vorabpauschale 2024 \u00b7 Example ETF"],
+                        ["05/20/2025", "Sell \u00b7 Example ETF"],
+                        total,
+                    ],
                 ],
-                [[["07/01/2024", "Dividend \u00b7 Example ETF"], ["", "Total, tax return for 2024"]]],
+                [
+                    [
+                        external,
+                        ["01/02/2024", "Vorabpauschale 2023 \u00b7 Example ETF"],
+                        ["07/01/2024", "Dividend \u00b7 Example ETF"],
+                        total,
+                    ],
+                    [external, total],
+                ],
+                [[external, total]],
             ],
         )
 
-    def test_its_figures_and_its_fields(self):
-        account = accounts_of(self.years[0])[0]
-        (later, _, whole) = lines_of(account)
+    def test_the_figures_and_the_fields_of_a_sale(self):
+        account = accounts_of(self.years[1])[0]
+        (_, _, _, later, _) = lines_of(account)
 
         self.assertEqual(columns_of(account), self.COLUMNS)
-        self.assertIn('data-tax-event="later">', later[1])
-        self.assertEqual(figures_of("".join(later)), [("later", figure) for figure in ("taxable", "paid", "open")])
-        self.assertIn('data-part="owed" aria-label="Tax owed: 05/21/2025 Sell Example ETF"', later[3])
-        self.assertIn('data-tax-status="later"', later[6])
-        self.assertEqual(later[11], remark_field("later"))
-
-        # the tax of all is the sum of the lines above it: there is nothing to enter
-        self.assertIn('data-tax-return="events/2025/P">', whole[1])
+        self.assertIn('data-tax-owed="later">', later[1])
         self.assertEqual(
-            figures_of("".join(whole)), [("events/2025/P", figure) for figure in ("taxable", "tax", "paid", "open")]
+            figures_of("".join(later)), [("later", figure) for figure in ("taxable", "tax", "paid", "open")]
         )
-        self.assertEqual(whole[6], '<span class="pp-chip" data-part="status"></span>')
-        self.assertEqual(whole[11], remark_field("events/2025/P"))
+        # what the bank used of the losses and of the order for it can be entered; the tax follows from it
+        about = "05/21/2025 \u00b7 Sell \u00b7 Example ETF"
+        self.assertIn('data-part="losses" aria-label="Covered by losses: %s"' % about, later[3])
+        self.assertIn('data-part="order" aria-label="Covered by exemption order: %s"' % about, later[4])
+        self.assertIn("placeholder", later[4])
+        self.assertEqual(later[5], '<span data-tax-row="later" data-tax="tax">%s</span>' % UNKNOWN)
+        self.assertEqual(re.findall(r'data-part="(\w+)"', "".join(later[:8])), ["losses", "order"])
+        self.assertIn('data-tax-status="later"', later[8])
+        self.assertEqual(later[13], remark_field("later", "05/21/2025", "Sell", "Example ETF"))
 
-        for line in (later, whole):
-            self.assertEqual(line[7], '<div data-part="paid-from"></div>')
-            self.assertEqual(
-                re.findall(r'data-part="([\w-]+)"', "".join(line[8:])), ["reference", "amount", "add", "message"]
-            )
+    def test_the_figures_and_the_fields_of_a_vorabpauschale(self):
+        (_, row, *_) = lines_of(accounts_of(self.years[1])[1])
 
-    def test_nothing_from_before_the_flat_tax(self):
+        self.assertIn('data-tax-owed="2024/Q/S">', row[1])
+        self.assertEqual(
+            figures_of("".join(row)), [("2024/Q/S", figure) for figure in ("taxable", "tax", "paid", "open")]
+        )
+        about = "01/02/2025 \u00b7 Vorabpauschale 2024 \u00b7 Example ETF"
+        self.assertIn('data-part="losses" aria-label="Covered by losses: %s"' % about, row[3])
+        self.assertIn('data-part="order" aria-label="Covered by exemption order: %s"' % about, row[4])
+        # another amount of the Vorabpauschale is entered in its own tab
+        self.assertEqual(re.findall(r'data-part="(\w+)"', "".join(row[:8])), ["losses", "order"])
+        self.assertIn('data-tax-counted="2024/Q/S"', tab_of(render(example()), "Vorabpauschale"))
+        self.assertIn('data-tax-status="2024/Q/S"', row[8])
+        # the same remark as there
+        named = ("Vorabpauschale 2024", "Example ETF")
+        self.assertEqual(row[13], remark_field("2024/Q/S", "01/02/2025", *named))
+        self.assertIn(remark_field("2024/Q/S", *named), tab_of(render(example()), "Vorabpauschale"))
+
+    def test_the_line_of_the_losses_from_elsewhere(self):
+        (external, *_) = lines_of(accounts_of(self.years[1])[0])
+
+        self.assertEqual(
+            external[:2], ["", '<span class="tax-words" data-tax-owed="external/2025/P">External losses</span>']
+        )
+        # nothing covers a loss, so no amount can be entered
+        self.assertEqual(
+            figures_of("".join(external)),
+            [("external/2025/P", figure) for figure in ("taxable", "losses", "exempted", "tax", "paid", "open")],
+        )
+        self.assertEqual(re.findall(r'data-part="(\w+)"', "".join(external[:8])), [])
+        self.assertIn('data-tax-status="external/2025/P"', external[8])
+        # no tax is owed for it, so no payment can be added
+        self.assertEqual(external[9:13], ['<div data-part="paid-from"></div>', "", "", ""])
+        self.assertEqual(external[13], remark_field("external/2025/P", "External losses", "Depot P", "2025"))
+        # also in the next year, for which the tab "Loss Pots" has a line, and in none after it
+        self.assertIn('data-tax-status="external/2026/P"', self.tab)
+        self.assertNotIn("external/2027", self.tab)
+
+        # a payment for the whole account is not split over this line either, and never over nothing
+        section, lines = (
+            (PLUGIN / "rendering" / name).read_text(encoding="utf-8") for name in ("owed_section.js", "paid_lines.js")
+        )
+        self.assertIn("rows: ownOf().filter((one) => one.kind !== 'external')", section)
+        self.assertIn("if (part === 0 || owed.rows.length === 0) {", lines)
+
+    def test_the_last_line_is_the_bank_as_a_whole(self):
+        (*_, whole) = lines_of(accounts_of(self.years[1])[0])
+
+        # the script says whether it is what the tax return has of it. Its figures are the sums of the lines above it
+        self.assertEqual(whole[1], '<span class="tax-words" data-tax-total="events/2025/P">Total</span>')
+        self.assertEqual(
+            figures_of("".join(whole)),
+            [("events/2025/P", figure) for figure in ("taxable", "losses", "exempted", "tax", "paid", "open")],
+        )
+        self.assertNotIn('data-part="order"', "".join(whole))
+        self.assertEqual(whole[8], '<span class="pp-chip" data-part="status"></span>')
+        self.assertEqual(whole[13], remark_field("events/2025/P", "Depot P", "2025"))
+
+    def test_a_payment_can_be_added_to_every_line_with_a_tax_once_the_year_is_over(self):
+        fields = ["reference", "amount", "add", "message"]
+
+        for year, expected in zip(self.years, ([], fields, fields, fields)):
+            for account in accounts_of(year):
+                lines = lines_of(account)
+                taxed = [line for line in lines[:-1] if "data-tax-owed=\"external/" not in line[1]]
+
+                for line in lines:
+                    self.assertEqual(line[9], '<div data-part="paid-from"></div>')
+                    # nor to the sum of nothing but losses from elsewhere
+                    can_be_paid = line in taxed or (line is lines[-1] and taxed)
+                    self.assertEqual(
+                        re.findall(r'data-part="([\w-]+)"', "".join(line[10:13])), expected if can_be_paid else []
+                    )
+
+        # the Vorabpauschale of the year that runs is listed all the same, with what would be owed
+        running = ["".join(line) for account in accounts_of(self.years[0]) for line in lines_of(account)]
+        self.assertIn(("2025/P/S", "tax"), figures_of("".join(running)))
+
+    def test_a_year_before_the_first_vorabpauschale(self):
         bookings = [
             booking(BUY, "2007-03-10", "10", ETF, P, amount="1000"),
             booking(SELL, "2008-03-10", "5", ETF, P, amount="600"),
             booking(SELL, "2009-03-10", "5", ETF, P, amount="600"),
         ]
-        years = sales_of(tab(document(bookings, "2024-06-01")))
-        self.assertEqual([heading[:24] for heading in headings_of(years)], ["Sales and income of 2009"])
+        years = owed_of(tab(document(bookings, "2010-06-01")))
+        # nothing from before the flat tax
+        self.assertEqual(
+            headings_of(years),
+            [
+                "Taxed in %d (sales and income) \u2192 tax is paid at once (Germany), %d (abroad)" % (year, year + 1)
+                # the script hides the next year as long as nothing is in it
+                for year in (2011, 2010, 2009)
+            ],
+        )
 
-    def test_without_a_sale(self):
+    def test_a_fund_that_was_only_held(self):
         shown = tab(document([booking(BUY, "2020-03-10", "100", ETF, P, amount="10000")], "2024-06-01"))
-        self.assertEqual(sales_of(shown), [])
-        self.assertIn('data-tax-part="no-sales" hidden>Nothing was sold, and no bank abroad paid', shown)
+        # the virtual gains of 2021 to 2025, and the year it was bought in: the script hides the years in which
+        # there is nothing
+        self.assertEqual([heading[:13] for heading in headings_of(owed_of(shown))][-1], "Taxed in 2020")
+        self.assertIn('data-tax-part="no-owed" hidden>Nothing was taxed: no Vorabpauschale, no sale,', shown)
 
 
 class SuggestionsTest(unittest.TestCase):
@@ -280,7 +327,7 @@ class PaymentsTest(unittest.TestCase):
         self.assertIn('data-tax-payment="tax"></span>', line[5])
         self.assertEqual(figures_of(line[6]), [("tax", "left")])
         self.assertIn('data-tax-assign="tax">Assign</button>', line[7])
-        self.assertEqual(line[8], remark_field("tax"))
+        self.assertEqual(line[8], remark_field("tax", "01/15/2024", "Taxes"))
 
     def test_without_taxes(self):
         file = example()
@@ -295,10 +342,6 @@ class PaymentsTest(unittest.TestCase):
 
             self.assertIn('data-tax-part="no-payments" hidden>The file has no taxes and no tax refunds.<', nothing)
             self.assertEqual(re.findall(r'data-tax-payment="(\w+)"', listed), payments)
-
-    def test_without_transactions(self):
-        shown = tab(replace(load_document(), transactions=()))
-        self.assertEqual(text_of(shown), "The file has no transactions with securities.")
 
 
 if __name__ == "__main__":

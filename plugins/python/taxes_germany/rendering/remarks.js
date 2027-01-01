@@ -1,7 +1,8 @@
 /*
- * The remarks beside the lines of the tabs "Vorabpauschale" and "Tax
- * Payments". They change no figure. A bank in a year has a line in both tabs,
- * with one remark: what is typed into the one field is written into the other.
+ * The remarks beside the lines of the tabs. They change no figure. Some lines
+ * share one remark: a Vorabpauschale has a line in the tab of its name and in
+ * "Taxable Events", and the shares of one purchase can have several in "Tranches".
+ * What is typed into one field is written into the others.
  */
 (function () {
     'use strict';
@@ -19,7 +20,7 @@
         function write(text) {
             fields.forEach(function (field) {
                 field.value = text;
-                // a long one is cut off by its field
+                // the field only shows the first words
                 field.title = text;
             });
         }

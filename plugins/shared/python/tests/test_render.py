@@ -26,6 +26,7 @@ from render import (
     dialog,
     element,
     fields,
+    long_text_input,
     markup,
     net_worth_notices,
     page,
@@ -123,6 +124,14 @@ class ElementsTest(unittest.TestCase):
         self.assertIn('<td data-sort="7">seven</td>', html)
         self.assertIn('<td data-sort="">&lt;none&gt;</td>', html)
 
+    def test_tabs_can_stand_under_the_name_of_a_group(self):
+        html = tabs([("One", "a"), ("Two", "b", "Group"), ("Three", "c", "Group"), ("Four", "<d>", None)])
+        self.assertEqual(
+            html,
+            '<pp-tabs><pp-tab label="One">a</pp-tab><pp-tab label="Two" group="Group">b</pp-tab>'
+            '<pp-tab label="Three" group="Group">c</pp-tab><pp-tab label="Four">&lt;d&gt;</pp-tab></pp-tabs>',
+        )
+
     def test_page_contains_only_the_files_it_needs(self):
         plain = page("Title", tabs([("One", "text")]))
         self.assertIn("<pp-tabs>", plain)
@@ -145,6 +154,27 @@ class ElementsTest(unittest.TestCase):
         self.assertNotIn("</input>", html)
         self.assertIn('class="pp-input pp-number pp-invalid"', html)
         self.assertIn('value="12,50"', html)
+
+    def test_long_text_has_a_field_with_one_line_in_an_element_with_the_texts_of_its_window(self):
+        self.assertEqual(
+            '<pp-long-text heading="Remark"><textarea class="pp-input" rows="1" data-line="a"></textarea>'
+            "</pp-long-text>",
+            long_text_input("Remark", data_line="a"),
+        )
+        html = long_text_input("A & B", "first\n<second>", label="Mehr", close_label="Zu")
+        self.assertIn('<pp-long-text heading="A &amp; B" label="Mehr" close-label="Zu">', html)
+        self.assertIn(">first\n&lt;second&gt;</textarea>", html)
+        # a browser drops a line break right after the start of a <textarea>
+        self.assertIn(">\n\nbegins below</textarea>", long_text_input("Remark", "\nbegins below"))
+        # the script knows the element in every page: what is typed into its window is typed into the field
+        whole = page("Title", html)
+        self.assertIn("customElements.define('pp-long-text'", whole)
+        self.assertIn("this.field.value = this.area.value;", whole)
+        self.assertIn("this.field.dispatchEvent(new Event(name, { bubbles: true }));", whole)
+        # the first words also of lines that a script set before the field was part of the page
+        self.assertIn("field.value = '';\n                field.value = text;", whole)
+        # and the window has no button of its own
+        self.assertIn("pp-dialog[hidden] {", whole)
 
     def test_fields_have_their_name_before_and_their_remark_behind_them(self):
         html = fields(

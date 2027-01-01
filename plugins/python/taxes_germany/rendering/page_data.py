@@ -46,8 +46,8 @@ def page_data(results: Results, file: FileInfo, gui: Gui) -> Dict[str, Any]:
         "day": gui.today.isoformat(),
         # the running one: it has no Vorabpauschale that counts yet
         "year": gui.today.year,
-        # until another one is entered
-        "taxRate": float(rules.TAX_RATE),
+        # until others are entered; the surcharge is a part of the flat tax
+        "taxRates": {"flatTax": float(rules.FLAT_TAX), "surcharge": float(rules.SOLIDARITY_SURCHARGE)},
         # what a security can be
         "types": {
             fund_type.value: {
@@ -70,6 +70,8 @@ def page_data(results: Results, file: FileInfo, gui: Gui) -> Dict[str, Any]:
         "income": [_income(income, formatter) for income in results.income],
         # from which year on each securities account sets off losses
         "firstYears": results.first_years,
+        # the uuids of all transactions that brought, took or moved shares
+        "booked": [step.transaction.uuid for step in results.booking.steps],
         "arrivals": [_arrival(arrival, formatter) for arrival in results.arrivals],
         "departures": [_departure(departure) for departure in results.departures],
         "texts": labels.PAGE_TEXTS,
@@ -250,6 +252,8 @@ def _income(income: Income, formatter: Formatter) -> Dict[str, Any]:
         # null: interest
         "security": transaction.security.uuid if transaction.security else None,
         "amount": _number(income.amount),
+        # the tax the bank took with it, in the currency of the file
+        "booked": _number(income.taxes),
     }
 
 

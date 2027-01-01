@@ -32,7 +32,8 @@ def data_of(html: str) -> Dict[str, Any]:
 
 
 def tab_of(html: str, label: str) -> str:
-    start = html.index('<pp-tab label="%s">' % label)
+    """A tab, whether it stands under the name of a group or not."""
+    start = re.search(r'<pp-tab label="%s"(?: group="[^"]*")?>' % re.escape(label), html).start()
     return html[start : html.index("</pp-tab>", start)]
 
 
@@ -81,9 +82,11 @@ def cells_of_tables(html: str) -> List[List[int]]:
     return found
 
 
-def remark_field(line: str) -> str:
-    """The field beside this line. The script writes the remark into it."""
-    return '<input type="text" value="" class="pp-input" aria-label="Remark" data-tax-remark="%s">' % line
+def remark_field(line: str, *names: str) -> str:
+    """The field beside this line, with a heading for its window. The script writes the remark into it."""
+    heading = " \u00b7 ".join(["Remark", *names])
+    field = '<textarea class="pp-input" rows="1" aria-label="%s" data-tax-remark="%s"></textarea>' % (heading, line)
+    return '<pp-long-text heading="%s">%s</pp-long-text>' % (heading, field)
 
 
 def text_of(html: str) -> str:

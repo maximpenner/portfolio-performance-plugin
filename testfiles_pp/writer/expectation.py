@@ -52,7 +52,7 @@ def to_expectation(story: Story) -> Dict[str, Any]:
         # besides what is entered for the losses
         expectation["taxes"] = {
             "payments": [_fields(entered) for entered in story.entered_payments],
-            "entered": [_fields(entered) for entered in story.entered_taxes],
+            "orders": [_fields(entered) for entered in story.entered_orders],
             "sales": [_fields(sale) for sale in story.sale_taxes],
         }
     return expectation

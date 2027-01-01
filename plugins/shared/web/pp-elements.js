@@ -6,7 +6,11 @@
  *   <pp-tab label="Second" selected>...</pp-tab>
  * </pp-tabs>
  *
+ * Tabs that follow each other with the same group="..." stand under its name.
+ *
  * <pp-dialog label="Details" heading="Details of the entry">...</pp-dialog>
+ *
+ * <pp-long-text heading="Remark"><textarea class="pp-input" rows="1"></textarea></pp-long-text>
  *
  * <table class="pp-table pp-sortable">...</table>
  *
@@ -124,6 +128,36 @@
             this.bar.className = 'pp-tabs-bar';
             this.bar.setAttribute('role', 'tablist');
 
+            // without a group in it, the buttons stand in the bar itself
+            const isGrouped = this.tabs.some((tab) => tab.hasAttribute('group'));
+            this.bar.classList.toggle('pp-tabs-grouped', isGrouped);
+            let last = null;
+
+            /** Where the button of a tab stands: under the name of its group, with those before it of the same one. */
+            const placeOf = (tab) => {
+                const name = tab.getAttribute('group') || '';
+
+                if (!isGrouped) {
+                    return this.bar;
+                }
+                if (!last || last.name !== name) {
+                    const group = document.createElement('div');
+                    const heading = document.createElement('span');
+                    const buttons = document.createElement('div');
+
+                    group.className = 'pp-tabs-group';
+                    heading.className = 'pp-tabs-group-name';
+                    heading.textContent = name;
+                    buttons.className = 'pp-tabs-group-tabs';
+                    // the buttons stay the tabs of the bar for who cannot see it
+                    [group, buttons].forEach((element) => element.setAttribute('role', 'presentation'));
+                    group.append(heading, buttons);
+                    this.bar.appendChild(group);
+                    last = { name: name, buttons: buttons };
+                }
+                return last.buttons;
+            };
+
             this.buttons = this.tabs.map((tab, index) => {
                 const button = document.createElement('button');
                 button.type = 'button';
@@ -132,7 +166,7 @@
                 button.addEventListener('click', () => this.select(index));
                 button.addEventListener('keydown', (event) => this.onKey(event, index));
                 tab.setAttribute('role', 'tabpanel');
-                this.bar.appendChild(button);
+                placeOf(tab).appendChild(button);
                 return button;
             });
 
@@ -256,6 +290,90 @@
 
     customElements.define('pp-dialog', PpDialog);
 
+    /** Two arrows that point away from each other, in a square of 16 x 16. */
+    const EXPAND = 'M10 2h4v4M14 2 9.5 6.5M6 14H2v-4M2 14l4.5-4.5';
+
+    /**
+     * A field for a text that can be long: a <textarea> that shows one line of
+     * it, and a button that shows all of it in a window. What is typed into the
+     * window is written into the field, which fires "input" and "change" as if it
+     * was typed there: a script of a plugin only knows the field.
+     */
+    class PpLongText extends HTMLElement {
+        connectedCallback() {
+            const field = this.querySelector('textarea');
+            if (this.field || !field) {
+                return;
+            }
+
+            this.field = field;
+            // A text that was set before the field was part of the page is kept line by line by the browser of
+            // Portfolio Performance, which then shows its first line only. Set again, it shows the first words.
+            if (/[\r\n]/.test(field.value)) {
+                const text = field.value;
+                field.value = '';
+                field.value = text;
+            }
+            this.field.addEventListener('keydown', (event) => {
+                // the next line cannot be seen here; while a sign is put together, the key ends that
+                if (event.key === 'Enter' && !event.isComposing) {
+                    event.preventDefault();
+                }
+            });
+            // the first words again, wherever the typing ended
+            this.field.addEventListener('blur', () => this.field.scrollTo(0, 0));
+
+            const label = this.getAttribute('label') || 'Expand';
+            const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            const arrows = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            icon.setAttribute('viewBox', '0 0 16 16');
+            icon.setAttribute('aria-hidden', 'true');
+            arrows.setAttribute('d', EXPAND);
+            icon.appendChild(arrows);
+
+            const open = document.createElement('button');
+            open.type = 'button';
+            open.className = 'pp-button pp-long-text-open';
+            open.title = label;
+            open.setAttribute('aria-label', label);
+            open.appendChild(icon);
+            open.addEventListener('click', () => this.show());
+            this.appendChild(open);
+        }
+
+        /** Opens the window. It is made with the first click: a page can have thousands of these fields. */
+        show() {
+            if (!this.window) {
+                const heading = this.getAttribute('heading') || '';
+
+                this.area = document.createElement('textarea');
+                this.area.className = 'pp-input pp-long-text-all';
+                this.area.setAttribute('aria-label', heading);
+                ['input', 'change'].forEach((name) => this.area.addEventListener(name, () => {
+                    this.field.value = this.area.value;
+                    this.field.dispatchEvent(new Event(name, { bubbles: true }));
+                }));
+
+                // without a button of its own: the one of this element opens it
+                this.window = document.createElement('pp-dialog');
+                this.window.hidden = true;
+                this.window.setAttribute('heading', heading);
+                if (this.hasAttribute('close-label')) {
+                    this.window.setAttribute('close-label', this.getAttribute('close-label'));
+                }
+                this.window.appendChild(this.area);
+                // at the end of the page: the text of its button is then no part of a cell of a table
+                document.body.appendChild(this.window);
+            }
+
+            this.area.value = this.field.value;
+            this.window.show();
+            this.area.focus();
+        }
+    }
+
+    customElements.define('pp-long-text', PpLongText);
+
     /**
      * Fired on a <table class="pp-sortable"> when a heading was clicked,
      * before the rows are sorted. "detail" has the number of the column,
@@ -375,7 +493,7 @@
             return;
         }
         // a field or a button inside a heading keeps its own click
-        if (clicked.closest('button, input, select, a')) {
+        if (clicked.closest('button, input, select, textarea, a')) {
             return;
         }
 

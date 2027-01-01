@@ -2,13 +2,13 @@
   "$schema": "../../../docs/api/plugin.schema.json",
   "common_settings": {
     "display_name": "Taxes Germany",
-    "description": "Calculates the German taxes on your securities: the Vorabpauschale of each fund, the tax on each sale, what you have already paid, and the losses at each bank. When you need cash, it finds the sale with the least tax.",
+    "description": "Calculates the German taxes on your securities: the Vorabpauschale of each fund, the tax on each sale, dividend and interest, what you have already paid, and the losses and the exemption order at each bank. When you need cash, it finds the sale with the least tax.",
     "script": "taxes_germany.py",
     "timeout_seconds": 60,
     "required_data": ["securities", "accounts", "portfolios", "transactions", "exchangeRates", "statementOfAssets"],
     "input_version": "0.1.0",
     "uses_shared": true,
-    "shared_version": "0.1.0",
+    "shared_version": "0.4.0",
     "stateful": true
   },
   "specific_settings": {}

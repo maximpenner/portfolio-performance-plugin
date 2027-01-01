@@ -7,27 +7,33 @@
  *   {
  *     fundTypes:       { <security>: type },
  *     abroad:          { <securities account>: true },
- *     taxRate:         percent,
+ *     flatTax:         percent,
+ *     surcharge:       percent,
  *     baseRates:       { <year>: percent },
  *     lossPots:        { <account in a year>: { company: amount, other: amount, external: amount } },
- *     exemptionOrders: { <row or bank in a year>: amount },
+ *     exemptionOrders: { <account in a year, row or event>: amount },
+ *     coveredLosses:   { <row or event>: amount },
  *     countedLumpSums: { <row>: amount },
- *     owedTaxes:       { <event>: amount },
  *     taxTransactions: { <row or event>: [<payment>, ...] },
  *     taxAmounts:      { <row or event>: { <payment>: amount } },
  *     removedTaxes:    { <row>: [<payment>, ...] },
  *     transfers:       { <transfer>: { <purchase>: shares } },
  *     deliveries:      { <delivery>: { from: <delivery> } or { on: day, cost: amount, lumpSums: amount } },
- *     remarks:         { <row, account in a year, its events, event or payment>: text }
+ *     remarks:         { <row, account in a year, what is taxed there, its loss pots, all loss pots of a year,
+ *                        event, payment or tranche>: text }
  *   }
  *
  * A row is a security in a securities account at the end of a year, "Row.id"
  * in lump_sum.py. An account in a year is a securities account, in Germany or
- * abroad. A bank in a year is one in Germany, or all banks abroad; for both see
- * potsId() below. An event is a sale, or a dividend or interest of a bank
- * abroad, by the uuid of its transaction. Everything else is the uuid of
- * Portfolio Performance. Of an exemption order, a row has what was used for it,
- * and a bank the whole amount for the year, which only the Sale Optimizer takes.
+ * abroad, see potsId() below. An event is a sale, a dividend or interest, by the
+ * uuid of its transaction. Everything else is the uuid of Portfolio Performance.
+ * Of an exemption order, an account in a year has the whole amount, and a row or
+ * an event what was used of it for that, if it is not what is calculated. The
+ * same holds for the losses that cover a row or an event. The losses from
+ * elsewhere of an account in a year have a line of their own, see externalId():
+ * only a remark can be entered for it. One on loss pots has "pots/" before the account in a year, or before the year
+ * if it is on those of all accounts; one on a tranche
+ * "tranche/" before the transaction that brought its shares.
  *
  * "transfers", "deliveries" and "baseRates" are read by arrangements.py too:
  * Python calculates with them. The Sale Optimizer adds entries of its own.
@@ -51,8 +57,8 @@ window.ppTaxEntries = function (data, entered) {
     const baseRates = under(entered, 'baseRates');
     const pots = under(entered, 'lossPots');
     const orders = under(entered, 'exemptionOrders');
+    const covered = under(entered, 'coveredLosses');
     const counted = under(entered, 'countedLumpSums');
-    const owed = under(entered, 'owedTaxes');
     const byHand = under(entered, 'taxTransactions');
     const amounts = under(entered, 'taxAmounts');
     const removed = under(entered, 'removedTaxes');
@@ -62,9 +68,8 @@ window.ppTaxEntries = function (data, entered) {
 
     const rowsById = new Map(data.rows.map((row) => [row.id, row]));
     const eventIds = new Set(data.sales.concat(data.income).map((event) => event.id));
-    const incomes = new Map(data.income.map((one) => [one.id, one.portfolio]));
-    /** A payment can be for it. */
-    const isPayable = (id) => rowsById.has(id) || eventIds.has(id);
+    /** A Vorabpauschale, a sale, a dividend or interest: what covers it can be entered, and a payment for it. */
+    const isTaxed = (id) => rowsById.has(id) || eventIds.has(id);
     const payments = new Map(data.payments.map((payment) => [payment.id, payment]));
 
     /** An amount that can be kept; undefined for anything else. */
@@ -118,18 +123,34 @@ window.ppTaxEntries = function (data, entered) {
         put(abroad, portfolio, is ? true : null);
     }
 
-    /**
-     * The name of a securities account in a year, and so of its loss pots: account_id() in figures.py.
-     *
-     * @param {string|null} portfolio - null: the tax return, for all banks abroad. It has an exemption order, but no
-     *        entries for loss pots and no remark
-     */
+    /** The name of a securities account in a year, and so of its loss pots: account_id() in figures.py. */
     function potsId(year, portfolio) {
-        return portfolio === null ? 'abroad/' + year : year + '/' + portfolio;
+        return year + '/' + portfolio;
+    }
+
+    /** The name of the losses from elsewhere of a securities account in a year, where they are taxed. */
+    function externalId(year, portfolio) {
+        return 'external/' + potsId(year, portfolio);
     }
 
     /**
-     * The name of the sales and the income together: events_id() in figures.py.
+     * The securities accounts in each of their years, by potsId().
+     *
+     * @param {number} to - the last year
+     */
+    function accountYears(to) {
+        const accounts = new Set();
+        Object.keys(data.firstYears).forEach(function (portfolio) {
+            for (let year = Math.min(data.year, data.firstYears[portfolio]); year <= to; year++) {
+                accounts.add(potsId(year, portfolio));
+            }
+        });
+        return accounts;
+    }
+
+    /**
+     * The name of everything that is taxed together, which is the Vorabpauschale, the sales and the income:
+     * events_id() in figures.py.
      *
      * @param {(number|string)} name - of a year, or of a securities account in it: potsId()
      */
@@ -172,21 +193,34 @@ window.ppTaxEntries = function (data, entered) {
         return percent >= 0 && percent < 100;
     }
 
-    /** The tax rate that is entered, in percent; undefined for no entry. */
-    function taxPercent() {
-        const percent = amountIn(entered, 'taxRate');
+    /**
+     * A rate that is entered, in percent; undefined for no entry.
+     *
+     * @param {string} name - "flatTax", or "surcharge" for the solidarity surcharge, which is a part of the flat tax
+     */
+    function taxPercent(name) {
+        const percent = amountIn(entered, name);
         return isTaxPercent(percent) ? percent : undefined;
     }
 
     /** @param {number|null} percent - null: the usual one */
-    function setTaxPercent(percent) {
-        put(entered, 'taxRate', percent);
+    function setTaxPercent(name, percent) {
+        put(entered, name, percent);
     }
 
-    /** The one that counts for every tax: 0.26375 for 26.375 %. */
+    /** The two a tax is calculated with, see taxOn() in cents.js: 0.25 for 25 %, and 0.055 for 5.5 % of that. */
+    function taxRates() {
+        const rateOf = function (name) {
+            const percent = taxPercent(name);
+            return percent === undefined ? data.taxRates[name] : percent / 100;
+        };
+        return { flat: rateOf('flatTax'), surcharge: rateOf('surcharge') };
+    }
+
+    /** Both in one, 0.26375 for 26.375 %: for what is estimated, and not taken by a bank to the cent. */
     function taxRate() {
-        const percent = taxPercent();
-        return percent === undefined ? data.taxRate : percent / 100;
+        const rates = taxRates();
+        return rates.flat * (1 + rates.surcharge);
     }
 
     /** What is entered for a year whose base rate is not known, in percent; undefined for no entry. */
@@ -209,67 +243,76 @@ window.ppTaxEntries = function (data, entered) {
         put(counted, row, amount);
     }
 
-    // --------------------------------------------------------- an event
+    // ----------------------------------------------------------- losses
 
-    /** The tax that is owed in place of the calculated one, below zero if it comes back; undefined for no entry. */
-    function owedOf(event) {
-        return amountIn(owed, event);
+    /**
+     * @param {string} name - of a row or an event
+     * @returns {number|undefined} what the losses cover of it; undefined for no entry: what is calculated counts
+     */
+    function lossesOf(name) {
+        const amount = amountIn(covered, name);
+        return amount >= 0 ? amount : undefined;
     }
 
-    /** @param {number|null} amount - null: the calculated one counts */
-    function setOwed(event, amount) {
-        put(owed, event, amount);
+    /** @param {number|null} amount - null: nothing is entered */
+    function setLosses(name, amount) {
+        put(covered, name, amount);
     }
 
     // -------------------------------------------------- exemption order
 
-    /** @param {string} name - of a row, or of a bank in a year; 0 without an entry */
+    /**
+     * @param {string} name - of a securities account in a year: the whole amount for it. Of a row or an event: how
+     *        much of it was used for that
+     * @returns {number|undefined} undefined for no entry: of a row or an event, what is calculated counts
+     */
     function orderOf(name) {
-        return Math.max(0, amountIn(orders, name) || 0);
+        const amount = amountIn(orders, name);
+        return amount >= 0 ? amount : undefined;
     }
 
+    /** @param {number|null} amount - null: nothing is entered */
     function setOrder(name, amount) {
         put(orders, name, amount);
     }
 
     /**
-     * An "order" beside the losses of a bank in a year is its whole exemption order. It is kept with the others, and
-     * given to the rows of this year that have none, one after the other, each as far as it is taxable.
+     * Where the whole exemption order was entered before: beside the losses of a bank in a year, and for all banks
+     * abroad in one place, the one of the tax return. The first of these accounts gets that one: they are added up.
      */
-    function moveOrdersOfPots() {
-        const bankOf = (row) => potsId(row.receivedIn, isAbroad(row.portfolio) ? null : row.portfolio);
-        const isEntered = (row) => amountIn(orders, row.id) !== undefined;
+    function moveOrders() {
+        const accounts = Object.keys(data.firstYears).filter(isAbroad);
+        const move = function (id, amount) {
+            if (orderOf(id) === undefined) {
+                setOrder(id, amount);
+            }
+        };
 
         Object.keys(pots).filter((id) => amountIn(pots[id] || {}, 'order') !== undefined).forEach(function (id) {
-            const rows = data.rows.filter((row) => bankOf(row) === id);
-            let left = pots[id].order - rows.reduce((sum, row) => sum + orderOf(row.id), 0);
-
-            setOrder(id, pots[id].order);
+            move(id, pots[id].order);
             setPot(id, 'order', null);
-            rows.filter((row) => !isEntered(row)).forEach(function (row) {
-                const taxFree = data.types[typeOf(row.security)].taxFree;
-                const counts = countedOf(row.id) === undefined ? row.lumpSum : countedOf(row.id);
-                const taxable = taxFree === null ? 0 : Math.round(counts * (1 - taxFree) * 100) / 100;
-                const amount = Math.min(left, taxable);
+        });
+        Object.keys(orders).forEach(function (name) {
+            const [, year] = name.match(/^abroad\/(\d+)$/) || [];
+            const first = accounts.find((account) => data.firstYears[account] <= Number(year));
 
-                if (amount > 0) {
-                    setOrder(row.id, amount);
-                    left -= amount;
-                }
-            });
+            if (first) {
+                move(potsId(year, first), orders[name]);
+                delete orders[name];
+            }
         });
     }
-    moveOrdersOfPots();
+    moveOrders();
 
     /**
-     * The losses of all banks abroad were entered in one place, the one of the tax return. The first of these accounts
-     * gets them, and the others start the year with none: together that is the same.
+     * Where the losses of all banks abroad were entered before: in one place, the one of the tax return,
+     * "abroad/<year>". The first of these accounts gets them, and the others start the year with none.
      */
     function moveLossesOfTaxReturn() {
         const accounts = Object.keys(data.firstYears).filter(isAbroad);
 
         for (let year = Math.min(...accounts.map((account) => data.firstYears[account])); year <= data.year; year++) {
-            const id = potsId(year, null);
+            const id = 'abroad/' + year;
             const [first, ...others] = accounts.filter((account) => data.firstYears[account] <= year);
 
             ['company', 'other', 'external'].forEach(function (name) {
@@ -309,14 +352,11 @@ window.ppTaxEntries = function (data, entered) {
 
     // --------------------------------------------------------- payments
 
-    /** A payment for it counts: not for the income of a bank in Germany, which is no event, see events.js. */
-    const canBePaid = (id) => isPayable(id) && (!incomes.has(id) || isAbroad(incomes.get(id)));
-
     /** The payments entered by hand, each with its rows and events: those that are in the file. */
     function rowsByPayment() {
         const found = {};
 
-        Object.keys(byHand).filter(canBePaid).forEach(function (row) {
+        Object.keys(byHand).filter(isTaxed).forEach(function (row) {
             listIn(byHand, row).forEach(function (payment) {
                 (found[payment] || (found[payment] = [])).push(row);
             });
@@ -463,42 +503,48 @@ window.ppTaxEntries = function (data, entered) {
     function gone() {
         const sources = new Map(data.arrivals.map((arrival) => [arrival.id, arrival.sources]));
         const choices = new Map(data.departures.map((departure) => [departure.id, departure.choices]));
-        const accounts = new Set();
-        const known = new Set();
-        Object.keys(data.firstYears).forEach(function (portfolio) {
-            for (let year = data.firstYears[portfolio]; year <= data.year; year++) {
-                accounts.add(potsId(year, portfolio));
-                known.add(potsId(year, portfolio)).add(potsId(year, null));
-            }
-        });
-        const events = new Set(
-            data.sales.concat(data.income).map((event) => eventsId(potsId(event.year, event.portfolio)))
-        );
+        // up to the next year: its loss pots show what is carried into it, see years_with_pots() in figures.py
+        const accounts = accountYears(data.year + 1);
+        // where something is taxed, also in a later year, by a transaction that is later than today. A
+        // Vorabpauschale is taxed in the year of its virtual gain
+        const taxed = data.sales.concat(data.income).map((event) => potsId(event.year, event.portfolio))
+            .concat(data.rows.map((row) => potsId(row.receivedIn, row.portfolio)));
+        // every year of an account has a line for all that is taxed in it
+        const events = new Set(Array.from(accounts).concat(taxed).map(eventsId));
         const found = [];
 
         Object.keys(pots).filter((id) => !accounts.has(id)).forEach(function (id) {
             found.push({ entries: pots, name: id });
         });
 
-        const isLine = (line) => accounts.has(line) || events.has(line) || isPayable(line) || payments.has(line);
+        const booked = new Set(data.booked);
+        // the loss pots of all accounts have a line in each of these years
+        const years = new Set(Array.from(accounts, (account) => account.split('/')[0]));
+        const isOf = (line, kind, names) => line.startsWith(kind) && names.has(line.slice(kind.length));
+        const isLine = (line) => accounts.has(line) || events.has(line) || isTaxed(line) || payments.has(line)
+            || isOf(line, 'pots/', accounts) || isOf(line, 'pots/', years) || isOf(line, 'external/', accounts)
+            || isOf(line, 'tranche/', booked);
         Object.keys(remarks).filter((line) => !isLine(line))
             .forEach((line) => found.push({ entries: remarks, name: line }));
 
-        Object.keys(orders).filter((name) => !known.has(name) && !rowsById.has(name))
+        // The order of an account has a line in each year until this one, and in a later one if something is taxed
+        // in it, see _years_of() in exemption_tab.py
+        const withOrder = new Set(Array.from(accountYears(data.year)).concat(taxed));
+        Object.keys(orders).filter((name) => !withOrder.has(name) && !isTaxed(name))
             .forEach((name) => found.push({ entries: orders, name: name }));
+
+        Object.keys(covered).filter((name) => !isTaxed(name))
+            .forEach((name) => found.push({ entries: covered, name: name }));
 
         Object.keys(counted).filter((row) => !rowsById.has(row))
             .forEach((row) => found.push({ entries: counted, name: row }));
 
-        Object.keys(owed).filter((event) => !eventIds.has(event))
-            .forEach((event) => found.push({ entries: owed, name: event }));
-
         [byHand, amounts, removed].forEach(function (entries) {
-            Object.keys(entries).filter((row) => !isPayable(row)).forEach(function (row) {
+            Object.keys(entries).filter((row) => !isTaxed(row)).forEach(function (row) {
                 found.push({ entries: entries, name: row });
             });
         });
-        Object.keys(byHand).filter(isPayable).forEach(function (row) {
+        Object.keys(byHand).filter(isTaxed).forEach(function (row) {
             listIn(byHand, row).filter((payment) => !payments.has(payment)).forEach(function (payment) {
                 found.push({ entries: byHand, name: row, payment: payment });
             });
@@ -541,19 +587,21 @@ window.ppTaxEntries = function (data, entered) {
         isAbroad: isAbroad,
         setAbroad: setAbroad,
         potsId: potsId,
+        externalId: externalId,
         eventsId: eventsId,
         potsOf: potsOf,
         setPot: setPot,
         isTaxPercent: isTaxPercent,
         taxPercent: taxPercent,
         setTaxPercent: setTaxPercent,
+        taxRates: taxRates,
         taxRate: taxRate,
         baseRateOf: baseRateOf,
         setBaseRate: setBaseRate,
         countedOf: countedOf,
         setCounted: setCounted,
-        owedOf: owedOf,
-        setOwed: setOwed,
+        lossesOf: lossesOf,
+        setLosses: setLosses,
         orderOf: orderOf,
         setOrder: setOrder,
         rowsByPayment: rowsByPayment,

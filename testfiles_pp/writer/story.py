@@ -118,17 +118,21 @@ class LossYear:
     year: int
     company_at_start: Decimal
     other_at_start: Decimal
-    company_gains: Decimal
-    other_gains: Decimal
+    # the losses of the year from the sales in the file
+    company_new: Decimal
+    other_new: Decimal
     external: Decimal
-    tax: Decimal
+    company_used: Decimal
+    other_used: Decimal
+    # what the losses leave of the gains, before any exemption order. The tab has it under "Details", as its tax
+    taxed: Decimal
     company_at_end: Decimal
     other_at_end: Decimal
 
 
 @dataclass(frozen=True)
 class EnteredPayment:
-    """What is entered for a payment in the tab "Tax Payments" of this plugin: how much of it was for a sale."""
+    """What is entered for a payment in the tab "Taxable Events" of this plugin: how much of it was for a sale."""
 
     # its day; no other payment has the same
     payment: date
@@ -140,12 +144,13 @@ class EnteredPayment:
 
 
 @dataclass(frozen=True)
-class EnteredTax:
-    """The tax that is entered there for a sale in place of the calculated one."""
+class EnteredOrder:
+    """The exemption order that is entered for a year in the tab "Exemption Order" of this plugin."""
 
+    # as in EnteredLosses
     bank: str
-    sale: date
-    tax: Decimal
+    year: int
+    order: Decimal
 
 
 @dataclass(frozen=True)
@@ -188,7 +193,7 @@ class Story:
     loss_years: List[LossYear] = field(default_factory=list)
     # what is entered about the tax on the sales, and what the plugin must show for each of them then
     entered_payments: List[EnteredPayment] = field(default_factory=list)
-    entered_taxes: List[EnteredTax] = field(default_factory=list)
+    entered_orders: List[EnteredOrder] = field(default_factory=list)
     sale_taxes: List[SaleTax] = field(default_factory=list)
 
     # -------------------------------------------------------------- cast
@@ -378,8 +383,8 @@ class Story:
             for bank, sale, part in parts
         ]
 
-    def enter_tax(self, bank: Depot, sale: str, tax: Number) -> None:
-        self.entered_taxes.append(EnteredTax(bank.name, date.fromisoformat(sale), decimal(tax)))
+    def enter_order(self, bank: Depot, year: int, order: Number) -> None:
+        self.entered_orders.append(EnteredOrder(bank.name, year, decimal(order)))
 
     def expect_taxes(self, bank: Depot, *sales: Tuple[str, Number, Number, Number, str]) -> None:
         """

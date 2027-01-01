@@ -12,6 +12,7 @@ import org.junit.Test;
 
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.ui.plugins.check.HtmlCheck;
+import name.abuchen.portfolio.ui.plugins.input.PluginInput;
 import name.abuchen.portfolio.ui.plugins.registry.Versions;
 import name.abuchen.portfolio.ui.plugins.registry.Versions.Commit;
 
@@ -43,11 +44,13 @@ public class BuildTabTest
     }
 
     @Test
-    public void testSharedLibraryIsShownAsPartOfThePluginSystem()
+    public void testInputAndSharedLibraryAreShownAsPartsOfThePluginSystem()
     {
         String html = BuildTab.of(new Versions("1.2.3", null, "4.5.6", null, "2.7.0"));
 
         assertThat(html, containsString("<td>Plugin system</td><td>4.5.6</td><td>unknown</td><td></td></tr>"
+                        + "<tr><td class=\"part\">Input for plugins (apiVersion)</td><td>" + PluginInput.API_VERSION
+                        + "</td><td></td><td></td></tr>"
                         + "<tr><td class=\"part\">Shared library (plugins/shared/)</td><td>2.7.0</td>"));
     }
 

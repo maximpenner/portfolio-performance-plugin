@@ -100,7 +100,7 @@ class FindingsTest(unittest.TestCase):
         shown = tab(example())
 
         table = table_after(shown, '<div data-tax-part="findings" hidden>')
-        self.assertEqual((columns_of(table), lines_of(table)), (["Finding", "About", "More"], []))
+        self.assertEqual((columns_of(table), lines_of(table)), (["Finding", "About", "Tab", "More"], []))
         self.assertIn(">Nothing was found.<", shown)
         self.assertEqual(re.findall(r'data-tax-part="forget" hidden>([^<]*)<', shown), ["Remove these entries"])
 

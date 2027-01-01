@@ -18,8 +18,6 @@ from page_scripts import needs_engine
 from calculating import calculate
 from rendering.page_data import page_data
 
-TAX_RATE = 0.26375
-
 
 def results_of(file, entered):
     data = json.loads(json.dumps(page_data(calculate(file), file.file, file.gui)))
@@ -40,24 +38,26 @@ class TradesTest(unittest.TestCase):
         cls.results = results_of(trades.example(), ENTERED)
 
     def years(self, portfolio, results=None):
-        """Year -> the losses at its start, its gains, the losses from elsewhere, the tax, and the losses at its end."""
+        """Year -> the figures of trades.YEARS, up to the running year."""
         return {
             year["year"]: rounded(
                 year["carried"]["company"], year["carried"]["other"],
-                year["companyGains"], year["otherGains"], year["external"], year["tax"],
-                year["company"], year["other"],
+                year["companyNew"], year["otherNew"], year["external"], year["companyUsed"], year["otherUsed"],
+                year["taxed"], year["company"], year["other"],
             )
-            for year in self.shares(portfolio, results or self.results)
+            for year in self.of_bank(portfolio, results or self.results)
+            # the year after the running one has a test of its own
+            if year["year"] <= max(trades.YEARS[portfolio])
         }  # fmt: skip
 
     @staticmethod
-    def shares(portfolio, results):
-        years = [year for bank in results["banks"] for year in bank["years"]]
-        return [share for year in years for share in year["shares"] if share["portfolio"] == portfolio]
+    def of_bank(portfolio, results):
+        (bank,) = [bank for bank in results["banks"] if bank["portfolio"] == portfolio]
+        return bank["years"]
 
-    def steps(self, portfolio, of_year):
+    def steps(self, portfolio, of_year, results=None):
         """Of each event: what is taxable, the change of the losses, the tax, and the losses after it."""
-        (year,) = [one for one in self.shares(portfolio, self.results) if one["year"] == of_year]
+        (year,) = [one for one in self.of_bank(portfolio, results or self.results) if one["year"] == of_year]
         return [
             rounded(step["taxable"], step["change"], step["tax"], step["company"], step["other"])
             for step in year["steps"]
@@ -66,10 +66,21 @@ class TradesTest(unittest.TestCase):
         ]
 
     def test_the_years_of_each_bank(self):
-        # None is the tax return
-        self.assertEqual([bank["portfolio"] for bank in self.results["banks"]], ["FIRST", "SECOND", None])
+        # also the one abroad, each where its first booking puts it
+        self.assertEqual([bank["portfolio"] for bank in self.results["banks"]], ["FIRST", "ABROAD", "SECOND"])
         for portfolio, expected in trades.YEARS.items():
             self.assertEqual(self.years(portfolio), expected, portfolio)
+
+    def test_every_bank_has_the_year_after_the_running_one(self):
+        """Its loss pots show what is carried into it, and a Vorabpauschale of the running year has its line there."""
+        last = {bank["portfolio"]: bank["years"][-1] for bank in self.results["banks"]}
+        years = {name: year["year"] for name, year in last.items()}
+        self.assertEqual(years, {"FIRST": 2026, "SECOND": 2026, "ABROAD": 2026})
+        self.assertEqual((last["FIRST"]["steps"], last["FIRST"]["taxed"]), ([], 0))
+        # it starts with what the running year left
+        for bank in self.results["banks"]:
+            running, following = bank["years"][-2:]
+            self.assertEqual(following["carried"], {"company": running["company"], "other": running["other"]})
 
     def test_a_gain_on_company_shares_uses_the_losses_on_them_and_a_loss_on_a_fund_is_added_to_the_others(self):
         self.assertEqual(self.steps("FIRST", 2022), [(400, -400, 0, 100, 180), (-280, 280, 0, 100, 460)])
@@ -78,15 +89,16 @@ class TradesTest(unittest.TestCase):
         self.assertEqual(
             self.steps("FIRST", 2023),
             [
-                # 100 of the stock losses, then all 460 of the others; 40 are left to be taxed
-                (600, -560, 10.55, 0, 0),
-                # a loss on a stock: the gain before it was too large, so its tax and 60 of the other losses come back
-                (-100, 60, -10.55, 0, 60),
+                # the box spreads count from the start of the year: with them there are 980 of other losses
+                (-520, 520, 0, 100, 980),
+                # 100 of the stock losses, then 500 of the others: nothing is left to be taxed
+                (600, -600, 0, 0, 480),
+                # a loss on a stock: the gain before it was too large, so 100 of the other losses come back
+                (-100, 100, 0, 0, 580),
                 # a dividend is no gain on company shares
-                (30, -30, 0, 0, 30),
-                (420, -30, 102.86, 0, 0),
-                # the box spreads: first the tax of the year comes back, the rest is carried over
-                (-520, 130, -102.86, 0, 130),
+                (30, -30, 0, 0, 550),
+                # what is left is carried over
+                (420, -420, 0, 0, 130),
             ],
         )
 
@@ -100,9 +112,9 @@ class TradesTest(unittest.TestCase):
         self.assertEqual([row[name] for name in names], [178.5, 124.95, 124.95, 0, 0])
 
     def test_in_a_tax_return_the_losses_of_the_year_come_first(self):
-        # so no tax comes back
+        # so no tax comes back; those from elsewhere are the first of them
         self.assertEqual(
-            self.steps("ABROAD", 2023), [(-140, 140, 0, 0, 140), (-120, 120, 0, 0, 260), (300, -260, 10.55, 0, 0)]
+            self.steps("ABROAD", 2023), [(-120, 120, 0, 0, 120), (-140, 140, 0, 0, 260), (300, -260, 10.55, 0, 0)]
         )
 
     def test_every_sale_is_taxed_once(self):
@@ -113,8 +125,8 @@ class TradesTest(unittest.TestCase):
         self.assertEqual(len(taxed), len([one for one in trades.BOOKINGS if one.kind is SELL]))
 
     def test_an_exemption_order_is_no_part_of_it(self):
-        # of a security, of a bank and of the tax return
-        orders = {"2023/FIRST/SIGMA": 50, "2024/FIRST": 1000, "abroad/2023": 25}
+        # of a security, of a bank and of one abroad
+        orders = {"2023/FIRST/SIGMA": 50, "2024/FIRST": 1000, "2023/ABROAD": 25}
         results = results_of(trades.example(), {**ENTERED, "exemptionOrders": orders})
         for portfolio, expected in trades.YEARS.items():
             self.assertEqual(self.years(portfolio, results), expected, portfolio)
@@ -122,144 +134,144 @@ class TradesTest(unittest.TestCase):
     def test_without_the_box_spreads(self):
         entered = copy.deepcopy(ENTERED)
         del entered["lossPots"]["2023/FIRST"]
-        years = self.years("FIRST", results_of(trades.example(), entered))
+        results = results_of(trades.example(), entered)
+        years = self.years("FIRST", results)
 
-        # the tax does not come back, and the Vorabpauschale in January 2024 is taxed too
-        self.assertEqual(years[2023][5:], (102.86, 0, 0))
-        self.assertEqual(years[2024][5:], (369.25, 400, 0))
+        # 390 are taxed, and the Vorabpauschale in January 2024 is taxed too
+        self.assertEqual(years[2023][7:], (390, 0, 0))
+        self.assertEqual(years[2024][7:], (1400, 400, 0))
+        # the gain in February was too large for the losses: the loss on a stock in May brings its tax back
+        self.assertEqual(
+            self.steps("FIRST", 2023, results)[:2], [(600, -560, 10.55, 0, 0), (-100, 60, -10.55, 0, 60)]
+        )
 
     def test_without_an_entry_a_year_starts_with_what_the_one_before_left(self):
         entered = copy.deepcopy(ENTERED)
         del entered["lossPots"]["2025/FIRST"]
         years = self.years("FIRST", results_of(trades.example(), entered))
-        self.assertEqual(years[2025], (400, 0, 800, 0, 0, 105.5, 0, 0))
+        self.assertEqual(years[2025], (400, 0, 0, 0, 0, 400, 0, 400, 0, 0))
 
         # and the first one with nothing
         years = self.years("FIRST", results_of(trades.example(), {"fundTypes": ENTERED["fundTypes"]}))
-        self.assertEqual(years[2022], (0, 0, 400, -280, 0, 31.65, 0, 0))
+        self.assertEqual(years[2022], (0, 0, 0, 280, 0, 0, 280, 120, 0, 0))
 
     def test_a_zero_is_an_entry_too(self):
         # the bank certified both for the tax return: 100 of stock losses and 460 of others were left
         entered = copy.deepcopy(ENTERED)
         entered["lossPots"]["2023/FIRST"] = {"company": 0, "other": 0}
         years = self.years("FIRST", results_of(trades.example(), entered))
-        self.assertEqual(years[2023], (0, 0, 500, 450, 0, 250.56, 0, 0))
+        self.assertEqual(years[2023], (0, 0, 100, 0, 0, 100, 0, 950, 0, 0))
 
     def test_another_type_makes_another_loss(self):
         # as a fund 30 % of its gain are free of tax, and it uses the other pot
         entered = {"lossPots": {"2022/FIRST": {"company": 500, "other": 180}}}
         years = self.years("FIRST", results_of(trades.example(), entered))
-        self.assertEqual(years[2022], (500, 180, 0, 0, 0, 0, 500, 180))
+        # the loss of 400 on the other one is one of 280 too, and lowers the gain of 280
+        self.assertEqual(years[2022], (500, 180, 0, 280, 0, 0, 280, 0, 500, 180))
 
 
 @needs_engine
-class SeveralBanksAbroadTest(unittest.TestCase):
-    """One tax return for them, and what each of them has of it."""
+class YearsTest(unittest.TestCase):
+    """The years of a securities account, one after the other. That each account has its own is tested in
+    test_page_calculation.py."""
+
+    NOTHING = {"company": 0, "other": 0}
 
     @staticmethod
-    def years(accounts, *events, to=2025):
+    def years(first, entered, *events, to=2025, is_abroad=False):
         """
-        :param accounts: of each its name, its first year and what is entered
-        :param events: of each the year, the account, the pot and the amount
+        :param first: the first year of the account
+        :param entered: by year
+        :param events: of each the year, the pot and the amount
         """
-        made = [{"portfolio": name, "from": first, "entered": entered} for name, first, entered in accounts]
         happened = [
-            {"year": year, "portfolio": name, "isCompanyShare": pot == "company", "taxable": taxable}
-            for year, name, pot, taxable in events
+            {"year": year, "portfolio": "P", "isCompanyShare": pot == "company", "taxable": taxable}
+            for year, pot, taxable in events
         ]
-        return run(("ppTaxCalls", "ofYears", (made, to, happened, True)))[0]
+        account = {"portfolio": "P", "from": first, "entered": {str(year): one for year, one in entered.items()}}
+        return run(("ppTaxCalls", "ofYears", (account, to, happened, is_abroad)))[0]
 
-    def pots(self, year):
-        return {
-            share["portfolio"]: rounded(share["taxed"], share["company"], share["other"]) for share in year["shares"]
-        }
+    @staticmethod
+    def pots(year):
+        return rounded(year["taxed"], year["company"], year["other"])
 
-    def test_a_loss_at_one_lowers_the_gain_at_the_other(self):
-        first, second = self.years(
-            [("P", 2024, {}), ("Q", 2024, {})],
-            (2024, "Q", "other", 300), (2024, "P", "other", -400), (2025, "Q", "other", 250),
-        )  # fmt: skip
-        self.assertEqual(self.pots(first), {"P": (0, 0, 100), "Q": (0, 0, 0)})
-        # the rest is carried over, and used there in the next year
-        self.assertEqual(self.pots(second), {"P": (0, 0, 0), "Q": (150, 0, 0)})
-        self.assertEqual([share["left"] for share in second["shares"]],
-                         [{"company": 0, "other": 100}, {"company": 0, "other": 0}])
+    def test_what_a_year_leaves_is_carried_into_the_next_one(self):
+        first, second = self.years(2024, {}, (2024, "other", 300), (2024, "other", -400), (2025, "other", 250))
+        self.assertEqual((self.pots(first), self.pots(second)), ((0, 0, 100), (150, 0, 0)))
+        self.assertEqual((first["left"], first["carried"]), (self.NOTHING, self.NOTHING))
+        self.assertEqual((second["left"], second["carried"]), ({"company": 0, "other": 100},) * 2)
+        self.assertEqual([(year["year"], year["portfolio"], year["isAbroad"]) for year in (first, second)],
+                         [(2024, "P", False), (2025, "P", False)])
 
-    def test_each_uses_its_own_losses_first_and_the_rest_comes_from_all_in_proportion(self):
-        entered = [("P", 2025, {2025: {"other": 300}}), ("Q", 2025, {2025: {"other": 200}}), ("R", 2025, {})]
-        (year,) = self.years(entered, (2025, "Q", "other", 100), (2025, "R", "other", 200))
-        # 300 and 100 are left before the gain of 200 at the third one
-        self.assertEqual(self.pots(year), {"P": (0, 0, 150), "Q": (0, 0, 50), "R": (0, 0, 0)})
+    def test_what_is_entered_for_a_year_takes_the_place_of_what_was_carried(self):
+        events = ((2024, "company", -400), (2024, "other", -70), (2025, "company", 250), (2025, "other", 100))
+        _, second = self.years(2024, {2025: {"company": 30}}, *events)
+        # the field shows what was left; the other pot has no entry
+        self.assertEqual(second["left"], {"company": 400, "other": 70})
+        self.assertEqual(second["carried"], {"company": 30, "other": 70})
+        self.assertEqual(self.pots(second), (250, 0, 0))
+        # a zero is an entry too
+        _, second = self.years(2024, {2025: {"company": 0, "other": 0}}, *events)
+        self.assertEqual((second["carried"], self.pots(second)), (self.NOTHING, (350, 0, 0)))
 
-    def test_a_loss_of_the_year_at_one_spares_the_stock_losses_of_the_other(self):
-        (year,) = self.years(
-            [("P", 2025, {2025: {"company": 100}}), ("Q", 2025, {})],
-            (2025, "P", "company", 100), (2025, "Q", "other", -100),
-        )  # fmt: skip
-        # on its own the first one would have used them
-        self.assertEqual(self.pots(year), {"P": (0, 100, 0), "Q": (0, 0, 0)})
-
-    def test_one_has_its_years_from_its_first_on_and_its_own_external_losses(self):
-        years = self.years(
-            [("P", 2024, {}), ("Q", 2025, {2025: {"external": 30}})], (2025, "P", "other", 50), (2025, "Q", "other", 20)
-        )
-        self.assertEqual([[share["portfolio"] for share in year["shares"]] for year in years], [["P"], ["P", "Q"]])
+    def test_the_losses_from_elsewhere_are_the_first_step_of_their_year(self):
+        years = self.years(2024, {2025: {"external": 30}}, (2025, "other", 50), is_abroad=True)
+        self.assertEqual([year["external"] for year in years], [0, 30])
+        self.assertEqual([[step.get("kind") for step in year["steps"]] for year in years], [[], ["external", None]])
         last = years[-1]
-        self.assertEqual((last["external"], [share["external"] for share in last["shares"]]), (30, [0, 30]))
-        self.assertEqual([[step.get("kind") for step in share["steps"]] for share in last["shares"]],
-                         [[None], ["external", None]])
-        self.assertEqual((last["taxed"], self.pots(last)), (40, {"P": (20, 0, 0), "Q": (20, 0, 0)}))
+        self.assertEqual((last["steps"][0]["portfolio"], last["steps"][0]["taxable"]), ("P", -30))
+        self.assertEqual((last["isAbroad"], self.pots(last)), (True, (20, 0, 0)))
 
-    def test_together_they_are_the_tax_return(self):
+    def test_in_a_tax_return_the_losses_of_the_year_come_first(self):
+        events = ((2025, "other", 100), (2025, "other", -60))
+
+        def taxed(is_abroad):
+            (year,) = self.years(2025, {}, *events, is_abroad=is_abroad)
+            return [(step["taxable"], step["taxed"]) for step in year["steps"]]
+
+        # a bank taxes the gain, and the loss brings a part of the tax back
+        self.assertEqual(taxed(False), [(100, 100), (-60, -60)])
+        self.assertEqual(taxed(True), [(-60, 0), (100, 40)])
+
+    def test_every_year_is_set_off_as_the_law_says_and_goes_on_with_what_the_one_before_left(self):
         chance = random.Random(7)
-        shared = given_back = 0
+        carried_over = entered_instead = 0
 
         for _ in range(60):
-            accounts = [
-                (name, chance.choice((2022, 2023)), {
-                    year: {
-                        pot: chance.randint(0, 100) for pot in ("company", "other", "external") if chance.random() < 0.2
-                    }
-                    for year in (2023, 2024, 2025)
-                })
-                for name in "PQR"[: chance.randint(1, 3)]
-            ]  # fmt: skip
+            first, is_abroad = chance.choice((2022, 2023)), chance.random() < 0.5
+            entered = {
+                year: {
+                    pot: chance.randint(0, 100) for pot in ("company", "other", "external") if chance.random() < 0.2
+                }
+                for year in (2023, 2024, 2025)
+            }
             events = [
-                (chance.randint(2023, 2025), chance.choice(accounts)[0], chance.choice(("company", "other")),
-                 chance.randint(-100, 100))
+                (chance.randint(2023, 2025), chance.choice(("company", "other")), chance.randint(-100, 100))
                 for _ in range(chance.randint(1, 15))
-            ]  # fmt: skip
-            before = {}
+            ]
+            before = self.NOTHING
 
-            for year in self.years(accounts, *events):
-                shares = year["shares"]
-                for amounts_of in (
-                    lambda one: (one["taxed"], one["external"], one["company"], one["other"]),
-                    lambda one: (one["gains"]["company"], one["gains"]["other"]),
-                    lambda one: (one["carried"]["company"], one["carried"]["other"]),
-                ):
-                    for whole, *parts in zip(amounts_of(year), *map(amounts_of, shares)):
-                        self.assertAlmostEqual(sum(parts), whole, places=6)
-
-                # the tax return knows nothing of its parts
-                expected = by_the_law(year["carried"], year["gains"], True)
+            years = self.years(first, entered, *events, is_abroad=is_abroad)
+            self.assertEqual([year["year"] for year in years], list(range(first, 2026)))
+            for year in years:
+                own = entered.get(year["year"], {})
+                self.assertEqual(year["left"], before)
+                self.assertEqual(year["carried"], {pot: own.get(pot, before[pot]) for pot in ("company", "other")})
+                gains = {
+                    pot: sum(amount for of_year, kind, amount in events if (of_year, kind) == (year["year"], pot))
+                    for pot in ("company", "other")
+                }
+                gains["other"] -= own.get("external", 0)
+                expected = by_the_law(year["carried"], gains, is_abroad)
                 for found, must in zip((year["taxed"], year["company"], year["other"]), expected):
                     self.assertAlmostEqual(found, must, places=6)
 
-                for share in shares:
-                    alone = by_the_law(share["carried"], share["gains"], True)
-                    for place, pot in enumerate(("company", "other"), start=1):
-                        brought = share["carried"][pot] + max(0, -share["gains"][pot])
-                        self.assertGreaterEqual(share[pot], 0)
-                        self.assertLessEqual(share[pot], brought + 1e-6)
-                        shared += share[pot] < alone[place] - 1e-6
-                        given_back += share[pot] > alone[place] + 1e-6
-                    # each goes on with what it had
-                    self.assertEqual(share["left"], before.get(share["portfolio"], {"company": 0, "other": 0}))
-                    before[share["portfolio"]] = {pot: share[pot] for pot in ("company", "other")}
+                carried_over += year["carried"] == before and sum(before.values()) > 0
+                entered_instead += year["carried"] != before
+                before = {pot: year[pot] for pot in ("company", "other")}
 
-        self.assertGreater(shared, 20)
-        self.assertGreater(given_back, 5)
+        self.assertGreater(carried_over, 20)
+        self.assertGreater(entered_instead, 20)
 
 
 @needs_engine
@@ -282,6 +294,164 @@ class PublishedExamplesTest(unittest.TestCase):
     def test_both_in_one_tax_return(self):
         year = self.year(*self.BANK_A, *self.BANK_B, is_abroad=True)
         self.assertEqual((year["taxed"], year["company"], year["other"]), (6000, 0, 0))
+
+
+@needs_engine
+class EnteredTest(unittest.TestCase):
+    """What the losses cover of a gain is entered: so much is taken from the pots for it, whatever is calculated."""
+
+    @staticmethod
+    def year(carried, *events, is_abroad=False):
+        """
+        :param carried: the losses on company shares, and the others
+        :param events: of each the pot, the amount, and what is entered for it: None for nothing
+        :returns: what is taxed of each, the pots after each, and of the year what is taxed, the pots and what is
+            entered beyond the losses
+        """
+        made = [
+            {"isCompanyShare": pot == "company", "taxable": taxable, **({} if amount is None else {"entered": amount})}
+            for pot, taxable, amount in events
+        ]
+        pots = {"company": carried[0], "other": carried[1]}
+        (year,) = run(("ppTaxLossPots", "yearOf", (pots, made, is_abroad)))
+        return (
+            [step["taxed"] for step in year["steps"]],
+            [(step["company"], step["other"]) for step in year["steps"]],
+            (year["taxed"], year["company"], year["other"], year["overused"]),
+        )
+
+    def test_it_is_kept_for_its_gain_from_the_start_of_the_year(self):
+        # calculated, the first gain uses all 100
+        self.assertEqual(self.year((0, 100), ("other", 100, None), ("other", 100, None))[0], [0, 100])
+        # 50 are for the second one: the first one has what is left, and the pot still has them until then
+        self.assertEqual(
+            self.year((0, 100), ("other", 100, None), ("other", 100, 50)),
+            ([50, 50], [(0, 50), (0, 0)], (100, 0, 0, 0)),
+        )
+
+    def test_what_is_not_used_for_it_stays_in_the_pot(self):
+        self.assertEqual(
+            self.year((0, 100), ("other", 100, 0), ("other", 60, None)),
+            ([100, 0], [(0, 100), (0, 40)], (100, 0, 40, 0)),
+        )
+        # also if nothing follows: it is carried over
+        self.assertEqual(self.year((0, 100), ("other", 100, 30)), ([70], [(0, 70)], (70, 0, 70, 0)))
+
+    def test_at_most_all_of_the_gain_and_nothing_for_a_loss(self):
+        self.assertEqual(self.year((0, 100), ("other", 60, 500))[0], [0])
+        self.assertEqual(
+            self.year((0, 0), ("other", 100, None), ("other", -50, 20)), ([100, -50], [(0, 0), (0, 0)], (50, 0, 0, 0))
+        )
+
+    def test_a_gain_on_company_shares_takes_it_from_their_pot_first(self):
+        self.assertEqual(self.year((100, 50), ("company", 200, 120)), ([80], [(0, 30)], (80, 0, 30, 0)))
+
+    def test_more_than_there_is_counts_and_is_told(self):
+        self.assertEqual(
+            self.year((0, 100), ("other", 100, 100), ("other", 100, 100)), ([0, 0], [(0, 0), (0, 0)], (0, 0, 0, 100))
+        )
+        # a loss that comes later in the year is one of the year too
+        self.assertEqual(self.year((0, 0), ("other", 100, 50), ("other", -50, None))[::2], ([50, 0], (50, 0, 0, 0)))
+        self.assertEqual(self.year((0, 0), ("other", 100, 80), ("other", -50, None))[::2], ([20, 0], (20, 0, 0, 30)))
+
+    def test_a_later_loss_brings_back_the_tax_on_the_rest_of_the_gain(self):
+        """As it does without an entry: a year is one whole."""
+        self.assertEqual(
+            self.year((0, 0), ("other", 100, 0), ("other", -30, None), ("other", -90, None)),
+            ([100, -30, -70], [(0, 0), (0, 0), (0, 20)], (0, 0, 20, 0)),
+        )
+        # a loss on company shares only that on a gain on such shares
+        self.assertEqual(
+            self.year((0, 0), ("other", 100, 0), ("company", 40, 0), ("company", -60, None)),
+            ([100, 40, -40], [(0, 0), (0, 0), (20, 0)], (100, 20, 0, 0)),
+        )
+
+    def test_in_a_tax_return_the_losses_of_the_year_are_there_from_the_start(self):
+        self.assertEqual(
+            self.year((0, 0), ("other", -50, None), ("other", 100, 20), ("other", 10, None), is_abroad=True),
+            ([0, 80, 0], [(0, 50), (0, 30), (0, 20)], (80, 0, 20, 0)),
+        )
+
+    def test_the_pots_after_each_step_follow_the_steps(self):
+        """A pot changes by what its step puts in or takes, also if something is entered for a later step."""
+        self.assertEqual(
+            self.year((0, 0), ("other", -420, None), ("other", 560, 300), ("other", -50, None))[1],
+            [(0, 420), (0, 120), (0, 120)],
+        )
+        # entered for a gain before its loss comes: no pot is below zero, and the loss first makes up for it
+        self.assertEqual(
+            self.year((0, 0), ("other", 100, 60), ("other", -90, None))[1:], ([(0, 0), (0, 0)], (10, 0, 0, 0))
+        )
+
+        chance = random.Random(8)
+        cases = []
+        for _ in range(400):
+            events = [
+                {"isCompanyShare": chance.random() < 0.5, "taxable": chance.randint(-60, 60)}
+                for _ in range(chance.randint(1, 7))
+            ]
+            is_abroad = chance.random() < 0.5
+            if is_abroad:
+                events.sort(key=lambda event: event["taxable"] >= 0)
+            cases.append((YearTest.amounts(chance, 0), events, is_abroad))
+        entered = []
+        calculated = run(*(("ppTaxLossPots", "yearOf", case) for case in cases))
+        for (carried, events, is_abroad), year in zip(cases, calculated):
+            # never more than the losses covered of a gain when it came: there are losses for all that is entered
+            entered.append((carried, [
+                {**event, "entered": chance.randint(0, event["taxable"] - step["taxed"])}
+                if event["taxable"] > 0 and chance.random() < 0.6 else event
+                for event, step in zip(events, year["steps"])
+            ], is_abroad))  # fmt: skip
+
+        for case, year in zip(entered, run(*(("ppTaxLossPots", "yearOf", case) for case in entered))):
+            before = sum(case[0].values())
+            for step in year["steps"]:
+                self.assertAlmostEqual(step["company"] + step["other"], before + step["change"], places=6, msg=case)
+                before += step["change"]
+            self.assertEqual((step["company"], step["other"], 0), (year["company"], year["other"], year["overused"]))
+
+    def test_what_is_calculated_can_be_entered_and_the_year_stays_the_same(self):
+        chance = random.Random(11)
+        cases = []
+        for _ in range(1500):
+            events = [
+                {"isCompanyShare": chance.random() < 0.5, "taxable": chance.randint(-60, 60)}
+                for _ in range(chance.randint(1, 7))
+            ]
+            is_abroad = chance.random() < 0.5
+            if is_abroad:
+                # as yearsOf() puts them
+                events.sort(key=lambda event: event["taxable"] >= 0)
+            cases.append((YearTest.amounts(chance, 0), events, is_abroad))
+
+        calculated = run(*(("ppTaxLossPots", "yearOf", case) for case in cases))
+        entered = []
+        for (carried, events, is_abroad), year in zip(cases, calculated):
+            gains = [place for place, event in enumerate(events) if event["taxable"] > 0]
+            # for all gains, or for one of them
+            chosen = gains if chance.random() < 0.5 else gains[:1]
+            entered.append((carried, [
+                {**event, "entered": event["taxable"] - year["steps"][place]["taxed"]} if place in chosen else event
+                for place, event in enumerate(events)
+            ], is_abroad))  # fmt: skip
+
+        same_lines = 0
+        again = run(*(("ppTaxLossPots", "yearOf", case) for case in entered))
+        for case, before, after in zip(entered, calculated, again):
+            for name in ("taxed", "company", "other"):
+                self.assertAlmostEqual(after[name], before[name], places=6, msg=(name, case))
+            self.assertAlmostEqual(after["overused"], 0, places=6, msg=case)
+            self.assertAlmostEqual(sum(step["taxed"] for step in after["steps"]), after["taxed"], places=6)
+            taxed = [[round(step["taxed"], 6) for step in year["steps"]] for year in (before, after)]
+            same_lines += taxed[0] == taxed[1]
+            if case[2]:
+                # no loss comes after a gain
+                self.assertEqual(taxed[0], taxed[1], case)
+        # with a bank in Germany a loss first makes up for what is entered, and then brings back tax: which loss
+        # of a year brings back how much can differ, but not what the year comes to
+        self.assertGreater(same_lines, 1450)
+        self.assertLess(same_lines, 1500)
 
 
 def by_the_law(carried, gains, is_abroad):

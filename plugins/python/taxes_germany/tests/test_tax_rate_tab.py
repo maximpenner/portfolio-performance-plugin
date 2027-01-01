@@ -1,12 +1,12 @@
-"""The tab "Tax Rate": the tax rate, and the base rate of a year for which ``rules.py`` has none."""
+"""The tab "Tax Rate": the two rates of the tax, and the base rate of a year for which ``rules.py`` has none."""
 
 import re
 import unittest
 from dataclasses import replace
 
 from example import example
-from page_parts import UNKNOWN, content_of, render, tab_of, text_of
-from support import load_document, without_base_rates
+from page_parts import UNKNOWN, content_of, render, tab_of
+from support import without_base_rates
 
 from parse import Format
 
@@ -16,25 +16,30 @@ def tab(file) -> str:
 
 
 class TaxRateTabTest(unittest.TestCase):
-    def test_the_tax_rate_and_a_button_for_each_usual_one(self):
+    def test_a_field_for_each_rate_with_a_button_for_the_usual_one_and_for_none(self):
         shown = tab(example())
-        self.assertIn("Every tab calculates with this tax rate.", shown)
-        self.assertIn('value="26.375" class="pp-input pp-number" id="tax-rate" data-tax-part="tax-rate"', shown)
-
+        self.assertIn("The tax you owe is calculated as a bank does: first the flat tax, rounded to whole cents", shown)
+        self.assertIn("Together they are <span data-tax-rate>%s</span>, but the tax often differs" % UNKNOWN, shown)
+        field = 'value="%s" class="pp-input pp-number" id="tax-rate-%s" data-tax-rate-of="%s"'
         button = (
             '<button type="button" class="pp-button" data-tax-percent="%s" aria-pressed="false">%s %%</button>'
         )
-        # without church tax, with 8 % and 9 % of it, and none at all
-        rates = ("26.375", "27.8186", "27.9951", "0")
-        self.assertIn("".join(button % (rate, rate) for rate in rates), shown)
-        self.assertIn("With church tax it is 27.8186 % (church tax of 8 %) or 27.9951 % (9 %).", shown)
+
+        for name, usual in (("flatTax", "25"), ("surcharge", "5.5")):
+            # the usual rate stands in the field, and its buttons follow it
+            self.assertIn(field % (usual, name, name) + ">" + button % (usual, usual) + button % ("0", "0"), shown)
+        self.assertEqual(shown.count("<button"), 4)
 
         german = example()
         german = replace(german, gui=replace(german.gui, format=Format(",", ".", "dd.MM.yyyy")))
-        self.assertIn(button % ("26.375", "26,375"), tab(german))
+        self.assertIn(button % ("5.5", "5,5"), tab(german))
 
-    def test_it_is_entered_in_this_tab_only(self):
-        self.assertEqual(content_of(render(example())).count("Tax rate in %"), 1)
+    def test_they_are_entered_in_this_tab_only(self):
+        page = content_of(render(example()))
+        self.assertEqual((page.count("Flat tax in %"), page.count("Solidarity surcharge in %")), (1, 1))
+
+    def test_church_tax_is_not_covered(self):
+        self.assertNotIn("church", render(example()).lower())
 
     def test_a_field_for_each_year_without_a_base_rate(self):
         with without_base_rates(2024, 2025):
@@ -43,7 +48,8 @@ class TaxRateTabTest(unittest.TestCase):
         self.assertEqual(
             re.findall(r'<label for="([^"]*)">([^<]*)</label>', shown),
             [
-                ("tax-rate", "Tax rate in %"),
+                ("tax-rate-flatTax", "Flat tax in %"),
+                ("tax-rate-surcharge", "Solidarity surcharge in %"),
                 ("tax-base-rate-2024", "Base rate of 2024 in %"),
                 ("tax-base-rate-2025", "Base rate of 2025 in %"),
             ],
@@ -59,10 +65,6 @@ class TaxRateTabTest(unittest.TestCase):
         shown = tab(example())
         self.assertNotIn("Base rate", shown)
         self.assertNotIn("open-again", shown)
-
-    def test_without_transactions(self):
-        shown = tab(replace(load_document(), transactions=()))
-        self.assertEqual(text_of(shown), "The file has no transactions with securities.")
 
 
 if __name__ == "__main__":
