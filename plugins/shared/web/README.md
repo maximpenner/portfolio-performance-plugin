@@ -35,6 +35,7 @@ same meaning in every language:
 | dialog | `dialog` | `dialog` |
 | timeline | `timeline` | `timeline` |
 | chart | `chart` | `chart` |
+| Sankey diagram | `sankey` | `sankey` |
 
 A plugin in another language writes the HTML below itself.
 
@@ -53,11 +54,13 @@ page starts as it is written. See "Keeping how a page looks" in
 | File | Needed for |
 |---|---|
 | `pp-elements.css` | every page |
-| `pp-elements.js` | `<pp-tabs>`, `<pp-dialog>`, `<pp-long-text>`, a table that can be sorted, a text to copy; the names of the [colors](#colors) for the timeline and the chart |
+| `pp-elements.js` | `<pp-tabs>`, `<pp-dialog>`, `<pp-long-text>`, a table that can be sorted, a text to copy; the names of the [colors](#colors) for the timeline, the chart and the Sankey diagram |
 | `pp-timeline.css`, `pp-timeline.js` | `<pp-timeline>` |
 | `vendor/vis-timeline/` | `<pp-timeline>`; third-party, see its `README.md` |
 | `pp-chart.css`, `pp-chart.js`, `pp-chart-range.js` | `<pp-chart>` |
 | `vendor/chart.js/`, `vendor/chartjs-plugin-zoom/` | `<pp-chart>`; third-party, see the `README.md` in each |
+| `pp-sankey.css`, `pp-sankey.js`, `pp-sankey-layout.js` | `<pp-sankey>` |
+| `vendor/d3-sankey/`, `vendor/d3-array/` | `<pp-sankey>`; third-party, see the `README.md` in each |
 | `pp-period.css`, `pp-period.js`, `pp-period-times.js` | `<pp-period>` |
 | `pp-fields.js` | no element: fields whose figures the page follows while they are typed, see [Input, select and slider](#input-select-and-slider) |
 | `vendor/fuse.js/` | no element: a search for text that is nearly what was typed, called by the script of a JavaScript plugin; third-party, see its `README.md` |
@@ -66,20 +69,25 @@ Order in the page:
 
 1. Styles in `<head>`: `pp-elements.css`,
    `vendor/vis-timeline/vis-timeline-graph2d.min.css`, `pp-timeline.css`,
-   `pp-chart.css`, `pp-period.css`.
+   `pp-chart.css`, `pp-sankey.css`, `pp-period.css`.
 2. Scripts at the end of `<body>`, after the elements they act on:
    `pp-elements.js`, `vendor/vis-timeline/vis-timeline-graph2d.min.js`,
    `pp-timeline.js`, `vendor/chart.js/chart.umd.min.js`,
    `vendor/chartjs-plugin-zoom/chartjs-plugin-zoom.min.js`,
-   `pp-chart-range.js`, `pp-chart.js`, `pp-period-times.js`, `pp-period.js`.
+   `pp-chart-range.js`, `pp-chart.js`, `vendor/d3-array/d3-array.min.js`,
+   `vendor/d3-sankey/d3-sankey.min.js`, `pp-sankey-layout.js`, `pp-sankey.js`,
+   `pp-period-times.js`, `pp-period.js`.
 
 `pp-timeline.css` must come after the style of vis-timeline, whose colors it
 replaces. `pp-timeline.js` and `pp-chart.js` must come after the script of
 their library, `pp-chart.js` also after `pp-chart-range.js`, and `pp-period.js`
-after `pp-period-times.js`. The plugin for zooming must come after Chart.js.
+after `pp-period-times.js`. The plugin for zooming must come after Chart.js,
+d3-sankey after d3-array, and `pp-sankey.js` after both and after
+`pp-sankey-layout.js`.
 
 Leave out the files of an element the page does not have: the vis-timeline
-script alone is about 530 kB, the ones for the chart about 250 kB.
+script alone is about 530 kB, the ones for the chart about 250 kB, and the ones
+for the Sankey diagram about 20 kB.
 
 A page that calls Fuse.js needs `vendor/fuse.js/fuse.global.js` as well,
 before the script that calls it, and a page that calls `ppFields`
@@ -94,7 +102,7 @@ The Python library adds the files of an element if its tag is in the page.
 For a JavaScript plugin, Portfolio Performance looks at the text of the
 script instead: the files are added if it contains the name of the tag or one
 of the texts in `mentionedAs`, which are the calls of the JavaScript library
-(`.timeline(`, `.chart(`, `.periodFilter(`).
+(`.timeline(`, `.chart(`, `.sankey(`, `.periodFilter(`).
 
 The entries `pp-fields` and `fuse.js` under `elements` are not elements and
 have no tag. They are libraries, added by what a script calls: Portfolio
@@ -265,7 +273,7 @@ Before the rows are sorted, a `pp-sort` event is fired on the table. Its
 `ascending`, `descending` or `none`. A script that calls `preventDefault()`
 on it sorts the table itself: the arrows are set, the rows are left alone.
 That is for a table that holds only a part of its rows, like the one of the
-plugin `search_transactions`.
+plugin `fuzzy_search`.
 
 ### Tiles
 
@@ -402,7 +410,8 @@ file say how each is used:
 | `chart` | hands new figures to a chart |
 
 The plugins `box_spread`, `leverage_key_figures`, `nw_in_fiat_and_assets`,
-`private_property`, `rental_property` and `taxes_germany` use it, and `progression` writes its figures with it.
+`private_property`, `rental_property` and `taxes_germany` use it, and `progression`,
+`sankey_over_time` and `transaction_statistics` write their figures with it.
 
 ### Time filter
 
@@ -438,7 +447,7 @@ filter.addEventListener('input', function () {
 - `filter.show('2020-01-01', '2020-12-31')` puts other days into the fields, all of
   both included. No `input` is sent for it.
 
-The plugins `search_transactions` and `progression` use it.
+The plugins `fuzzy_search`, `progression` and `transaction_statistics` use it.
 
 ### Timeline
 
@@ -518,6 +527,8 @@ A line, bar, pie or doughnut chart.
 - **Opacity of the details**, a slider below the chart, fades what hovering
   shows, so that it does not cover the chart. At 0 % it is not visible. Each chart
   has its own, and it is back at 100 % when the page is opened again.
+- Bars take 60 % of the room of their category, and more of it if they would be
+  narrower than 8 pixels otherwise: 240 months are still seen in a narrow page.
 - **Show as table** replaces the drawing by a table of the figures that are drawn:
   after zooming in, of this part only.
 - The colors are chosen by the element: those of the [palette](#colors) without
@@ -669,3 +680,78 @@ The chart is drawn by [Chart.js](https://www.chartjs.org/docs/latest/), whose
 file is in `vendor/chart.js/`, and zoomed in to by
 [chartjs-plugin-zoom](https://www.chartjs.org/chartjs-plugin-zoom/) of the same
 project, in `vendor/chartjs-plugin-zoom/`. Nothing is loaded from the internet.
+
+### Sankey diagram
+
+Columns of blocks, and bands that lead from the blocks of one column to those of
+the next: how something is divided, and how that changes.
+
+- A block is as tall as its value.
+- A band has a width at each of its ends. It gets wider or narrower on its way if
+  they differ, for example because what it stands for has become worth more.
+- A band without a block at one of its ends comes out of nothing or goes into it:
+  it fades in or out.
+- Hovering over a block or a band shows its details, and brings out everything
+  with the same `trace`, in all columns.
+- Above each column are its name and the sum of its blocks.
+- The name of a block is written where it appears first and in the last column,
+  if the block is tall enough.
+- **Show as table** replaces the drawing by a table of the values of the blocks.
+- With many columns the diagram is wider than the page and scrolls. It shows the
+  last columns at first.
+- It is drawn when it becomes visible, like the chart.
+
+```html
+<pp-sankey>
+  <script type="application/json">
+  {
+    "title": "Where the shares are",
+    "columns": [ "2023", "2024" ],
+    "blocks": [
+      { "id": "a", "column": 0, "group": "Depot A", "label": "Example AG", "value": 1000,
+        "color": "blue", "trace": "example", "details": [ [ "Shares", "10" ] ] },
+      { "id": "b", "column": 1, "group": "Depot A", "label": "Example AG", "value": 1500,
+        "color": "blue", "trace": "example" }
+    ],
+    "bands": [
+      { "from": "a", "to": "b", "start": 1000, "end": 1200, "label": "Example AG",
+        "color": "blue", "trace": "example" },
+      { "to": "b", "end": 300, "label": "Example AG, bought", "color": "blue", "trace": "example" }
+    ],
+    "legend": [ { "label": "Example AG", "color": "blue" } ],
+    "unit": "EUR",
+    "decimals": 2,
+    "format": { "decimalSeparator": ",", "groupingSeparator": "." }
+  }
+  </script>
+</pp-sankey>
+```
+
+| Field | Meaning |
+|---|---|
+| `title` | optional; heading above the diagram |
+| `columns` | their names, from the left to the right |
+| `blocks[].id` | a text that no other block has |
+| `blocks[].column` | the column it is in, counted from 0 |
+| `blocks[].label` | its name |
+| `blocks[].value` | how tall it is; not below zero |
+| `blocks[].group` | optional; its name is written above the blocks that have it. In a column they must follow each other. |
+| `bands[].from`, `bands[].to` | the ids of the two blocks; the second one is in the next column. Without one of them the band fades in or out. |
+| `bands[].start`, `bands[].end` | how wide the band is at `from` and at `to`, in the unit of the values. The bands at one side of a block should add up to its value. |
+| `bands[].label` | its name, the heading of its details |
+| `color` | optional, of a block, a band and an entry of the legend; a name of the palette or `#rrggbb`. Gray if not given. |
+| `trace` | optional, of a block and a band; those with the same one are brought out together |
+| `details` | optional, of a block and a band; label and value of each line that hovering shows. Without it, it is the value. |
+| `legend` | optional; the names and the colors above the diagram |
+| `unit`, `decimals`, `format` | as for a [chart](#chart) |
+| `height` | optional; height of the drawing in pixels. Without it, it depends on the number of blocks. |
+| `labels` | optional; replaces the English texts, see `DEFAULT_LABELS` in `pp-sankey.js` |
+
+The blocks of a column are drawn in the order in which they are given. A script of
+the page can have another diagram drawn with `element.update(data)`, like a chart.
+The plugin `sankey_over_time` does this.
+
+How high the blocks are placed, so that the bands are as level as possible, is
+found by [d3-sankey](https://github.com/d3/d3-sankey), in `vendor/d3-sankey/`.
+`pp-sankey-layout.js` hands it the blocks and gives the bands their two widths, and
+`pp-sankey.js` draws them. Nothing is loaded from the internet.

@@ -1,6 +1,6 @@
 /*
- * The part of a chart that <pp-chart> shows after zooming in. Nothing here
- * knows the page.
+ * The part of a chart that <pp-chart> shows after zooming in, and how wide its
+ * bars are then. Nothing here knows the page.
  *
  * A range is a part of the categories, { from: 2, to: 5 }: counted from 0, and
  * both belong to it. null stands for all of them.
@@ -10,6 +10,13 @@ window.ppChartRange = (function () {
 
     /** a line that ends at the edge is not cut off there because of a rounded figure, in pixels */
     const TOLERANCE = 0.5;
+
+    /** the part of the room of a category that its bars take, as long as they are wide enough to be seen well */
+    const BARS = 0.6;
+    /** a bar narrower than this takes some of the air to the next category, in pixels */
+    const WELL_SEEN = 8;
+    /** the air that is left between two categories, in pixels; with less than four for each, a quarter of the room */
+    const LEAST_AIR = 1;
 
     /** The values of the categories that are shown. */
     function shown(values, range) {
@@ -63,5 +70,32 @@ window.ppChartRange = (function () {
         };
     }
 
-    return { shown: shown, inside: inside };
+    /**
+     * The part of the room of a category that its bars take.
+     *
+     * @param {number} room - of one category, in pixels
+     * @param {number} bars - so many stand side by side
+     */
+    function barsIn(room, bars) {
+        const most = Math.max(1 - LEAST_AIR / room, 0.75);
+
+        return Math.min(Math.max(BARS, bars * WELL_SEEN / room), most);
+    }
+
+    /**
+     * Whether a category has two bars on top of each other, when the bars of all series are stacked: one above zero
+     * and one below it stand on different sides.
+     *
+     * @param {Array<Array<number|null>>} series - the values of each
+     */
+    function isPiled(series) {
+        return (series[0] || []).some(function (_, place) {
+            const signs = series.map(function (values) {
+                return Math.sign(values[place] || 0);
+            }).filter(Boolean);
+            return new Set(signs).size < signs.length;
+        });
+    }
+
+    return { shown: shown, inside: inside, barsIn: barsIn, isPiled: isPiled };
 })();

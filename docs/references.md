@@ -6,10 +6,10 @@ A reference is a short code that stands for one transaction, for example
 
 ## Using one
 
-1. Open `all_transactions` or `search_transactions`. The last column of the
+1. Open `all_transactions` or `fuzzy_search`. The last column of the
    table, **Reference**, has the code of every transaction. It is also in the
    details of the timeline of `all_transactions` and in the tables of
-   `sanity_check`.
+   `sanity_check` and `transaction_statistics`.
 2. Click the code: it is copied, and the button is green for a moment.
 3. In PP, paste it into the note of another transaction. Other text can stand
    before and behind it, and a note can have several references.
@@ -21,7 +21,7 @@ A plugin cannot write into a file of PP, so the last step is done by hand.
 | Plugin | Does |
 |---|---|
 | `all_transactions` | says below the note, and in the details of the timeline as **Refers to**, which transaction is meant |
-| `search_transactions` | finds a reference wherever it is: the transaction itself and every note that names it. The start of the code is enough. |
+| `fuzzy_search` | finds a reference wherever it is: the transaction itself and every note that names it. The start of the code is enough. |
 | `sanity_check` | lists the notes with a reference that leads nowhere, or that fits more than one transaction |
 | `taxes_germany` | adds a payment to what it was for: the Vorabpauschale of a security in a year, a sale, a dividend or interest. It can be a tax, a tax refund, a deposit or a withdrawal, or a part of one. The reference is typed into the page of the plugin, not into a note, see [tax-payments.md](../plugins/python/taxes_germany/docs/tax-payments.md#by-hand). While the pointer is on a reference, a box shows the transaction |
 

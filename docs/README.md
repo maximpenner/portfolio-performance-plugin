@@ -21,7 +21,7 @@ concerns a single plugin: that is in `docs/` of its folder, see
 | know what a plugin gets from PP and gives back: the interface, with a whole plugin of a few lines | [api/README.md](api/README.md) |
 | look up a field of the data | [api/input.md](api/input.md) |
 | look up a setting, what a page can do or how to keep something | [api/plugin.md](api/plugin.md) |
-| build a page from the graphical elements: tables, tabs, charts, a timeline | [plugins/shared/web/README.md](../plugins/shared/web/README.md) |
+| build a page from the graphical elements: tables, tabs, charts, a timeline, a Sankey diagram | [plugins/shared/web/README.md](../plugins/shared/web/README.md) |
 
 ## Working on this repository
 
@@ -45,9 +45,11 @@ covered and where the code is, and for figures a worked example.
 | System | `elements_gallery_javascript` | The same page, built by a JavaScript plugin. | [writing-a-plugin.md](writing-a-plugin.md#javascript) |
 | System | `hello_python` | A plugin as short as possible, to start a new one from. | [api/README.md](api/README.md#a-whole-plugin) |
 | System | `hello_javascript` | The same in JavaScript. | [api/README.md](api/README.md#a-whole-plugin) |
+| Securities | `sankey_over_time` | Which securities were in which securities account at the end of each year, as a Sankey diagram. | [sankey-over-time.md](../plugins/python/sankey_over_time/docs/sankey-over-time.md) |
 | Securities | `price_check` | How complete the prices of each security are: the prices per year, the largest gaps, and the prices that are missing while shares were held. | [price-check.md](../plugins/python/price_check/docs/price-check.md) |
 | Transactions | `all_transactions` | Every transaction on a timeline and in a table. | [all-transactions.md](../plugins/python/all_transactions/docs/all-transactions.md) |
-| Transactions | `search_transactions` | Searches every cell of the transactions of a period while typing, and adds up the amounts found. | [search-transactions.md](../plugins/javascript/search_transactions/docs/search-transactions.md) |
+| Transactions | `fuzzy_search` | Searches every cell of the transactions of a period while typing, and adds up the amounts found. | [fuzzy-search.md](../plugins/javascript/fuzzy_search/docs/fuzzy-search.md) |
+| Transactions | `transaction_statistics` | When and how much money came in and went out: over time, by size, by rhythm and as a calendar. | [transaction-statistics.md](../plugins/python/transaction_statistics/docs/transaction-statistics.md) |
 | Transactions | `changes_since_start` | Lists what is new, deleted and changed since the file was opened. | [changes-since-start.md](../plugins/python/changes_since_start/docs/changes-since-start.md) |
 | Transactions | `sanity_check` | Lists transactions that cannot be or are worth a second look. | [sanity-check.md](../plugins/python/sanity_check/docs/sanity-check.md) |
 | Net Worth | `progression` | The net worth on each day of a period, with its highest and lowest point, the largest drawdown, the longest time until a top was reached again, and an exponential curve with its gain per year. | [progression.md](../plugins/python/progression/docs/progression.md) |

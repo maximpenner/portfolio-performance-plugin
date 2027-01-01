@@ -17,7 +17,7 @@ meant: below the note in the table, and as **Refers to** in the details.
 ## What is not covered
 
 - The table can be sorted but not filtered; for that there is the plugin
-  [search_transactions](../../../javascript/search_transactions/docs/search-transactions.md).
+  [fuzzy_search](../../../javascript/fuzzy_search/docs/fuzzy-search.md).
 - Types that belong together, like a tax and its refund, share a color on the
   timeline; the row says which one it is.
 - With 10,000 transactions the script needs about a second to write a page of

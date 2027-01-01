@@ -27,32 +27,34 @@ ROW_SUMS = "sums"
 NOTICE_NOT_KEPT = "not-kept"
 NOTICE_NO_RESULT = "no-result"
 NOTICE_NOTHING_LEFT = "nothing-left"
-NOTICE_LARGE_SHARE = "large-share"
-NOTICE_EQUITY_BELOW_COSTS = "equity-below-costs"
-NOTICE_NOT_PAID_BACK = "not-paid-back"
+NOTICE_LIMIT_BUDGET = "limit-budget"
+NOTICE_LIMIT_INCOME = "limit-income"
+NOTICE_LIMIT_EQUITY = "limit-equity"
 
 # the charts and the table
-CHART_MONTH = "month"
 CHART_PURCHASE = "purchase"
+CHART_PAYMENTS = "payments"
 CHART_LOAN = "loan"
-CHART_RATES = "rates"
 TABLE_YEARS = "years"
 
 # how a figure is written, see show() in pp-fields.js
 AMOUNT = {"decimals": 2, "isAmount": True}
 SHARE = {"decimals": 1, "factor": 100, "unit": "%"}
 RATE = {"decimals": 2, "factor": 100, "unit": "%"}
-YEARS = {"decimals": 1, "unit": labels.YEARS_UNIT}
+YEARS = {"decimals": 0, "unit": labels.YEARS_UNIT}
 
 # every figure of a cell
 CELLS: Mapping[str, Mapping[str, Any]] = {
     "income": AMOUNT,
     "living": AMOUNT,
     "running": AMOUNT,
+    "left": AMOUNT,
+    "budgetPrice": AMOUNT,
+    "incomePrice": AMOUNT,
+    "equityPrice": AMOUNT,
     "payment": AMOUNT,
-    "paymentPerYear": AMOUNT,
-    "loanRate": RATE,
-    "costsRate": RATE,
+    "notSpent": AMOUNT,
+    "debtFree": YEARS,
     "paymentShare": SHARE,
     "loan": AMOUNT,
     "equity": AMOUNT,
@@ -66,10 +68,10 @@ CELLS: Mapping[str, Mapping[str, Any]] = {
     "loanShare": SHARE,
     "firstInterest": AMOUNT,
     "firstRepayment": AMOUNT,
+    "repaymentRate": RATE,
     "remainingDebt": AMOUNT,
     "remainingShare": SHARE,
     "interestWhileFixed": AMOUNT,
-    "paidBackAfter": YEARS,
     "interestOfAllYears": AMOUNT,
     # only sums
     "interest": AMOUNT,
@@ -97,9 +99,9 @@ def cell(row: str, figure: str) -> Markup:
     return element("span", labels.MISSING, data_property_row=row, data_property=figure)
 
 
-def hidden_notice(name: str, text: str) -> Markup:
-    """A warning that ``cells.js`` shows when it applies."""
-    return notice(text, kind="warning", data_property_notice=name, hidden=True)
+def hidden_notice(name: str, text: str, kind: str = "warning") -> Markup:
+    """A notice that ``cells.js`` shows when it applies."""
+    return notice(text, kind=kind, data_property_notice=name, hidden=True)
 
 
 def data(limits: Mapping[str, Mapping[str, Any]], number_format: Format, currency: str) -> Markup:

@@ -11,10 +11,10 @@
  * names. Strings become text, never markup. Where content is expected, a
  * node, a string or an array of both can be given.
  *
- * Portfolio Performance puts the files of <pp-timeline>, <pp-chart> and
- * <pp-period> into the page only if the script of the plugin mentions them: by
- * the name of the tag, or by calling the functions below (".timeline(",
- * ".chart(", ".periodFilter(").
+ * Portfolio Performance puts the files of <pp-timeline>, <pp-chart>,
+ * <pp-sankey> and <pp-period> into the page only if the script of the plugin
+ * mentions them: by the name of the tag, or by calling the functions below
+ * (".timeline(", ".chart(", ".sankey(", ".periodFilter(").
  */
 (function () {
     'use strict';
@@ -338,6 +338,16 @@
          */
         chart: function (data) {
             return withData('pp-chart', data);
+        },
+
+        /**
+         * A Sankey diagram: columns of blocks, and bands between them.
+         *
+         * @param {object} data what <pp-sankey> reads: columns, blocks,
+         *            bands and more; see plugins/shared/web/README.md
+         */
+        sankey: function (data) {
+            return withData('pp-sankey', data);
         }
     };
 })();

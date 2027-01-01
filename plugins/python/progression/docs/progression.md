@@ -13,8 +13,8 @@ were compared with Portfolio Performance (PP), are in
 
 ## The Time Filter
 
-It is the one of `search_transactions`, described in
-[its document](../../../javascript/search_transactions/docs/search-transactions.md#the-time-filter).
+It is the one of `fuzzy_search`, described in
+[its document](../../../javascript/fuzzy_search/docs/fuzzy-search.md#the-time-filter).
 
 A point of the chart is the net worth at the end of its day. It is shown if this
 moment, 23:59, is in the period. A time in **From** therefore changes nothing,

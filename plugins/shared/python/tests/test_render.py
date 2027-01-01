@@ -18,6 +18,8 @@ from render import (
     Column,
     Formatter,
     Markup,
+    SankeyBand,
+    SankeyBlock,
     button,
     chart,
     copy_text,
@@ -32,6 +34,7 @@ from render import (
     page,
     paragraph,
     period_filter,
+    sankey,
     section,
     select,
     slider,
@@ -353,6 +356,49 @@ class ChartTest(unittest.TestCase):
         # the page works without the internet: nothing is fetched from a server
         self.assertIsNone(re.search(r'<(script|link)[^>]*\s(src|href)=', with_chart))
         self.assertNotIn("customElements.define('pp-timeline'", with_chart)
+
+
+class SankeyTest(unittest.TestCase):
+    @staticmethod
+    def data_of(html):
+        return json.loads(re.search(r'<script type="application/json">(.*?)</script>', html).group(1))
+
+    def test_blocks_and_bands_as_the_element_reads_them(self):
+        html = sankey(
+            [2023, 2024],
+            [SankeyBlock("a", 0, "A", D("1.5"), group="G", color="blue", trace="t", details=[("Shares", "3")])],
+            [SankeyBand("B", start_block="a", start=D("0.5")), SankeyBand("C", end_block="a", end=D(1), trace="t")],
+            title="Title",
+            legend=[("A", "blue")],
+            unit="EUR",
+            number_format=Format(decimal_separator=",", grouping_separator=".", date_pattern="dd.MM.yyyy"),
+        )
+        self.assertTrue(html.startswith("<pp-sankey>"))
+
+        data = self.data_of(html)
+        self.assertEqual(["2023", "2024"], data["columns"])
+        self.assertEqual(
+            [{"id": "a", "column": 0, "label": "A", "value": 1.5, "group": "G", "color": "blue", "trace": "t",
+              "details": [["Shares", "3"]]}],
+            data["blocks"],
+        )
+        self.assertEqual(
+            [{"label": "B", "color": "gray", "from": "a", "start": 0.5},
+             {"label": "C", "color": "gray", "to": "a", "end": 1.0, "trace": "t"}],
+            data["bands"],
+        )
+        self.assertEqual([{"label": "A", "color": "blue"}], data["legend"])
+        self.assertEqual(("Title", "EUR", 2), (data["title"], data["unit"], data["decimals"]))
+        self.assertEqual({"decimalSeparator": ",", "groupingSeparator": "."}, data["format"])
+        self.assertNotIn("height", data)
+
+    def test_page_brings_its_libraries_in_their_order(self):
+        html = page("Title", sankey(["a"], [], []))
+        parts = ("d3js.org/d3-array", "github.com/d3/d3-sankey", "window.ppSankeyLayout = ", "define('pp-sankey'")
+        places = [html.index(part) for part in parts]
+
+        self.assertEqual(sorted(places), places)
+        self.assertNotIn("customElements.define('pp-sankey'", page("Title", paragraph("Text")))
 
 
 class CopyTextTest(unittest.TestCase):

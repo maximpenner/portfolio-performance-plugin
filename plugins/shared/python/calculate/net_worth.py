@@ -69,7 +69,7 @@ def calculate_net_worth(
             not_counted.append(security.name)
         else:
             shares = sums_on(_changes_of_shares(movements), days)
-            _add(totals, shares, rate, _price_on(security, movements, days, currencies))
+            _add(totals, shares, rate, price_on(security, movements, days, currencies))
 
     return NetWorth(values=tuple(total.quantize(_CENT) for total in totals), not_counted=tuple(not_counted))
 
@@ -133,7 +133,7 @@ def _changes_of_shares(movements: Iterable[Transaction]) -> Changes:
     return [(transaction.date, change.shares) for transaction in movements for change in changes_of(transaction)]
 
 
-def _price_on(
+def price_on(
     security: Security, movements: Sequence[Transaction], days: Sequence[date], currencies: Currencies
 ) -> List[Decimal]:
     """The price on each day or the last one before. Before the first price that one counts, and a

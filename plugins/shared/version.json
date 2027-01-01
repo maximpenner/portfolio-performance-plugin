@@ -1,14 +1,25 @@
 {
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "What plugins can use if they are not self-contained: parsing, calculating and rendering for Python and JavaScript, and the graphical elements.",
   "input_version": "0.1.0",
   "libraries": {
     "chart.js": "4.6.4",
     "chartjs-plugin-zoom": "3.1.0",
+    "d3-array": "2.12.1",
+    "d3-sankey": "0.12.3",
     "fuse.js": "7.5.0",
     "vis-timeline": "8.8.0"
   },
   "history": [
+    {
+      "version": "0.5.0",
+      "date": "2026-12-31",
+      "changes": [
+        "A Sankey diagram: <pp-sankey> shows columns of blocks, and bands between them that can become wider or narrower on their way. It is sankey() in Python and in JavaScript, and is placed by the library d3-sankey, which needs d3-array.",
+        "What a share costs on each of some days, by the rules of Portfolio Performance: price_on() of the Python library.",
+        "A bar chart with many categories, such as the months of twenty years, shows its bars: they take more of the room, and stacked ones are no longer covered by the gap between them."
+      ]
+    },
     {
       "version": "0.4.0",
       "date": "2026-12-31",

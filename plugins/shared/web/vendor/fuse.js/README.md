@@ -1,7 +1,7 @@
 # Fuse.js
 
 Third-party library that finds text which is nearly, not exactly, what was
-asked for. Used by the plugin `search_transactions`.
+asked for. Used by the plugin `fuzzy_search`.
 
 | | |
 |---|---|
@@ -42,7 +42,7 @@ Nothing else is changed: without its first three lines and its last line,
 To update: download the new package, compare its checksum with the one the npm
 registry lists, put the four lines around its `dist/fuse.min.cjs`, replace
 `LICENSE` and update the table and the checksum above. Then open the plugin
-`search_transactions` in Portfolio Performance and try the points below.
+`fuzzy_search` in Portfolio Performance and try the points below.
 
 ## How a plugin gets it
 
@@ -50,9 +50,9 @@ registry lists, put the four lines around its `dist/fuse.min.cjs`, replace
 puts it into the page of a JavaScript plugin whose script contains
 `new Fuse(`, before the script of the plugin.
 
-## What `search_transactions` relies on
+## What `fuzzy_search` relies on
 
-`plugins/javascript/search_transactions/calculating/search.js` uses the
+`plugins/javascript/fuzzy_search/calculating/search.js` uses the
 documented interface of version 7 only: `new Fuse(list, options)` with a list
 of lists of text and the positions of the cells as `keys`, and
 `search(text)`, whose results name the record as `refIndex` and the places

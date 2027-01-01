@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Sankey over Time",
+    "description": "Shows as a Sankey diagram which securities were in which securities account at the end of each year, and how much was bought, sold and moved in between.",
+    "script": "sankey_over_time.py",
+    "timeout_seconds": 60,
+    "required_data": ["securities", "accounts", "portfolios", "transactions", "exchangeRates"],
+    "input_version": "0.1.0",
+    "uses_shared": true,
+    "shared_version": "0.5.0",
+    "stateful": false
+  },
+  "specific_settings": {}
+}

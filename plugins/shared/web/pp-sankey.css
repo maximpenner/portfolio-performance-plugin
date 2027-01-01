@@ -1,0 +1,137 @@
+/*
+ * <pp-sankey>: see pp-sankey.js. Needs pp-elements.css for the colors, the
+ * button and the table.
+ */
+
+pp-sankey {
+    display: block;
+    margin: 0.8em 0 1.2em;
+}
+
+.pp-sankey-title {
+    color: var(--ppe-heading);
+    font-weight: bold;
+    margin-bottom: 0.4em;
+}
+
+.pp-sankey-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    font-size: 0.9em;
+    margin-bottom: 0.6em;
+}
+
+.pp-sankey-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pp-sankey-mark {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+/* wider than the page with many columns */
+.pp-sankey-plot,
+.pp-sankey-table {
+    overflow-x: auto;
+}
+
+.pp-sankey-title[hidden],
+.pp-sankey-legend[hidden],
+.pp-sankey-plot[hidden],
+.pp-sankey-table[hidden],
+.pp-sankey-hovered[hidden] {
+    display: none;
+}
+
+.pp-sankey-plot svg {
+    display: block;
+}
+
+.pp-sankey-plot text {
+    fill: var(--ppe-foreground);
+    font-size: 0.9em;
+    /* the blocks and bands below a name can be hovered over */
+    pointer-events: none;
+}
+
+.pp-sankey-plot .pp-sankey-column {
+    font-weight: bold;
+    text-anchor: middle;
+}
+
+.pp-sankey-plot .pp-sankey-total {
+    fill: var(--ppe-muted);
+    text-anchor: middle;
+}
+
+.pp-sankey-plot .pp-sankey-group {
+    fill: var(--ppe-muted);
+}
+
+/* a name stands on the bands: the color of the page around its signs keeps it readable */
+.pp-sankey-plot .pp-sankey-name,
+.pp-sankey-plot .pp-sankey-group {
+    dominant-baseline: middle;
+    paint-order: stroke;
+    stroke: var(--ppe-background);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+}
+
+.pp-sankey-plot .pp-sankey-group {
+    dominant-baseline: auto;
+}
+
+.pp-sankey-band {
+    fill-opacity: 0.4;
+}
+
+.pp-sankey-tracing .pp-sankey-band {
+    fill-opacity: 0.12;
+}
+
+.pp-sankey-tracing .pp-sankey-block {
+    fill-opacity: 0.3;
+}
+
+.pp-sankey-tracing .pp-sankey-band.pp-sankey-traced {
+    fill-opacity: 0.55;
+}
+
+.pp-sankey-tracing .pp-sankey-band.pp-sankey-pointed {
+    fill-opacity: 0.85;
+}
+
+.pp-sankey-tracing .pp-sankey-block.pp-sankey-traced {
+    fill-opacity: 1;
+}
+
+.pp-sankey-bar {
+    margin-top: 6px;
+}
+
+.pp-sankey-hovered {
+    position: fixed;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 2px 12px;
+    max-width: 32em;
+    pointer-events: none;
+    color: var(--ppe-foreground);
+    background: var(--ppe-surface);
+    border: 1px solid var(--ppe-line);
+    border-radius: 4px;
+    font-size: 0.9em;
+    padding: 6px 10px;
+}
+
+.pp-sankey-hovered-title {
+    grid-column: 1 / -1;
+    font-weight: bold;
+}

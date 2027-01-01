@@ -1,0 +1,28 @@
+/* the longest names of what can be shown need more room than a list usually has */
+#flows-view,
+#flows-account {
+    width: 18em;
+}
+
+/* the amounts of thirteen columns, in a page that can be narrow */
+.transaction-statistics-calendar {
+    overflow-x: auto;
+}
+
+/* --transaction-statistics-part: how much of everything, from 0 to 1; set by page.js */
+.transaction-statistics-in,
+.transaction-statistics-out {
+    background: color-mix(
+        in srgb,
+        var(--transaction-statistics-color) calc(var(--transaction-statistics-part) * 70%),
+        var(--ppe-background)
+    );
+}
+
+.transaction-statistics-in {
+    --transaction-statistics-color: var(--ppe-blue);
+}
+
+.transaction-statistics-out {
+    --transaction-statistics-color: var(--ppe-orange);
+}

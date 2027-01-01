@@ -143,6 +143,8 @@ The plugin system is a draft.
   categories is not a time axis. Only a line chart can have a second axis of
   values. The part that was zoomed in to and the opacity of the details are not
   kept when the page is left.
+- A band of a Sankey diagram leads from one column to the next only. The diagram
+  cannot be zoomed in to, and how far it was scrolled is not kept when the page is left.
 
 ## The plugins
 
@@ -151,16 +153,17 @@ What a single plugin does not cover is said in its own document, in the folder
 
 ## Code that exists twice
 
-- `search_transactions` has its own names of the types of transactions, beside
+- `fuzzy_search` has its own names of the types of transactions, beside
   those of `render.transaction_cells`.
-- `pp-chart.js`, `search_transactions` and `elements_gallery_javascript` write
-  figures in the language of PP with a few lines of their own. The pages of the
+- `pp-chart.js`, `pp-sankey.js`, `fuzzy_search` and
+  `elements_gallery_javascript` write figures in the language of PP with a few lines
+  of their own. The pages of the
   Python plugins use `plugins/shared/web/pp-fields.js` for this.
 - `testfiles_pp/verify.py` and `testfiles_pp/writer/expectation.py` each have the
   few lines that write a number without zeros at its end.
 - The code that refers to a transaction is made in Python
   (`calculate/references.py`) and in JavaScript (`calculate/references.js`).
-- The table of `search_transactions` has the columns of `all_transactions` and
+- The table of `fuzzy_search` has the columns of `all_transactions` and
   **Source**, written a second time in JavaScript. Because it holds only a part
   of its rows, it also orders them itself when a heading is clicked, with a few
   lines that do what `pp-elements.js` does for other tables.
@@ -170,8 +173,8 @@ What a single plugin does not cover is said in its own document, in the folder
 - The example of the loss pots is written down twice: as a story in
   `testfiles_pp/scenarios/loss_pots.py`, and in the tests of `taxes_germany`,
   because these run without `testfiles_pp/`. A test there compares both.
-- `pp-chart.js`, `pp-timeline.js` and `pp-period.js` each have the few lines
-  that create an element with a class and a text.
+- `pp-chart.js`, `pp-timeline.js`, `pp-sankey.js` and `pp-period.js` each have the
+  few lines that create an element with a class and a text.
 - `box_spread` and `leverage_key_figures` connect their fields with their
   calculation in nearly the same way: `rendering/loan_cells.py` and `.js`, and
   `rendering/figure_cells.py` and `.js`. Both collect the cells of a row
@@ -181,6 +184,8 @@ What a single plugin does not cover is said in its own document, in the folder
   for the names of the plugin and of its calculation, `tests/support.py` and
   `rendering/cells.py` differ little, and both calculation scripts follow a
   loan period by period. A plugin never uses a file of another plugin.
+- `progression`, `sankey_over_time` and `transaction_statistics` each have the few lines that
+  put words into a text with names in braces, such as `{amount} on {day}`.
 - The Python plugins whose page uses `pp-fields.js` each hand it the two
   separators of a figure with the same few lines. `render/elements.py` has them
   as well, for charts.
@@ -195,15 +200,16 @@ What a single plugin does not cover is said in its own document, in the folder
   they calculate, and the JavaScript plugins have none. The document of each
   plugin says what was compared or tried by hand instead. The exceptions are
   what `taxes_germany`, `nw_in_fiat_and_assets`, `progression`, `box_spread`,
-  `leverage_key_figures`, `private_property` and `rental_property` calculate in
-  their pages, and what `box_spread`, `private_property` and `rental_property`
-  write into their cells: these tests need `node` or `gjs`, and `check.py` says how many
-  were skipped without them.
+  `leverage_key_figures`, `private_property`, `rental_property`,
+  `sankey_over_time` and `transaction_statistics` calculate in their pages, and what
+  `box_spread`, `private_property` and `rental_property` write into their cells:
+  these tests need `node` or `gjs`, and `check.py` says how many were skipped without
+  them.
 - The scripts of the graphical elements (`plugins/shared/web/`) have none
   either. The exceptions are how `pp-fields.js` writes a figure,
-  `pp-period-times.js`, which reads what is typed into the time filter, and
+  `pp-period-times.js`, which reads what is typed into the time filter,
   `pp-chart-range.js`, which finds the part of a chart that is shown after
-  zooming in.
+  zooming in and the width of its bars, and `pp-sankey-layout.js`, which finds the places in a Sankey diagram.
 - What the test files do not check is said in
   [testfiles.md](testfiles.md#what-is-not-covered).
 

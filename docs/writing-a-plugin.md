@@ -67,7 +67,7 @@ smallest self-contained plugins.
 
 The shared files are a part of the plugin system with a version of their own,
 beside [the one of the whole repository](patching-and-building.md#the-version-of-the-repository):
-`plugins/shared/version.json` has it, `0.4.0` at present. A plugin that uses them
+`plugins/shared/version.json` has it, `0.5.0` at present. A plugin that uses them
 says in `shared_version` for which version it was written. If it were 1.2.0 in
 `version.json`:
 
@@ -124,8 +124,8 @@ same name:
 ```
 plugins/python/taxes_germany/taxes_germany.py
 plugins/python/taxes_germany/plugin.json
-plugins/javascript/search_transactions/search_transactions.js
-plugins/javascript/search_transactions/plugin.json
+plugins/javascript/fuzzy_search/fuzzy_search.js
+plugins/javascript/fuzzy_search/plugin.json
 ```
 
 The name is what PP tells plugins apart by. No two plugins may have the same,
@@ -344,8 +344,8 @@ A calculation that runs in the page can be tested as well, if its script uses
 nothing of a browser: `run_scripts` of `plugins/shared/testing/page_scripts.py`
 runs such scripts with `node` or `gjs`. Without either these
 tests are skipped, and `check.py` says so. `taxes_germany`, `nw_in_fiat_and_assets`,
-`progression`, `box_spread`, `leverage_key_figures`, `private_property` and
-`rental_property` have such tests. `box_spread`, `private_property` and
+`progression`, `box_spread`, `leverage_key_figures`, `private_property`,
+`rental_property`, `sankey_over_time` and `transaction_statistics` have such tests. `box_spread`, `private_property` and
 `rental_property` also test the script that writes
 the figures, with a small stand-in for the page (`tests/page.js`). `builders.py`
 beside `page_scripts.py` makes securities, transactions and exchange rates for
@@ -436,7 +436,7 @@ and [what does not work in a page](api/plugin.md#what-does-not-work-in-a-page):
 - The script runs once, when the page is opened, with the data as it is then.
 
 `plugins/javascript/elements_gallery_javascript` uses every function of
-`ppRender` once. `plugins/javascript/search_transactions` uses `ppParse` and
+`ppRender` once. `plugins/javascript/fuzzy_search` uses `ppParse` and
 `ppReferences`. It is an example of a plugin of several files, with its
 calculating and rendering in folders like a Python plugin, and of a page that
 follows what is typed: it searches the transactions on every key,
@@ -465,15 +465,16 @@ written down once, in `plugins/shared/web/assets.json`:
 - A Python plugin gets them through `render.page()`.
 - A JavaScript plugin gets them from PP, with `"uses_shared": true`.
 
-Both leave out the files of the timeline, of the charts and of the time filter
-unless the plugin uses them. `render.page()` looks for the tag in the page. PP
-looks at the text of the scripts of the plugin: for the name of the tag
-(`pp-timeline`, `pp-chart`, `pp-period`) or a call of the library
-(`.timeline(`, `.chart(`, `.periodFilter(`).
+Both leave out the files of the timeline, of the charts, of the Sankey diagram
+and of the time filter unless the plugin uses them. `render.page()` looks for
+the tag in the page. PP looks at the text of the scripts of the plugin: for the
+name of the tag
+(`pp-timeline`, `pp-chart`, `pp-sankey`, `pp-period`) or a call of the library
+(`.timeline(`, `.chart(`, `.sankey(`, `.periodFilter(`).
 
-The charts are drawn by Chart.js and the timeline by vis-timeline. Both are
-stored in `plugins/shared/web/vendor/`, so a page loads nothing from the
-internet.
+The charts are drawn by Chart.js and the timeline by vis-timeline, and
+d3-sankey finds the places in a Sankey diagram. All are stored in
+`plugins/shared/web/vendor/`, so a page loads nothing from the internet.
 
 The same folder holds Fuse.js, which finds text that is nearly what was
 asked for. It belongs to no element: a JavaScript plugin calls it itself,

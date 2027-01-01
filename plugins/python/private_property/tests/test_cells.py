@@ -37,16 +37,17 @@ class OpenedTest(unittest.TestCase):
     def test_the_tiles_and_the_summary_have_their_figures(self):
         texts = self.page["texts"]
 
-        self.assertEqual(texts["figures.price"], "428,099.17 EUR")
-        self.assertEqual(texts["figures.loan"], "370,909.09 EUR")
+        self.assertEqual(texts["figures.price"], "422,788.62 EUR")
+        self.assertEqual(texts["figures.loan"], "365,067.49 EUR")
         self.assertEqual(texts["figures.payment"], "1,700.00 EUR")
         self.assertEqual(texts["figures.paymentShare"], "34.0 %")
-        self.assertEqual(texts["figures.paymentPerYear"], "20,400.00 EUR")
-        self.assertEqual(texts["figures.loanRate"], "5.50 %")
-        self.assertEqual(texts["figures.costsRate"], "10.00 %")
-        self.assertEqual(texts["figures.paidBackAfter"], "31.1 years")
-        self.assertEqual(texts["figures.purchaseCosts"], "42,809.92 EUR")
-        self.assertEqual(texts["figures.remainingDebt"], "224,841.36 EUR")
+        self.assertEqual(texts["figures.budgetPrice"], "422,788.62 EUR")
+        self.assertEqual(texts["figures.incomePrice"], "432,549.79 EUR")
+        self.assertEqual(texts["figures.equityPrice"], "1,000,000.00 EUR")
+        self.assertEqual(texts["figures.repaymentRate"], "2.09 %")
+        self.assertEqual(texts["figures.debtFree"], "30 years")
+        self.assertEqual(texts["figures.purchaseCosts"], "42,278.86 EUR")
+        self.assertEqual(texts["figures.remainingDebt"], "214,973.91 EUR")
         # no cell is left without its figure
         self.assertNotIn("\u2013", texts.values())
         self.assertNotIn("", texts.values())
@@ -54,38 +55,37 @@ class OpenedTest(unittest.TestCase):
     def test_the_table_has_a_row_for_every_year_of_the_loan(self):
         rows = self.page["tables"]["years"]
 
-        self.assertEqual(len(rows), 32)
+        self.assertEqual(len(rows), 30)
         self.assertEqual(
             [cell["text"] for cell in rows[0]],
-            ["1", "3.50 %", "370,909.09", "12,861.65", "7,538.35", "363,370.74"],
+            ["1", "3.50 %", "365,067.49", "12,653.89", "7,746.11", "357,321.37"],
         )
         self.assertEqual(rows[15][1]["text"], "5.00 %")
-        self.assertEqual(rows[31][5]["text"], "0.00")
+        self.assertEqual(rows[29][5]["text"], "0.00")
         self.assertEqual(rows[0][0]["classes"], [""])
         self.assertEqual(rows[0][2]["classes"], ["pp-number"])
 
     def test_the_sums_below_the_table_have_no_currency(self):
         texts = self.page["texts"]
 
-        self.assertEqual(texts["sums.interest"], "262,545.17")
-        self.assertEqual(texts["sums.repayment"], "370,909.09")
+        self.assertEqual(texts["sums.interest"], "246,932.51")
+        self.assertEqual(texts["sums.repayment"], "365,067.49")
 
     def test_every_chart_is_drawn_with_its_figures(self):
         charts = self.page["charts"]
 
-        self.assertEqual(set(charts), {"month", "purchase", "loan", "rates"})
-        # what stands along the axis of these two is what the page says
-        self.assertEqual(len(charts["month"]["categories"]), 4)
-        self.assertEqual(charts["month"]["series"][0]["values"][:2], [2800, 500])
+        self.assertEqual(set(charts), {"purchase", "payments", "loan"})
+        # what stands along the axis of this one is what the page says
         self.assertEqual(len(charts["purchase"]["categories"]), 2)
         self.assertEqual(len(charts["purchase"]["series"]), 6)
-        self.assertEqual(charts["loan"]["categories"], [str(year) for year in range(33)])
-        self.assertEqual(charts["rates"]["categories"][:2], ["0.5", "0.75"])
-        self.assertEqual(len(charts["rates"]["series"][0]["values"]), len(charts["rates"]["categories"]))
+        self.assertEqual(charts["loan"]["categories"], [str(year) for year in range(31)])
+        self.assertEqual(charts["payments"]["categories"], [str(year) for year in range(1, 31)])
+        self.assertEqual(len(charts["payments"]["series"]), 2)
+        self.assertAlmostEqual(charts["payments"]["series"][0]["values"][0], 7746.11 / 12, places=2)
         self.assertEqual(charts["loan"]["unit"], "EUR")
 
-    def test_no_notice_is_shown_and_nothing_is_kept_yet(self):
-        self.assertEqual(self.page["notices"], [])
+    def test_the_rule_that_counts_is_named_and_nothing_is_kept_yet(self):
+        self.assertEqual(self.page["notices"], ["limit-budget"])
         self.assertEqual(self.page["saves"], 0)
         self.assertEqual(self.page["invalid"], [])
 
@@ -95,9 +95,9 @@ class TypingTest(unittest.TestCase):
     def test_every_figure_and_chart_follows_while_typing(self):
         opened, typed = pages_of(render(), ("type", "rate", "4.5"))
 
-        self.assertEqual(typed["texts"]["figures.loan"], "313,846.15 EUR")
+        self.assertEqual(typed["texts"]["figures.loan"], "331,817.79 EUR")
         self.assertNotEqual(typed["texts"]["figures.price"], opened["texts"]["figures.price"])
-        for name in ("month", "purchase", "loan", "rates"):
+        for name in ("purchase", "payments", "loan"):
             self.assertNotEqual(typed["charts"][name]["series"], opened["charts"][name]["series"], name)
         self.assertNotEqual(typed["tables"]["years"][0], opened["tables"]["years"][0])
         # the field was not left: it still shows what was typed
@@ -131,36 +131,38 @@ class TypingTest(unittest.TestCase):
         self.assertEqual(emptied["texts"], opened["texts"])
         self.assertEqual(left["values"]["income"], "5,000")
 
-    def test_a_loan_that_costs_nothing_shows_no_result(self):
-        _, rate, both = pages_of(render(), ("type", "rate", "0"), ("type", "repayment", "0"))
+    def test_no_price_without_equity_for_the_purchase_costs(self):
+        _, typed = pages_of(render(), ("type", "equity", "0"))
 
-        self.assertNotIn("no-result", rate["notices"])
-        self.assertEqual(both["notices"], ["no-result"])
-        self.assertEqual(both["invalid"], [])
+        self.assertEqual(typed["notices"], ["no-result"])
+        self.assertEqual(typed["invalid"], [])
 
     def test_the_notices_of_the_calculation_are_shown(self):
         _, large, nothing, later = pages_of(
             render(), ("type", "living", "2,000"), ("type", "living", "4,500"), ("type", "living", "")
         )
 
-        self.assertEqual(large["notices"], ["large-share"])
+        self.assertEqual(large["notices"], ["limit-income"])
+        self.assertEqual(large["texts"]["figures.payment"], "1,750.00 EUR")
         self.assertEqual(nothing["notices"], ["nothing-left"])
-        self.assertEqual(nothing["texts"]["figures.paidBackAfter"], "\u2013")
-        self.assertEqual(later["notices"], [])
+        self.assertEqual(nothing["texts"]["figures.repaymentRate"], "\u2013")
+        self.assertEqual(later["notices"], ["limit-budget"])
 
-    def test_a_loan_that_is_never_paid_back_is_said_so(self):
-        _, typed = pages_of(render(), ("type", "laterRate", "12"))
+    def test_the_years_until_free_of_debt_set_the_loan(self):
+        opened, typed, none = pages_of(render(), ("type", "debtFree", "20"), ("type", "debtFree", "0"))
 
-        self.assertEqual(typed["notices"], ["not-paid-back"])
-        self.assertEqual(typed["texts"]["figures.paidBackAfter"], "\u2013")
-        self.assertEqual(typed["texts"]["figures.interestOfAllYears"], "\u2013")
-        self.assertEqual(len(typed["tables"]["years"]), 16)
+        self.assertEqual(typed["texts"]["figures.debtFree"], "20 years")
+        self.assertEqual(len(typed["tables"]["years"]), 20)
+        self.assertEqual(typed["tables"]["years"][19][5]["text"], "0.00")
+        self.assertEqual(typed["kept"], {"budget": {"debtFree": 20}})
+        self.assertEqual(none["invalid"], ["debtFree"])
+        self.assertEqual(none["notices"], ["no-result"])
 
     def test_figures_are_read_and_written_in_the_language_of_the_file(self):
         opened, typed = pages_of(render(number_format=GERMAN), ("type", "rate", "3,8"))
 
         self.assertEqual(opened["values"]["equity"], "100.000")
-        self.assertEqual(opened["texts"]["figures.price"], "428.099,17 EUR")
+        self.assertEqual(opened["texts"]["figures.price"], "422.788,62 EUR")
         self.assertEqual(typed["invalid"], [])
         self.assertEqual(typed["kept"], {"budget": {"rate": 3.8}})
 
@@ -184,19 +186,19 @@ class KeepingTest(unittest.TestCase):
         self.assertEqual(opened["values"]["years"], "10")
         self.assertEqual(opened["values"]["income"], "6,500")
         self.assertEqual(opened["values"]["equity"], "100,000")
-        self.assertEqual(opened["texts"]["figures.payment"], "3,200.00 EUR")
+        self.assertEqual(opened["texts"]["figures.left"], "3,200.00 EUR")
 
     def test_what_was_kept_and_cannot_stand_in_its_field_is_left_out(self):
         (opened,) = pages_of(render(), state={"budget": {"rate": 400, "years": "many"}})
 
         self.assertEqual(opened["values"]["rate"], "3.5")
         self.assertEqual(opened["values"]["years"], "15")
-        self.assertEqual(opened["notices"], [])
+        self.assertEqual(opened["notices"], ["limit-budget"])
 
     def test_entries_that_cannot_be_kept_are_said_so(self):
         _, _, typed = pages_of(render(), ("refuse",), ("type", "rate", "4"))
 
-        self.assertEqual(typed["notices"], ["not-kept"])
+        self.assertEqual(typed["notices"], ["not-kept", "limit-budget"])
 
 
 if __name__ == "__main__":

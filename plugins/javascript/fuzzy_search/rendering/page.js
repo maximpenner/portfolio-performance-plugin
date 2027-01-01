@@ -23,7 +23,7 @@ window.transactionPage = (function () {
     /** One of the fields at the top. */
     function fieldOf(options) {
         const field = ppRender.textInput(options);
-        field.classList.add('search-transactions-field');
+        field.classList.add('fuzzy-search-field');
         return field;
     }
 
@@ -58,8 +58,8 @@ window.transactionPage = (function () {
         }
 
         return {
-            node: element('div', 'search-transactions-types', [
-                element('div', 'search-transactions-boxes', types.map((type, index) =>
+            node: element('div', 'fuzzy-search-types', [
+                element('div', 'fuzzy-search-boxes', types.map((type, index) =>
                     element('label', '', [boxes[index], transactionRows.TYPES[type] || type]))),
                 buttonFor('All', true),
                 buttonFor('None', false)
@@ -81,7 +81,7 @@ window.transactionPage = (function () {
                 return;
             for (const currency of currencies) {
                 const field = fieldOf({ numeric: true });
-                field.classList.add('search-transactions-sum');
+                field.classList.add('fuzzy-search-sum');
                 field.readOnly = true;
                 sums.push({ column: index, currency: currency, field: field });
             }
@@ -190,8 +190,8 @@ window.transactionPage = (function () {
             time,
             filterBox('Type Filter', types.node),
             ppRender.fields([
-                ['search-transactions-words', 'Search', field, ''],
-                ...sums.map((sum, index) => ['search-transactions-sum-' + index,
+                ['fuzzy-search-words', 'Search', field, ''],
+                ...sums.map((sum, index) => ['fuzzy-search-sum-' + index,
                     'Sum of ' + transactionRows.COLUMNS[sum.column].label, sum.field,
                     index ? '' : 'The total of all transactions found, including those not listed. Incoming and '
                         + 'outgoing money is added up alike.'])

@@ -16,9 +16,10 @@ class Household:
     transfer_tax: Decimal
     notary: Decimal
     agent: Decimal
-    # of the loan per year, in percent: the interest, and what is paid back in the first year
+    # after how many years the loan is paid back
+    debt_free: int
+    # the interest of the loan per year, in percent
     rate: Decimal
-    repayment: Decimal
     # how long the interest is fixed
     years: int
     # the interest per year after that time, in percent
@@ -34,8 +35,8 @@ EXAMPLE = Household(
     transfer_tax=Decimal("5"),
     notary=Decimal("2"),
     agent=Decimal("3"),
+    debt_free=30,
     rate=Decimal("3.5"),
-    repayment=Decimal("2"),
     years=15,
     later_rate=Decimal("5"),
 )

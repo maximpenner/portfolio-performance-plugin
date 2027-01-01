@@ -1,9 +1,9 @@
 {
   "$schema": "../../../docs/api/plugin.schema.json",
   "common_settings": {
-    "display_name": "Search Transactions",
+    "display_name": "Fuzzy Search",
     "description": "Searches your transactions while you type, even if you mistype a word, and adds up the amounts found.",
-    "script": "search_transactions.js",
+    "script": "fuzzy_search.js",
     "timeout_seconds": 60,
     "required_data": ["securities", "accounts", "portfolios", "transactions"],
     "input_version": "0.1.0",

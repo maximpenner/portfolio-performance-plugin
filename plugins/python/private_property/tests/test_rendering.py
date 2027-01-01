@@ -30,6 +30,7 @@ class FieldsTest(unittest.TestCase):
 
         self.assertEqual(figures["income"], "5,000")
         self.assertEqual(figures["equity"], "100,000")
+        self.assertEqual(figures["debtFree"], "30")
         self.assertEqual(figures["rate"], "3.5")
         self.assertEqual(figures["years"], "15")
         self.assertEqual(figures["laterRate"], "5")
@@ -44,7 +45,7 @@ class FieldsTest(unittest.TestCase):
         content = content_of(render())
 
         self.assertEqual(content.count("<label"), len(fields(EXAMPLE)))
-        for label in (labels.INCOME, labels.LIVING, labels.RUNNING, labels.EQUITY, labels.RATE, labels.LATER_RATE):
+        for label in (labels.INCOME, labels.LIVING, labels.EQUITY, labels.DEBT_FREE, labels.RATE, labels.LATER_RATE):
             self.assertIn(label, content)
         for section in (labels.SECTION_MONTH, labels.SECTION_PURCHASE, labels.SECTION_LOAN):
             self.assertIn(section, content)
@@ -67,36 +68,27 @@ class PageTest(unittest.TestCase):
 
         tabs = (
             labels.TAB_SUMMARY,
-            labels.TAB_MONTH,
             labels.TAB_PURCHASE,
+            labels.TAB_PAYMENTS,
             labels.TAB_LOAN,
-            labels.TAB_RATES,
             labels.TAB_YEARS,
         )
         at = [content.index('<pp-tab label="%s">' % tab) for tab in tabs]
         self.assertEqual(at, sorted(at))
 
-    def test_the_summary_starts_with_the_rule_step_by_step(self):
+    def test_the_summary_starts_with_the_price_by_each_rule(self):
         content = content_of(render())
 
         start = content.index('<pp-tab label="%s">' % labels.TAB_SUMMARY)
-        rule = content[start : content.index("<h2>%s</h2>" % labels.SUMMARY_MONTH)]
-        self.assertTrue(rule.startswith('<pp-tab label="Summary"><h2>%s</h2>' % labels.RULE_TITLE))
-        self.assertEqual(labels.RULE_TITLE, "How the highest purchase price is calculated")
-        self.assertIn("<p>%s</p>" % labels.RULE_INTRODUCTION, rule)
-        at = [rule.index("<p><strong>%s</strong><br>" % step) for step in ("1. Payment per month", "2. Loan")]
-        at.append(rule.index("<p><strong>3. Highest purchase price</strong><br>"))
-        self.assertEqual(at, sorted(at))
-        figure = '<span data-property-row="figures" data-property="%s">\u2013</span>'
-        loan = (figure % "paymentPerYear", figure % "loanRate", figure % "loan")
-        self.assertIn("<br>%s \u00f7 %s = <strong>%s</strong></p>" % loan, rule)
-        self.assertIn(
-            "(%s + %s) \u00f7 (1 + %s) = <strong>%s</strong>"
-            % (figure % "loan", figure % "equity", figure % "costsRate", figure % "price"),
-            rule,
-        )
-        self.assertIn("35 %% of your net income (yours: %s)" % (figure % "paymentShare"), rule)
-        self.assertNotIn("{", rule)
+        summary = content[start : content.index("</pp-tab>", start)]
+        self.assertTrue(summary.startswith('<pp-tab label="Summary"><h2>%s</h2>' % labels.SUMMARY_RULES))
+        rules = summary[: summary.index("<h2>%s</h2>" % labels.SUMMARY_MONTH)]
+        self.assertEqual(re.findall(r'data-property="(\w+)"', rules), ["budgetPrice", "incomePrice", "equityPrice"])
+        for label in (labels.RULE_BUDGET, labels.RULE_INCOME, labels.RULE_EQUITY):
+            self.assertIn("<dt>%s</dt>" % label, rules)
+        # headings and figures only: nothing is explained at length
+        self.assertIsNone(re.search(r"<p[ >]", summary))
+        self.assertEqual(summary.count("<h2>"), 5)
 
     def test_the_cells_are_empty_until_the_script_fills_them(self):
         content = content_of(render())
@@ -117,13 +109,16 @@ class PageTest(unittest.TestCase):
     def test_the_charts_have_their_titles_and_the_currency(self):
         charts = dict(made_of(render(currency="CHF"))["charts"])
 
-        self.assertEqual(list(charts), ["month", "purchase", "loan", "rates"])
-        self.assertEqual(json.loads(charts["month"])["title"], labels.MONTH_TITLE)
+        self.assertEqual(list(charts), ["purchase", "payments", "loan"])
+        payments = json.loads(charts["payments"])
+        self.assertEqual(payments["title"], labels.PAYMENTS_TITLE)
+        self.assertTrue(payments["stacked"])
+        self.assertEqual([series["label"] for series in payments["series"]], ["Repayment", "Interest"])
         self.assertEqual(json.loads(charts["loan"])["unit"], "CHF")
         self.assertEqual(json.loads(charts["purchase"])["categories"], [labels.MONEY_FROM, labels.MONEY_FOR])
         self.assertEqual(
-            [series["label"] for series in json.loads(charts["rates"])["series"]],
-            [labels.RATES_SERIES, labels.RATES_ENTERED],
+            [series["label"] for series in json.loads(charts["loan"])["series"]],
+            [labels.DEBT_SERIES, labels.INTEREST_SO_FAR],
         )
 
     def test_the_currency_and_the_format_are_handed_to_the_script(self):

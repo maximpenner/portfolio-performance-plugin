@@ -298,6 +298,49 @@
         ].flat();
     }
 
+    function sankeyTab() {
+        function block(id, column, group, label, value, color) {
+            return { id: id, column: column, group: group, label: label, value: value, color: color, trace: label };
+        }
+
+        const blocks = [
+            block('a0', 0, 'First group', 'Example AG', 4000, 'blue'),
+            block('b0', 0, 'First group', 'Example ETF', 6000, 'orange'),
+            block('a1', 1, 'First group', 'Example AG', 5200, 'blue'),
+            block('b1', 1, 'First group', 'Example ETF', 3500, 'orange'),
+            block('c1', 1, 'Second group', 'Example ETF', 3500, 'orange'),
+            block('b2', 2, 'First group', 'Example ETF', 5600, 'orange'),
+            block('c2', 2, 'Second group', 'Example ETF', 4200, 'orange')
+        ];
+        const bands = [
+            { to: 'a0', end: 4000 },
+            { to: 'b0', end: 6000 },
+            { from: 'a0', to: 'a1', start: 4000, end: 5200 },
+            { from: 'b0', to: 'b1', start: 3000, end: 3500 },
+            { from: 'b0', to: 'c1', start: 3000, end: 3500 },
+            { from: 'a1', start: 5200 },
+            { from: 'b1', to: 'b2', start: 3500, end: 4200 },
+            { to: 'b2', end: 1400 },
+            { from: 'c1', to: 'c2', start: 3500, end: 4200 }
+        ].map((band) => {
+            const at = blocks.find((entry) => entry.id === (band.from || band.to));
+            return Object.assign({ label: at.label, color: at.color, trace: at.trace }, band);
+        });
+
+        return example('Sankey diagram', render.sankey({
+            title: 'Value at the end of each year',
+            columns: ['2022', '2023', '2024'],
+            blocks: blocks,
+            bands: bands,
+            legend: [{ label: 'Example AG', color: 'blue' }, { label: 'Example ETF', color: 'orange' }],
+            unit: 'EUR',
+            decimals: 0,
+            format: format
+        }), 'A band can become wider or narrower on its way, and one without a block at an end fades in or out. '
+            + 'Hovering shows the details and brings out everything that belongs together. The button below the '
+            + 'diagram shows the values as a table.');
+    }
+
     // ------------------------------------------------------------- page
 
     document.body.append(
@@ -314,7 +357,8 @@
             ['Tabs', tabsTab()],
             ['Dialog', dialogTab()],
             ['Timeline', timelineTab()],
-            ['Charts', chartTab()]
+            ['Charts', chartTab()],
+            ['Sankey diagram', sankeyTab()]
         ])
     );
 })();

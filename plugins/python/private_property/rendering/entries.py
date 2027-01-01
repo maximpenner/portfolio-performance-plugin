@@ -38,6 +38,10 @@ def _percent(name: str, of: str, label: str, hint: str = "") -> Figure:
     return Figure(name, of, label, hint, highest=_MOST_PERCENT)
 
 
+def _years(name: str, of: str, label: str, hint: str = "") -> Figure:
+    return Figure(name, of, label, hint, lowest=1, highest=_MOST_YEARS, is_whole=True)
+
+
 # each section: its heading and its fields, in the order of the page
 SECTIONS: Sequence[Tuple[str, Sequence[Figure]]] = (
     (
@@ -60,9 +64,9 @@ SECTIONS: Sequence[Tuple[str, Sequence[Figure]]] = (
     (
         labels.SECTION_LOAN,
         (
+            _years("debtFree", "debt_free", labels.DEBT_FREE, labels.DEBT_FREE_HINT),
             _percent("rate", "rate", labels.RATE),
-            _percent("repayment", "repayment", labels.REPAYMENT, labels.REPAYMENT_HINT),
-            Figure("years", "years", labels.YEARS, lowest=1, highest=_MOST_YEARS, is_whole=True),
+            _years("years", "years", labels.YEARS),
             _percent("laterRate", "later_rate", labels.LATER_RATE, labels.LATER_RATE_HINT),
         ),
     ),

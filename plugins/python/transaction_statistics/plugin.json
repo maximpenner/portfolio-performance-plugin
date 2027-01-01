@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Statistics",
+    "description": "Shows when and how much money came in and went out: withdrawals, deposits, purchases, sales, dividends, interest, fees and taxes, over time, by size, by rhythm and as a calendar.",
+    "script": "transaction_statistics.py",
+    "timeout_seconds": 60,
+    "required_data": ["securities", "accounts", "portfolios", "transactions", "exchangeRates"],
+    "input_version": "0.1.0",
+    "uses_shared": true,
+    "shared_version": "0.5.0",
+    "stateful": false
+  },
+  "specific_settings": {}
+}

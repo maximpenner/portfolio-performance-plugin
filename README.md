@@ -116,9 +116,11 @@ How to use them in PP: [docs/using-plugins-in-pp.md](docs/using-plugins-in-pp.md
 | System | `elements_gallery_javascript` | JavaScript | Shows every graphical element a plugin can use. It is the same gallery as the Python one, built with JavaScript. |
 | System | `hello_python` | Python | The shortest possible plugin in Python. Use it as a starting point for your own. |
 | System | `hello_javascript` | JavaScript | The shortest possible plugin in JavaScript. Use it as a starting point for your own. |
+| Securities | `sankey_over_time` | Python | Shows as a Sankey diagram which securities were in which securities account at the end of each year, and how much was bought, sold and moved in between. |
 | Securities | `price_check` | Python | Shows how complete the prices of each security are: the number of prices per year, the largest gaps between prices, and where prices are missing while you held shares. |
 | Transactions | `all_transactions` | Python | Shows every transaction in the file, on a timeline and in a table. |
-| Transactions | `search_transactions` | JavaScript | Searches your transactions while you type, even if you mistype a word, and adds up the amounts found. |
+| Transactions | `fuzzy_search` | JavaScript | Searches your transactions while you type, even if you mistype a word, and adds up the amounts found. |
+| Transactions | `transaction_statistics` | Python | Shows when and how much money came in and went out: withdrawals, deposits, purchases, sales, dividends, interest, fees and taxes, over time, by size, by rhythm and as a calendar. |
 | Transactions | `changes_since_start` | Python | Shows which transactions were added, deleted or changed since you opened the file, with the values before and now. |
 | Transactions | `sanity_check` | Python | Checks every transaction for errors, such as selling more shares than you hold, and for anything that deserves a second look. |
 | Net Worth | `progression` | Python | Shows your net worth over time, with its highest and lowest point, the largest drawdown, the longest time below a previous top, and an exponential curve with its yearly gain. |
@@ -150,7 +152,8 @@ Eclipse Public License 1.0, the same as Portfolio Performance. See `LICENSE`.
 
 `plugins/shared/web/vendor/` holds third-party libraries under their own
 licenses: `vis-timeline/` (Apache-2.0 or MIT) draws the timeline, `chart.js/`
-and `chartjs-plugin-zoom/` (both MIT) the charts, and `fuse.js/` (Apache-2.0)
-finds mistyped words for the plugin `search_transactions`. The Python for the
+and `chartjs-plugin-zoom/` (both MIT) the charts, `d3-sankey/` and `d3-array/`
+(both BSD-3-Clause) the Sankey diagram, and `fuse.js/` (Apache-2.0)
+finds mistyped words for the plugin `fuzzy_search`. The Python for the
 plugins is Pyodide (MPL-2.0), in `runner/pyodide/` of the overlay. See the files
 in these folders.

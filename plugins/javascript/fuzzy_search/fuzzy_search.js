@@ -1,5 +1,5 @@
 /*
- * Plugin "search_transactions": a search over every cell of every transaction.
+ * Plugin "fuzzy_search": a search over every cell of every transaction.
  *
  * What is typed into the field is searched while it is typed. Every word must
  * occur in a transaction, in any column. Two filters leave only the transactions

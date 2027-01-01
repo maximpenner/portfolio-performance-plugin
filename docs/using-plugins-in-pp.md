@@ -19,10 +19,12 @@ Plugins
     Hello Python
     Hello JavaScript
   Securities
+    Sankey over Time
     Price Check
   Transactions
     All Transactions
-    Search Transactions
+    Fuzzy Search
+    Statistics
     Changes since Start
     Sanity Check
   Net Worth

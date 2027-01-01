@@ -9,6 +9,7 @@ from .input_tab import input_tab
 from .key_values_tab import key_values_tab
 from .notices_tab import notices_tab
 from .panel_tab import panel_tab
+from .sankey_tab import sankey_tab
 from .table_tab import table_tab
 from .tabs_tab import tabs_tab
 from .text_tab import text_tab
@@ -40,6 +41,7 @@ def render_page(gui: Gui) -> str:
                 ("Dialog", dialog_tab(formatter)),
                 ("Timeline", timeline_tab(formatter, gui.locale)),
                 ("Charts", chart_tab(gui.format)),
+                ("Sankey diagram", sankey_tab(gui.format)),
             ]
         ),
     )

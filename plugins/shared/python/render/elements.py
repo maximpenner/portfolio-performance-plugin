@@ -462,10 +462,7 @@ def chart(
     if unit:
         data["unit"] = unit
     if number_format is not None:
-        data["format"] = {
-            "decimalSeparator": number_format.decimal_separator,
-            "groupingSeparator": number_format.grouping_separator,
-        }
+        data["format"] = _separators(number_format)
     if stacked:
         data["stacked"] = True
     if filled:
@@ -484,6 +481,123 @@ def chart(
         data["startAtZero"] = True
 
     return element("pp-chart", json_block(data))
+
+
+@dataclass(frozen=True)
+class SankeyBlock:
+    """One block of a Sankey diagram, as tall as its value."""
+
+    id: str
+    # counted from 0
+    column: int
+    label: str
+    value: Decimal
+    # the blocks of a column that have the same one follow each other, and it is written above them
+    group: Optional[str] = None
+    # a name of the palette or "#rrggbb"
+    color: str = "gray"
+    # blocks and bands with the same one are brought out together
+    trace: Optional[str] = None
+    # label and value of each line that hovering shows; without any it is the value
+    details: Sequence[Tuple[str, str]] = ()
+
+
+@dataclass(frozen=True)
+class SankeyBand:
+    """A band to the next column. Without a block at one end it fades in or out."""
+
+    label: str
+    # ids of blocks
+    start_block: Optional[str] = None
+    end_block: Optional[str] = None
+    # how wide it is at each of them, in the unit of the values
+    start: Optional[Decimal] = None
+    end: Optional[Decimal] = None
+    # as for a block
+    color: str = "gray"
+    trace: Optional[str] = None
+    details: Sequence[Tuple[str, str]] = ()
+
+
+def sankey(
+    columns: Sequence[Any],
+    blocks: Sequence[SankeyBlock],
+    bands: Sequence[SankeyBand],
+    title: Optional[str] = None,
+    legend: Sequence[Tuple[str, str]] = (),
+    unit: Optional[str] = None,
+    decimals: int = 2,
+    number_format: Any = None,
+    height: Optional[int] = None,
+    labels: Optional[Mapping[str, str]] = None,
+) -> Markup:
+    """A Sankey diagram, with a table of the values of its blocks behind a button.
+
+    :param columns: their names
+    :param blocks: in the order in which they are drawn in their column
+    :param legend: the name and the color of each entry
+    :param unit: shown behind the values, for example "EUR"
+    :param number_format: as for ``chart``
+    :param height: of the drawing, in pixels; without it, it depends on the number of blocks
+    :param labels: replacements for the English texts of the element, see
+        ``DEFAULT_LABELS`` in ``plugins/shared/web/pp-sankey.js``
+    """
+    data: dict = {
+        "columns": [str(column) for column in columns],
+        "blocks": [_sankey_block(block) for block in blocks],
+        "bands": [_sankey_band(band) for band in bands],
+        "decimals": decimals,
+    }
+
+    if title:
+        data["title"] = title
+    if legend:
+        data["legend"] = [{"label": label, "color": color} for label, color in legend]
+    if unit:
+        data["unit"] = unit
+    if number_format is not None:
+        data["format"] = _separators(number_format)
+    if height:
+        data["height"] = height
+    if labels:
+        data["labels"] = dict(labels)
+
+    return element("pp-sankey", json_block(data))
+
+
+def _sankey_block(block: SankeyBlock) -> dict:
+    data = {"id": block.id, "column": block.column, "value": float(block.value), **_sankey_looks(block)}
+    if block.group:
+        data["group"] = block.group
+    return data
+
+
+def _sankey_band(band: SankeyBand) -> dict:
+    data = _sankey_looks(band)
+    for name, block in (("from", band.start_block), ("to", band.end_block)):
+        if block is not None:
+            data[name] = block
+    for name, width in (("start", band.start), ("end", band.end)):
+        if width is not None:
+            data[name] = float(width)
+    return data
+
+
+def _sankey_looks(part: Any) -> dict:
+    """What a block and a band have alike."""
+    data = {"label": part.label, "color": part.color}
+    if part.trace is not None:
+        data["trace"] = part.trace
+    if part.details:
+        data["details"] = [list(pair) for pair in part.details]
+    return data
+
+
+def _separators(number_format: Any) -> dict:
+    return {
+        "decimalSeparator": number_format.decimal_separator,
+        "groupingSeparator": number_format.grouping_separator,
+    }
 
 
 def _chart_series(series: ChartSeries) -> dict:

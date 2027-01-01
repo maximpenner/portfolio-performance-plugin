@@ -14,17 +14,19 @@
     },
     {
       "display_name": "Securities",
-      "description": "Checks for the securities in your file and for their prices.",
+      "description": "The securities in your file: what you held over the years, and a check of their prices.",
       "plugins": [
+        "python/sankey_over_time",
         "python/price_check"
       ]
     },
     {
       "display_name": "Transactions",
-      "description": "Overview, search and checks for the transactions in your file.",
+      "description": "Overview, search, checks and statistics for the transactions in your file.",
       "plugins": [
         "python/all_transactions",
-        "javascript/search_transactions",
+        "javascript/fuzzy_search",
+        "python/transaction_statistics",
         "python/changes_since_start",
         "python/sanity_check"
       ]

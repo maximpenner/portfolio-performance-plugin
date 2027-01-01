@@ -1,8 +1,11 @@
 /*
- * How expensive a property to live in may be: what is left of the income of
- * a month pays a loan, and the loan and the equity pay the purchase price and
- * the costs of the purchase. Every figure depends on what is entered in the
- * page, so all of the calculation runs in the page.
+ * How expensive a property to live in should be at most, if it is to be free
+ * of debt after some years. Three rules of thumb each give a highest price,
+ * and the lowest of them counts: one for what is left of the income of a
+ * month, one for the income itself and one for the equity. The loan and the
+ * equity pay the purchase price and the costs of the purchase. Every figure
+ * depends on what is entered in the page, so all of the calculation runs in
+ * the page.
  *
  * Only figures in, figures out: nothing here knows the page. Nothing is
  * rounded either; that is done where a figure is written.
@@ -15,17 +18,10 @@ window.ppPrivateProperty = (function () {
 
     const PERCENT = 100;
     const MONTHS_PER_YEAR = 12;
-    // a common rule: the payment for the loan takes no more of the net income than this
+    // rule of thumb: the payment for the loan takes no more of the net income than this
     const LARGEST_SHARE_OF_INCOME = 0.35;
-    // the loan is followed no longer than this
-    const MOST_YEARS = 60;
-    // what is left of a debt after its last payment, from the rounding of the computer
+    // what is left of an amount from the rounding of the computer
     const NOTHING = 1e-6;
-
-    // the chart of the borrowing rates: from the first rate in steps, at least to the last one, all in percent
-    const FIRST_RATE = 0.5;
-    const RATE_STEP = 0.25;
-    const LAST_RATE = 8;
 
     function sumOf(rows, name) {
         return rows.reduce(function (sum, row) {
@@ -34,14 +30,33 @@ window.ppPrivateProperty = (function () {
     }
 
     /**
-     * The loan that a payment can carry: the payments of a year are the interest and the repayment of the first year.
+     * What payments of 1 at the end of each month are worth before the first of them, if the rate stays.
      *
-     * @param {number} payment - per month
+     * @param {number} months - how many payments there are
      * @param {number} rate - the interest per year, in percent
-     * @param {number} repayment - what is paid back in the first year, in percent of the loan
      */
-    function loanFor(payment, rate, repayment) {
-        return payment * MONTHS_PER_YEAR / ((rate + repayment) / PERCENT);
+    function worthOf(months, rate) {
+        const monthly = rate / PERCENT / MONTHS_PER_YEAR;
+        return monthly === 0 ? months : (1 - Math.pow(1 + monthly, -months)) / monthly;
+    }
+
+    /**
+     * The debt that the same payment every month just pays back in the time that is left. At the start this is the
+     * loan, and after each payment what remains of it.
+     *
+     * @param {{payment: number, years: number, fixedYears: number, rate: number, laterRate: number}} loan - the
+     *        payment per month, after how many years the last one is made, how many years the first rate holds, and
+     *        the two rates per year, in percent
+     * @param {number} paid - how many payments were made already
+     */
+    function debtOf(loan, paid) {
+        const fixed = Math.min(loan.fixedYears, loan.years) * MONTHS_PER_YEAR;
+        const atFirstRate = Math.max(fixed - paid, 0);
+        const atLaterRate = loan.years * MONTHS_PER_YEAR - Math.max(fixed, paid);
+        const monthly = loan.rate / PERCENT / MONTHS_PER_YEAR;
+
+        return loan.payment * (worthOf(atFirstRate, loan.rate)
+            + worthOf(atLaterRate, loan.laterRate) * Math.pow(1 + monthly, -atFirstRate));
     }
 
     /** The purchase price that a loan and the equity pay, with the costs of the purchase in percent of the price. */
@@ -50,104 +65,127 @@ window.ppPrivateProperty = (function () {
     }
 
     /**
-     * The loan year by year, with a payment every month, until it is paid back or MOST_YEARS are over. It also ends
-     * with the first year after the first rate in which nothing is paid back: from then on the debt does not fall.
+     * The highest price by each of the rules of thumb, and which of them counts.
      *
-     * @param {number} amount - what is borrowed
-     * @param {number} payment - per month; the last one is only what is left
-     * @param {number} years - how long the first rate holds
-     * @param {number} rate - the interest per year in that time, in percent
-     * @param {number} laterRate - the interest per year after it, in percent
-     * @returns {Array<{year: number, rate: number, debt: number, interest: number, repayment: number,
-     *        remaining: number, months: number}>} for each year its number, its rate as a fraction, the debt at
-     *        its start and at its end, what is paid in it, and in how many of its months something is paid
+     * @param {object} entries - as budgetOf() takes them
+     * @returns {{left: number, prices: {budget: number, income: number, equity: (number|null)}, limit: string,
+     *        price: number, payment: number, loan: number}} what is left of a month for a payment, the price by each
+     *        rule (null if the purchase costs nothing beside the price, so that the equity sets no limit), the name
+     *        of the rule with the lowest one, and the price, the payment per month and the loan that follow from it
      */
-    function yearsOf(amount, payment, years, rate, laterRate) {
+    function limitsOf(entries) {
+        const costs = entries.transferTax + entries.notary + entries.agent;
+        const left = Math.max(entries.income - entries.living - entries.running, 0);
+        const incomePayment = entries.income * LARGEST_SHARE_OF_INCOME;
+
+        // the loan that a payment of 1 per month pays back in time
+        const perPayment = debtOf({
+            payment: 1,
+            years: entries.debtFree,
+            fixedYears: entries.years,
+            rate: entries.rate,
+            laterRate: entries.laterRate,
+        }, 0);
+
+        const prices = {
+            budget: priceFor(left * perPayment, entries.equity, costs),
+            income: priceFor(incomePayment * perPayment, entries.equity, costs),
+            // the equity pays at least the costs of the purchase
+            equity: costs > 0 ? entries.equity / (costs / PERCENT) : null,
+        };
+
+        let limit = prices.income < prices.budget ? 'income' : 'budget';
+        if (prices.equity !== null && prices.equity < prices[limit]) {
+            limit = 'equity';
+        }
+        // where the equity sets the limit, it pays just the costs, and the loan all of the price
+        const payment = limit === 'equity' ? prices.equity / perPayment : Math.min(left, incomePayment);
+
+        return {
+            left: left,
+            prices: prices,
+            limit: limit,
+            price: prices[limit],
+            payment: payment,
+            loan: payment * perPayment,
+        };
+    }
+
+    /**
+     * The loan year by year until the last payment. Without a payment there is no loan and no year.
+     *
+     * @param {object} loan - as debtOf() takes it
+     * @returns {Array<{year: number, rate: number, debt: number, interest: number, repayment: number,
+     *        remaining: number}>} for each year its number, its rate as a fraction, the debt at its start and at its
+     *        end, and what is paid in it
+     */
+    function yearsOf(loan) {
         const plan = [];
-        let debt = amount;
 
-        for (let year = 1; year <= MOST_YEARS && debt > NOTHING; year++) {
-            const yearly = (year <= years ? rate : laterRate) / PERCENT;
-            const paid = { year: year, rate: yearly, debt: debt, interest: 0, repayment: 0, remaining: 0, months: 0 };
+        for (let year = 1; loan.payment > 0 && year <= loan.years; year++) {
+            const debt = debtOf(loan, (year - 1) * MONTHS_PER_YEAR);
+            const remaining = debtOf(loan, year * MONTHS_PER_YEAR);
 
-            for (let month = 0; month < MONTHS_PER_YEAR && debt > NOTHING; month++) {
-                const interest = debt * yearly / MONTHS_PER_YEAR;
-                // below zero if the payment does not cover the interest: the debt grows
-                const repaid = Math.min(payment - interest, debt);
-
-                paid.interest += interest;
-                paid.repayment += repaid;
-                paid.months += 1;
-                debt -= repaid;
-            }
-            paid.remaining = debt > NOTHING ? debt : 0;
-            plan.push(paid);
-
-            if (year > years && !(paid.repayment > 0)) {
-                break;
-            }
+            plan.push({
+                year: year,
+                rate: (year <= loan.fixedYears ? loan.rate : loan.laterRate) / PERCENT,
+                debt: debt,
+                interest: loan.payment * MONTHS_PER_YEAR - (debt - remaining),
+                repayment: debt - remaining,
+                remaining: remaining,
+            });
         }
         return plan;
     }
 
     /**
      * @param {{income: number, living: number, running: number, equity: number, transferTax: number,
-     *        notary: number, agent: number, rate: number, repayment: number, years: number,
+     *        notary: number, agent: number, debtFree: number, rate: number, years: number,
      *        laterRate: number}} entries - as the fields of the page name them
      * @returns {{figures: object, sums: object, tables: {years: Array<object>}, charts: object,
      *        notices: Array<string>}|null} the key figures, the sums of all years of the loan, each of
      *        these years, the figures of each chart and the names of the notices that apply. null if
-     *        neither a loan nor equity pays anything, or if the loan would cost nothing
+     *        the rules allow no price above zero
      */
     function budgetOf(entries) {
-        if (!(entries.rate + entries.repayment > 0) || !(entries.years >= 1)) {
+        if (!(entries.years >= 1) || !(entries.debtFree >= 1)) {
             return null;
         }
 
-        // what is left for the bank each month
-        const left = entries.income - entries.living - entries.running;
-        const payment = Math.max(left, 0);
-        const costs = entries.transferTax + entries.notary + entries.agent;
-
-        const loan = loanFor(payment, entries.rate, entries.repayment);
-        const price = priceFor(loan, entries.equity, costs);
+        const limits = limitsOf(entries);
+        const payment = limits.payment;
+        const loan = limits.loan;
+        const price = limits.price;
         if (!(price > 0)) {
             return null;
         }
+        const costs = entries.transferTax + entries.notary + entries.agent;
 
-        const years = yearsOf(loan, payment, entries.years, entries.rate, entries.laterRate);
+        const years = yearsOf({
+            payment: payment,
+            years: entries.debtFree,
+            fixedYears: entries.years,
+            rate: entries.rate,
+            laterRate: entries.laterRate,
+        });
         const fixed = years.slice(0, entries.years);
-        const last = years[years.length - 1];
-        const isPaidBack = years.length === 0 || last.remaining === 0;
-        const months = sumOf(years, 'months');
+        const remainingDebt = fixed.length > 0 ? fixed[fixed.length - 1].remaining : 0;
+        const interest = sumOf(years, 'interest');
 
         const purchaseCosts = price * costs / PERCENT;
         const firstInterest = loan * entries.rate / PERCENT / MONTHS_PER_YEAR;
-
-        // the purchase price for other borrowing rates, the rest as entered
-        const rates = [];
-        const lastRate = Math.max(LAST_RATE, Math.ceil(entries.rate) + 1);
-        for (let step = 0; FIRST_RATE + step * RATE_STEP <= lastRate; step++) {
-            rates.push(FIRST_RATE + step * RATE_STEP);
-        }
-
-        const notices = [];
-        if (!(left > 0)) {
-            notices.push('nothing-left');
-        }
-        if (payment > entries.income * LARGEST_SHARE_OF_INCOME) {
-            notices.push('large-share');
-        }
-        if (entries.equity < purchaseCosts) {
-            notices.push('equity-below-costs');
-        }
-        if (!isPaidBack) {
-            notices.push('not-paid-back');
-        }
+        const notSpent = limits.left - payment;
 
         function column(rows, name) {
             return rows.map(function (row) {
                 return row[name];
+            });
+        }
+
+        // the part of the payment of a month, on average over each year
+        function perMonth(name) {
+            return column(years, name).map(function (amount) {
+                return amount / MONTHS_PER_YEAR;
             });
         }
 
@@ -163,11 +201,13 @@ window.ppPrivateProperty = (function () {
                 income: entries.income,
                 living: entries.living,
                 running: entries.running,
+                left: limits.left,
+                budgetPrice: limits.prices.budget,
+                incomePrice: limits.prices.income,
+                equityPrice: limits.prices.equity,
                 payment: payment,
-                paymentPerYear: payment * MONTHS_PER_YEAR,
-                // what a year of the loan costs at its start, and the costs of the purchase, as fractions
-                loanRate: (entries.rate + entries.repayment) / PERCENT,
-                costsRate: costs / PERCENT,
+                notSpent: notSpent > NOTHING ? notSpent : 0,
+                debtFree: entries.debtFree,
                 paymentShare: entries.income > 0 ? payment / entries.income : null,
                 loan: loan,
                 equity: entries.equity,
@@ -181,24 +221,21 @@ window.ppPrivateProperty = (function () {
                 loanShare: loan / price,
                 firstInterest: firstInterest,
                 firstRepayment: payment - firstInterest,
-                remainingDebt: fixed.length > 0 ? fixed[fixed.length - 1].remaining : 0,
-                remainingShare: loan > 0 && fixed.length > 0 ? fixed[fixed.length - 1].remaining / loan : null,
+                // what the first payment pays back, as a fraction of the loan and for a whole year
+                repaymentRate: loan > 0 ? (payment - firstInterest) * MONTHS_PER_YEAR / loan : null,
+                remainingDebt: remainingDebt,
+                remainingShare: loan > 0 ? remainingDebt / loan : null,
                 interestWhileFixed: sumOf(fixed, 'interest'),
-                paidBackAfter: isPaidBack && loan > 0 ? months / MONTHS_PER_YEAR : null,
-                interestOfAllYears: isPaidBack ? interestSoFar : null,
+                interestOfAllYears: interest,
             },
             sums: {
-                interest: interestSoFar,
+                interest: interest,
                 repayment: sumOf(years, 'repayment'),
             },
             tables: { years: years },
             // each with what stands along its axis, or null for what the page says there, and the figures of its
             // series in the order of the page
             charts: {
-                month: {
-                    categories: null,
-                    series: [[entries.living, entries.running, firstInterest, payment - firstInterest]],
-                },
                 // two bars: where the money comes from, and what it pays for
                 purchase: {
                     categories: null,
@@ -211,29 +248,22 @@ window.ppPrivateProperty = (function () {
                         [0, price * entries.agent / PERCENT],
                     ],
                 },
+                payments: {
+                    categories: column(years, 'year'),
+                    series: [perMonth('repayment'), perMonth('interest')],
+                },
                 // from the day of the loan to the end of each year
                 loan: {
                     categories: [0].concat(column(years, 'year')),
                     series: [[loan].concat(column(years, 'remaining')), [0].concat(interestUntil)],
                 },
-                rates: {
-                    categories: rates,
-                    series: [
-                        rates.map(function (rate) {
-                            return priceFor(loanFor(payment, rate, entries.repayment), entries.equity, costs);
-                        }),
-                        rates.map(function () {
-                            return price;
-                        }),
-                    ],
-                },
             },
-            notices: notices,
+            notices: [limits.left > 0 || limits.limit === 'equity' ? 'limit-' + limits.limit : 'nothing-left'],
         };
     }
 
     return {
-        loanFor: loanFor,
+        debtOf: debtOf,
         priceFor: priceFor,
         yearsOf: yearsOf,
         budgetOf: budgetOf,

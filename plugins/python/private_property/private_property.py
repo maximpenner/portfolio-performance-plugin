@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Plugin "private_property" for Portfolio Performance.
 
-How expensive a property to live in may be: what is left of the income of a
-month pays a loan, and the loan and the equity pay the purchase price and the
-costs of the purchase.
+How expensive a property to live in should be at most, if it is to be free of
+debt after some years: three rules of thumb each give a highest price, and the
+lowest of them counts.
 
 Nothing of the file open in Portfolio Performance is used but its currency:
 the figures are entered in the page. The language of the user interface and

@@ -4,7 +4,6 @@ Every figure is an empty cell, every chart is made without figures and the
 table without rows: ``cells.js`` fills them.
 """
 
-import re
 from typing import Optional, Sequence, Tuple
 
 from parse import Format
@@ -26,9 +25,8 @@ from render import (
 from . import labels
 from .cells import (
     CHART_LOAN,
-    CHART_MONTH,
+    CHART_PAYMENTS,
     CHART_PURCHASE,
-    CHART_RATES,
     ROW_FIGURES,
     ROW_SUMS,
     TABLE_YEARS,
@@ -39,26 +37,27 @@ from .cells import (
 # the element around the table of the years, which page.css lets scroll sideways
 TABLE_CLASS = "property-table"
 
-# the steps to the highest purchase price: the name of each, its rule in words and with the figures of the page,
-# and the figure of budgetOf() that it gives
-_STEPS: Sequence[Tuple[str, str, str, str]] = (
-    (labels.STEP_PAYMENT, labels.STEP_PAYMENT_RULE, labels.STEP_PAYMENT_FIGURES, "payment"),
-    (labels.STEP_LOAN, labels.STEP_LOAN_RULE, labels.STEP_LOAN_FIGURES, "loan"),
-    (labels.STEP_PRICE, labels.STEP_PRICE_RULE, labels.STEP_PRICE_FIGURES, "price"),
-)
-# a figure that a text of labels.py names in braces
-_FIGURE = re.compile(r"\{(\w+)\}")
-
 # the summary: each heading with its lines, a line being its name and the figure of budgetOf() in budget.js
 _SUMMARY: Sequence[Tuple[str, Sequence[Tuple[str, str]]]] = (
+    (
+        # the lowest of the three is the highest purchase price
+        labels.SUMMARY_RULES,
+        (
+            (labels.RULE_BUDGET, "budgetPrice"),
+            (labels.RULE_INCOME, "incomePrice"),
+            (labels.RULE_EQUITY, "equityPrice"),
+        ),
+    ),
     (
         labels.SUMMARY_MONTH,
         (
             (labels.INCOME, "income"),
             (labels.LIVING, "living"),
             (labels.RUNNING, "running"),
-            (labels.LEFT_FOR_LOAN, "payment"),
+            (labels.LEFT, "left"),
+            (labels.PAYMENT, "payment"),
             (labels.SHARE_OF_INCOME, "paymentShare"),
+            (labels.NOT_SPENT, "notSpent"),
         ),
     ),
     (
@@ -87,10 +86,10 @@ _SUMMARY: Sequence[Tuple[str, Sequence[Tuple[str, str]]]] = (
         (
             (labels.FIRST_INTEREST, "firstInterest"),
             (labels.FIRST_REPAYMENT, "firstRepayment"),
+            (labels.REPAYMENT_RATE, "repaymentRate"),
             (labels.REMAINING_DEBT, "remainingDebt"),
             (labels.REMAINING_SHARE, "remainingShare"),
             (labels.INTEREST_WHILE_FIXED, "interestWhileFixed"),
-            (labels.PAID_BACK_AFTER, "paidBackAfter"),
             (labels.INTEREST_OF_ALL_YEARS, "interestOfAllYears"),
         ),
     ),
@@ -120,25 +119,12 @@ def results(number_format: Format, currency: str) -> Markup:
                 (labels.TILE_LOAN, cell(ROW_FIGURES, "loan")),
                 (labels.TILE_PAYMENT, cell(ROW_FIGURES, "payment")),
                 (labels.TILE_SHARE, cell(ROW_FIGURES, "paymentShare")),
-                (labels.TILE_PAID_BACK, cell(ROW_FIGURES, "paidBackAfter")),
+                (labels.TILE_DEBT_FREE, cell(ROW_FIGURES, "debtFree")),
             ]
         ),
         tabs(
             [
                 (labels.TAB_SUMMARY, _summary()),
-                (
-                    labels.TAB_MONTH,
-                    _chart(
-                        CHART_MONTH,
-                        "doughnut",
-                        labels.MONTH_TITLE,
-                        labels.MONTH_INTRODUCTION,
-                        [labels.MONTH_SERIES],
-                        number_format,
-                        currency,
-                        categories=[labels.LIVING, labels.RUNNING, labels.INTEREST, labels.REPAYMENT_SERIES],
-                    ),
-                ),
                 (
                     labels.TAB_PURCHASE,
                     _chart(
@@ -162,6 +148,21 @@ def results(number_format: Format, currency: str) -> Markup:
                     ),
                 ),
                 (
+                    labels.TAB_PAYMENTS,
+                    _chart(
+                        CHART_PAYMENTS,
+                        "bar",
+                        labels.PAYMENTS_TITLE,
+                        labels.PAYMENTS_INTRODUCTION,
+                        [labels.REPAYMENT_SERIES, labels.INTEREST],
+                        number_format,
+                        currency,
+                        x_label=labels.PAYMENTS_X,
+                        y_label=labels.PAYMENTS_Y,
+                        stacked=True,
+                    ),
+                ),
+                (
                     labels.TAB_LOAN,
                     _chart(
                         CHART_LOAN,
@@ -175,20 +176,6 @@ def results(number_format: Format, currency: str) -> Markup:
                         y_label=labels.AMOUNT,
                     ),
                 ),
-                (
-                    labels.TAB_RATES,
-                    _chart(
-                        CHART_RATES,
-                        "line",
-                        labels.RATES_TITLE,
-                        labels.RATES_INTRODUCTION,
-                        [labels.RATES_SERIES, labels.RATES_ENTERED],
-                        number_format,
-                        currency,
-                        x_label=labels.RATES_X,
-                        y_label=labels.RATES_Y,
-                    ),
-                ),
                 (labels.TAB_YEARS, _years(currency)),
             ]
         ),
@@ -197,39 +184,11 @@ def results(number_format: Format, currency: str) -> Markup:
 
 def _summary() -> Markup:
     return markup(
-        _rule(),
         *(
             markup(heading(title, 2), key_values([(label, cell(ROW_FIGURES, figure)) for label, figure in lines]))
             for title, lines in _SUMMARY
-        ),
+        )
     )
-
-
-def _rule() -> Markup:
-    """How the highest purchase price follows from the entries, step by step and with their figures."""
-    return markup(
-        heading(labels.RULE_TITLE, 2),
-        paragraph(labels.RULE_INTRODUCTION),
-        *(
-            paragraph(
-                element("strong", name),
-                element("br"),
-                rule,
-                element("br"),
-                _with_figures(figures),
-                labels.IS,
-                element("strong", cell(ROW_FIGURES, result)),
-            )
-            for name, rule, figures, result in _STEPS
-        ),
-        paragraph(_with_figures(labels.RULE_CHECKS), muted=True),
-    )
-
-
-def _with_figures(text: str) -> Markup:
-    """A text with a cell in the place of every figure that it names in braces."""
-    parts = _FIGURE.split(text)
-    return markup(*(cell(ROW_FIGURES, part) if index % 2 else part for index, part in enumerate(parts)))
 
 
 def _chart(
@@ -247,8 +206,8 @@ def _chart(
 ) -> Markup:
     """
     :param name: tells ``cells.js`` which figures of budgetOf() belong here
-    :param series: the names of the lines, bars or the ring, in the order in which budgetOf() hands over their figures
-    :param categories: what stands along the axis or names the parts of the ring, if that does not follow the entries
+    :param series: the names of the lines or bars, in the order in which budgetOf() hands over their figures
+    :param categories: what stands along the axis, if that does not follow the entries
     """
     return element(
         "div",

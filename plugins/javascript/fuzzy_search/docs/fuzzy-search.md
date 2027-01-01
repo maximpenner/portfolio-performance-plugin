@@ -1,4 +1,4 @@
-# The plugin `search_transactions`
+# The plugin `fuzzy_search`
 
 The plugin searches every cell of every transaction while a word is typed,
 leaves only the transactions of a period and of some types, and adds up the
@@ -89,7 +89,7 @@ An example: with a purchase of 505.00 EUR, a dividend of 7.50 EUR and a fee of
 
 ## Where it is in the code
 
-In `plugins/javascript/search_transactions/`:
+In `plugins/javascript/fuzzy_search/`:
 
 | File | What it does |
 |---|---|

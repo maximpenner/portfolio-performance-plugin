@@ -107,10 +107,12 @@ the test files in `testfiles_pp/` are what their stories say. Each Python plugin
 run alone in a folder, without the other plugins and, unless it says that it
 uses them, without the shared files (rule 5). The tests of what `taxes_germany`,
 `nw_in_fiat_and_assets`, `progression`, `box_spread`, `leverage_key_figures`,
-`private_property` and `rental_property` calculate in their pages, of how a figure
-is written, of what `box_spread`, `private_property` and `rental_property` write
-into their cells, of what the time filter reads, and of the part of a chart that is
-shown after zooming in, need `node` or `gjs`; "not run" below the unit tests says that they were skipped.
+`private_property`, `rental_property`, `sankey_over_time` and `transaction_statistics`
+calculate in their pages, of how a figure is written, of what `box_spread`,
+`private_property` and `rental_property` write into their cells, of what the time
+filter reads, of the part of a chart that is shown after zooming in and of its
+bars, and of the places in a Sankey diagram, need `node` or `gjs`; "not run" below the unit tests
+says that they were skipped.
 
 ### With PP
 
@@ -276,7 +278,7 @@ after every change in `overlay/` or `patches/`.
   (`all_transactions`, `changes_since_start`, `sanity_check`,
   `price_check`, `progression`, `nw_in_fiat_and_assets`, `taxes_germany`,
   `box_spread`, `leverage_key_figures`, `private_property`,
-  `rental_property`) the texts of the page are in
+  `rental_property`, `sankey_over_time`, `transaction_statistics`) the texts of the page are in
   `rendering/labels.py`; texts that several plugins write alike are in
   `plugins/shared/python/render/`.
 - Java: as said under "Java code in `overlay/`". `PluginMessages.java` and
@@ -317,7 +319,7 @@ and `parse/` is `plugins/shared/python/parse/`.
 | The page of **Plugins** and its tabs | `view/PluginOverviewView.java`, `page/PluginOverviewPage.java`, `page/BuildTab.java`, `page/AddRemoveTab.java`, `page/WorkspaceTab.java`, `registry/LocalFolder.java`, `check.py` for the name of its folders, `docs/using-plugins-in-pp.md` |
 | Texts shown by PP | `PluginMessages.java`, `messages.properties`, `docs/using-plugins-in-pp.md` |
 | What `apply.sh`, `build.sh` and `make-launchers.sh` do | the scripts, the comment at their top, `docs/patching-and-building.md`, the README |
-| References to transactions: form of the code, who finds them | `plugins/shared/python/calculate/references.py`, `plugins/shared/javascript/calculate/references.js`, `docs/references.md`, `docs/` of `taxes_germany`, `sanity_check`, `all_transactions` and `search_transactions` |
+| References to transactions: form of the code, who finds them | `plugins/shared/python/calculate/references.py`, `plugins/shared/javascript/calculate/references.js`, `docs/references.md`, `docs/` of `taxes_germany`, `sanity_check`, `all_transactions` and `fuzzy_search` |
 | What a plugin calculates | its `calculating/` folder, `plugins/shared/python/calculate/`, the document in its `docs/` folder |
 | The test files and what they contain | `testfiles_pp/scenarios/`, `docs/testfiles.md`; the example of `loss_pots.xml` also in `docs/loss-pots.md` and `tests/loss_pots_example.py` of `taxes_germany` |
 | Folders and files | the tree in the README, the tables of files in the documents |

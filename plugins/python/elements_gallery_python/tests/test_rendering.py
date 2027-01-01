@@ -18,6 +18,7 @@ TABS = [
     "Dialog",
     "Timeline",
     "Charts",
+    "Sankey diagram",
 ]
 
 
@@ -46,7 +47,7 @@ class GalleryTest(unittest.TestCase):
             self.assertIn('{"type":"%s"' % kind, self.html)
 
     def test_page_brings_the_files_of_its_elements(self):
-        for name in ("pp-timeline", "pp-chart", "pp-period"):
+        for name in ("pp-timeline", "pp-chart", "pp-sankey", "pp-period"):
             self.assertIn("customElements.define('%s'" % name, self.html)
 
 

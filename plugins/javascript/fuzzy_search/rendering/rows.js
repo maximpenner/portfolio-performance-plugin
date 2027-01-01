@@ -147,7 +147,7 @@ window.transactionRows = (function () {
             if (end <= done)
                 continue;
             parts.push(cell.text.slice(done, Math.max(start, done)));
-            parts.push(element('mark', 'search-transactions-match', cell.text.slice(Math.max(start, done), end)));
+            parts.push(element('mark', 'fuzzy-search-match', cell.text.slice(Math.max(start, done), end)));
             done = end;
         }
         parts.push(cell.text.slice(done));

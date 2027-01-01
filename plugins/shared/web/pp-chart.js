@@ -115,6 +115,8 @@
 
     const DEFAULT_HEIGHT = 300;
     const MAX_BAR = 24;
+    /** between bars on top of each other; none beside them, as it would cover bars that are not wider than that */
+    const GAP = { top: 2, bottom: 2 };
     /** with more points than this, a line is drawn without markers */
     const MAX_MARKERS = 24;
     const MARKER_RADIUS = 4;
@@ -733,6 +735,15 @@
         return isChanged;
     }
 
+    /** The part of the room of a category that its bars take, asked by the library for each size and zoom. */
+    function shareOfBars(context) {
+        const chart = context.chart;
+        const scale = chart.scales.x;
+        const bars = scale.options.stacked ? 1 : Math.max(chart.getVisibleDatasetCount(), 1);
+
+        return window.ppChartRange.barsIn(scale.width / (scale.max - scale.min + 1), bars);
+    }
+
     /** @param {{from: number, to: number}|null} range - the categories that are shown */
     function datasetsOf(config, data, theme, range) {
         // under the mouse the library would make every color stronger: it is given the same one again
@@ -752,6 +763,8 @@
         }
 
         if (config.type === 'bar') {
+            const isPiled = config.stacked && window.ppChartRange.isPiled(data.series.map((entry) => entry.values));
+
             return data.series.map((entry) => ({
                 label: entry.label,
                 data: entry.values,
@@ -759,13 +772,13 @@
                 hoverBackgroundColor: entry.color,
                 maxBarThickness: MAX_BAR,
                 // the bars of one category stand together, with air to the next category
-                categoryPercentage: 0.6,
+                categoryPercentage: shareOfBars,
                 // rounded where the value ends, square at the baseline
                 borderRadius: config.stacked ? 0 : 4,
                 borderSkipped: 'start',
                 // stacked parts are kept apart by a gap in the color of the page
                 borderColor: theme.surface,
-                borderWidth: config.stacked ? 2 : 0,
+                borderWidth: isPiled ? GAP : 0,
             }));
         }
 
