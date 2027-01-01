@@ -5,7 +5,7 @@ how many prices each year has, the largest gaps between two prices, how old
 the last price is, and where prices are missing while shares were held. It
 changes nothing: prices are added in Portfolio Performance (PP), by the feed
 of the security, by an import or by hand. It has unit tests and was tried in
-PP with one of the test files of this repository, see
+PP with two of the test files of this repository, see
 [testfiles.md](../../../../docs/testfiles.md), but with no other file of PP yet.
 
 ## The page
@@ -132,9 +132,9 @@ transactions. The plugin is run on 2024-06-30.
   price dated after that day counts like every other price.
 - Within a day shares come before they go, as in `sanity_check`. A sale that
   took place before the purchase of the same day is booked after it.
-- In PP the plugin was looked at with one test file, in the light theme. Its
-  two funds have a price or two per year: long gaps with shares, and a last
-  price that is old. A security without prices, shares before the first
+- In PP the plugin was looked at with two test files, one in the light and one
+  in the dark theme. Their securities have a few prices per year: long gaps
+  with shares, and a last price that is old. A security without prices, shares before the first
   price and a file with many securities are covered by the unit tests only.
 
 ## Where it is in the code

@@ -14,8 +14,8 @@ window.ppRentalProperty = (function () {
 
     const PERCENT = 100;
     const MONTHS_PER_YEAR = 12;
-    // in Germany the gain of a sale is taxed unless the property was held for at least this many years
-    const YEARS_UNTIL_A_SALE_IS_TAX_FREE = 10;
+    // in Germany the gain of a sale is taxed if the property was held for no more than this many years
+    const MOST_YEARS_OF_A_TAXED_SALE = 10;
 
     // the return is looked for between these two rates, by halving the range this many times
     const LOWEST_RETURN = -0.99;
@@ -163,7 +163,7 @@ window.ppRentalProperty = (function () {
         // the sale, at the end of the last year
         const salePrice = price * Math.pow(1 + entries.valueChange / PERCENT, entries.years);
         // taxed is what the sale brings above the cost of the property, less what was written off
-        const isTaxed = entries.years < YEARS_UNTIL_A_SALE_IS_TAX_FREE;
+        const isTaxed = entries.years <= MOST_YEARS_OF_A_TAXED_SALE;
         const saleTax = isTaxed ? Math.max(salePrice - (total - writtenOff), 0) * taxRate : 0;
         const payout = salePrice - loan.debt - saleTax;
 

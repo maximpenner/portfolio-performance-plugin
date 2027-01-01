@@ -68,7 +68,7 @@ At the end of the fixed interest period:
 ```
 sale price    = purchase price x (1 + change of the value) ^ years
 tax on sale   = (sale price - (total cost - depreciation so far)) x marginal tax rate,
-                only if the sale is fewer than ten years after the purchase and the result is above zero
+                only if the sale is no more than ten years after the purchase and the result is above zero
 paid out      = sale price - remaining debt - tax on sale
 gain          = paid out + cash flow of all years - equity
 ```
@@ -114,7 +114,8 @@ net rental yield   = 10,400 / 440,000                  =       2.36 %
 
 - The taxes are a simple picture of those of Germany: a straight depreciation
   of the building, one marginal tax rate for every year, and a sale that is
-  taxed within ten years. The exemption limit for such a sale, a tax rate that
+  taxed up to and including ten years after the purchase; a sale one day later
+  would be free of the tax. The exemption limit for such a sale, a tax rate that
   changes with the income, and the rules of other countries are not part of it.
 - A vacant property, rent that is not paid, the costs of selling, a fee of the
   bank, and repayments beside the payment.
@@ -123,7 +124,7 @@ net rental yield   = 10,400 / 440,000                  =       2.36 %
 - The property is bought at the start of a year. The cash flow of a year counts
   at its end for the return, also with monthly payments.
 - Equity above the total cost is not counted: the notice on the page says so.
-- The page was looked at in PP in the light theme with one test file.
+- The page was looked at in PP in the light and in the dark theme, on Linux only.
 
 ## Where it is in the code
 

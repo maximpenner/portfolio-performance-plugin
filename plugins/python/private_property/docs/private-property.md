@@ -75,7 +75,7 @@ interest until then                                         = 262,545.17
 - The income and the costs stay the same for all years.
 - The loan is followed for 60 years at most, and only one year further once the
   payment no longer covers the interest.
-- The page was looked at in PP in the light theme with one test file.
+- The page was looked at in PP in the light and in the dark theme, on Linux only.
 
 ## Where it is in the code
 

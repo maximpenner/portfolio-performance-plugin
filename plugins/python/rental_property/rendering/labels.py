@@ -29,8 +29,9 @@ EQUITY_ABOVE_COST = (
     "The equity is higher than the total cost. No loan is needed, and only the total cost counts as equity."
 )
 SALE_TAXED = (
-    "The property is sold after fewer than ten years. In Germany the gain of such a sale is taxed at your marginal "
-    "tax rate: the sale price less the total cost, plus the depreciation of all years."
+    "The property is sold after no more than ten years. In Germany the gain of such a sale is taxed at your marginal "
+    "tax rate: the sale price less the total cost, plus the depreciation of all years. After exactly ten years, a sale "
+    "one day later is free of this tax."
 )
 
 # ------------------------------------------------------------------- entries
@@ -111,7 +112,6 @@ LOAN_SHARE = "Loan, in percent of the purchase price"
 SUMMARY_LOAN = "Loan"
 PAYMENT_PER_MONTH = "Payment per month"
 PAYMENT_PER_YEAR = "Payment per year"
-INTEREST_OF_ALL_YEARS = "Interest of all years"
 REMAINING_DEBT = "Remaining debt at the end"
 REMAINING_SHARE = "Remaining debt, in percent of the purchase price"
 

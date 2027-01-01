@@ -253,16 +253,16 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(rows[9]["depreciation"], 0)
         self.assertAlmostEqual(plan["sums"]["depreciation"], 330000)
 
-    def test_a_sale_within_ten_years_is_taxed(self):
-        nine, ten = plans_of(entries_of(years=9.0, valueChange=3.0), entries_of(years=10.0, valueChange=3.0))
+    def test_a_sale_after_up_to_ten_years_is_taxed(self):
+        ten, eleven = plans_of(entries_of(years=10.0, valueChange=3.0), entries_of(years=11.0, valueChange=3.0))
 
-        figures = nine["figures"]
-        gain = figures["salePrice"] - (440000 - nine["sums"]["depreciation"])
+        figures = ten["figures"]
+        gain = figures["salePrice"] - (440000 - ten["sums"]["depreciation"])
         self.assertGreater(gain, 0)
         self.assertAlmostEqual(figures["saleTax"], gain * 0.42, places=6)
-        self.assertEqual(nine["notices"], ["sale-taxed"])
-        self.assertEqual(ten["figures"]["saleTax"], 0)
-        self.assertEqual(ten["notices"], [])
+        self.assertEqual(ten["notices"], ["sale-taxed"])
+        self.assertEqual(eleven["figures"]["saleTax"], 0)
+        self.assertEqual(eleven["notices"], [])
 
     def test_a_sale_at_a_loss_is_not_taxed(self):
         plan = plan_of(years=5.0, valueChange=-5.0)
