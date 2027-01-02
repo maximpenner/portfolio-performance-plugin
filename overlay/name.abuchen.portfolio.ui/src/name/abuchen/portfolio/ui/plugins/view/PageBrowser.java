@@ -141,7 +141,7 @@ final class PageBrowser
             browser = new SandboxBrowser(stage);
             browser.getControl().setBackground(Colors.theme().defaultBackground());
             browser.provide(DRAWN_FUNCTION, arguments -> reveal());
-            browser.provide(LINK_FUNCTION, arguments -> askToOpen(arguments.length > 0 ? arguments[0] : null));
+            browser.provide(LINK_FUNCTION, arguments -> askToOpen(first(arguments)));
             // what was drawn last would stay there like a page that works
             browser.whenBroken(() -> show(PluginPages.ended()));
 
@@ -267,7 +267,7 @@ final class PageBrowser
         browser.provide(PluginState.SAVE_FUNCTION, arguments -> {
             try
             {
-                knownState = PluginState.write(file, knownState, arguments.length > 0 ? arguments[0] : null);
+                knownState = PluginState.write(file, knownState, first(arguments));
             }
             catch (IOException | IllegalArgumentException e)
             {
@@ -294,8 +294,7 @@ final class PageBrowser
         viewOfFile = file;
         viewOf = script;
 
-        browser.provide(ViewMemory.SAVE_FUNCTION,
-                        arguments -> ViewMemory.write(file, script, arguments.length > 0 ? arguments[0] : null));
+        browser.provide(ViewMemory.SAVE_FUNCTION, arguments -> ViewMemory.write(file, script, first(arguments)));
     }
 
     /**
@@ -365,6 +364,12 @@ final class PageBrowser
         }
     }
 
+    /** @return the first text a page handed over; null if it handed over none */
+    private static String first(String[] arguments)
+    {
+        return arguments.length > 0 ? arguments[0] : null;
+    }
+
     /** @return the page as the browser gets it; null if it cannot be shown */
     private String complete(String page)
     {
@@ -373,7 +378,8 @@ final class PageBrowser
 
         try
         {
-            return browser.sandboxed(theme().asStyle(), inFront() + page);
+            String style = theme().asStyle();
+            return browser.sandboxed(style, inFront(style) + page);
         }
         catch (IOException e)
         {
@@ -383,10 +389,15 @@ final class PageBrowser
         }
     }
 
-    /** What every page finds before its own first line. */
-    private String inFront()
+    /**
+     * What every page finds before its own first line.
+     *
+     * @param style
+     *            the colors and fonts, the same as for the page around it
+     */
+    private String inFront(String style)
     {
-        StringBuilder html = new StringBuilder(theme().asStyle());
+        StringBuilder html = new StringBuilder(style);
         if (state != null)
         {
             knownState = PluginState.read(state);

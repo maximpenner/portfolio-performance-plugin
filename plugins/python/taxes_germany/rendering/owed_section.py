@@ -148,6 +148,7 @@ def _account(
     name = events_id(account_id(year, portfolio.uuid))
     amounts = (
         labels.TAXABLE, labels.COVERED_BY_LOSSES, labels.COVERED_BY_ORDER, labels.TAX_OWED, labels.TAX_PAID,
+        labels.OPEN,
     )  # fmt: skip
 
     return section(
@@ -158,7 +159,6 @@ def _account(
                     Column(labels.DATE),
                     Column(labels.TAXED),
                     *(Column(with_currency(label, currency), numeric=True) for label in amounts),
-                    Column(with_currency(labels.OPEN, currency), numeric=True),
                     Column(labels.STATUS),
                     Column(with_currency(labels.PAID_FROM, currency)),
                     Column(labels.REFERENCE),
@@ -178,17 +178,19 @@ def _account(
 
 
 def _line(taxed: Taxed, formatter: Formatter) -> List[Any]:
+    day = formatter.date(_day_of(taxed))
     if isinstance(taxed, Row):
         # another amount of the Vorabpauschale is entered in the tab of its own
+        taxed_id = taxed.id
         name = [labels.LUMP_SUM_OF % taxed.year, taxed.security.name]
-        about = labels.SEPARATOR.join([formatter.date(_day_of(taxed)), *name])
-        # as long as its year runs, nothing is owed yet
-        return _cells(taxed.id, formatter.date(_day_of(taxed)), name, about, can_be_paid=not taxed.is_preliminary)
+    else:
+        transaction = taxed.transaction
+        taxed_id = transaction.uuid
+        name = [cells.kind(transaction), *([transaction.security.name] if transaction.security else [])]
 
-    transaction = taxed.transaction
-    name = [cells.kind(transaction), *([transaction.security.name] if transaction.security else [])]
-    about = labels.SEPARATOR.join([formatter.date(transaction.date), *name])
-    return _cells(transaction.uuid, formatter.date(transaction.date), name, about)
+    about = labels.SEPARATOR.join([day, *name])
+    # as long as its year runs, nothing is owed yet
+    return _cells(taxed_id, day, name, about, can_be_paid=not _is_expected(taxed))
 
 
 def _external(year: int, portfolio: Portfolio) -> List[Any]:

@@ -17,7 +17,7 @@ import com.google.gson.JsonObject;
 /* package */ final class LocaleFormat
 {
     /** understood everywhere; used where a language has no numeric pattern */
-    /* package */ static final String ISO_DATE = "yyyy-MM-dd";
+    private static final String ISO_DATE = "yyyy-MM-dd";
 
     private LocaleFormat()
     {

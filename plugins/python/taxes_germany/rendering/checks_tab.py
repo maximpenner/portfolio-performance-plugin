@@ -54,12 +54,12 @@ def _comparisons(results: Results, formatter: Formatter) -> Markup:
     if results.compared_on is None:
         return notice(labels.NO_COMPARISON, kind="warning")
 
-    introduction = paragraph(labels.COMPARISON_INTRODUCTION % formatter.date(results.compared_on), muted=True)
+    explained = paragraph(labels.COMPARISON_INTRODUCTION % formatter.date(results.compared_on), muted=True)
     if not results.comparisons:
-        return markup(introduction, notice(labels.NOTHING_TO_COMPARE))
+        return markup(explained, notice(labels.NOTHING_TO_COMPARE))
 
     return markup(
-        introduction,
+        explained,
         scrolling(
             table(
                 [

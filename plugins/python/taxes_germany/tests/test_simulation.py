@@ -284,8 +284,8 @@ class Reckoner:
             taxed = used = Decimal(0)
             own = defaultdict(Decimal)
             # in the order in which it happened, whichever bank it was
-            for turn, bank, booked, left in sorted((*one[:1], bank, *one[1:]) for bank in banks
-                                                   for one in self.left[bank, year]):
+            for _, bank, booked, left in sorted((*one[:1], bank, *one[1:]) for bank in banks
+                                                for one in self.left[bank, year]):
                 taxed += left
                 # the order covers what is taxed so far, as far as it reaches
                 exempted = min(order, taxed) - used

@@ -158,25 +158,21 @@ public class PluginView extends AbstractFinanceView
             @Override
             protected IStatus run(IProgressMonitor monitor)
             {
-                Outcome outcome;
-
                 try
                 {
-                    outcome = buildInputAndRun(context, display);
+                    Outcome outcome = buildInputAndRun(context, display);
+                    if (monitor.isCanceled())
+                        return Status.CANCEL_STATUS;
+
+                    if (!display.isDisposed())
+                        display.asyncExec(() -> show(outcome));
+
+                    return Status.OK_STATUS;
                 }
                 catch (InterruptedException e)
                 {
                     return Status.CANCEL_STATUS;
                 }
-
-                if (monitor.isCanceled())
-                    return Status.CANCEL_STATUS;
-
-                Outcome result = outcome;
-                if (!display.isDisposed())
-                    display.asyncExec(() -> show(result));
-
-                return Status.OK_STATUS;
             }
         };
         job.setSystem(true);
@@ -280,7 +276,7 @@ public class PluginView extends AbstractFinanceView
             // not the fault of the script, which has not been touched yet
             PortfolioPlugin.log(e);
             return new Outcome(PluginPages.inputFailed(script, e),
-                            MessageFormat.format(PluginMessages.StatusInputFailed, LocalTime.now().format(TIME)));
+                            MessageFormat.format(PluginMessages.StatusInputFailed, timeNow()));
         }
 
         try
@@ -304,7 +300,7 @@ public class PluginView extends AbstractFinanceView
     private static Outcome notStarted(Path script, Exception error)
     {
         return new Outcome(PluginPages.notStarted(script, error),
-                        MessageFormat.format(PluginMessages.StatusNotStarted, LocalTime.now().format(TIME)));
+                        MessageFormat.format(PluginMessages.StatusNotStarted, timeNow()));
     }
 
     private void show(Outcome outcome)
@@ -344,9 +340,9 @@ public class PluginView extends AbstractFinanceView
     private Outcome runPython(Display display, Path script, String input, long built)
                     throws IOException, InterruptedException
     {
-        PythonFiles files = PythonFiles.load(script, plugin.usesShared() ? PluginRegistry.folder() : null);
+        PythonFiles files = PythonFiles.load(script, sharedFolder());
         ScriptRunner.Result result = ScriptRunner.run(display, files, input, plugin.timeout());
-        String time = LocalTime.now().format(TIME);
+        String time = timeNow();
 
         String failed = MessageFormat.format(PluginMessages.StatusFailed, time, built, result.millis());
 
@@ -388,9 +384,18 @@ public class PluginView extends AbstractFinanceView
      */
     private Outcome hostInPage(Path script, String input, long built) throws IOException
     {
-        Path shared = plugin.usesShared() ? PluginRegistry.folder() : null;
-        String html = ScriptHostPage.build(script, input, shared);
-        return new Outcome(html,
-                        MessageFormat.format(PluginMessages.StatusShown, LocalTime.now().format(TIME), built));
+        String html = ScriptHostPage.build(script, input, sharedFolder());
+        return new Outcome(html, MessageFormat.format(PluginMessages.StatusShown, timeNow(), built));
+    }
+
+    /** @return the "plugins" folder if the plugin uses what is shared there; null otherwise */
+    private Path sharedFolder()
+    {
+        return plugin.usesShared() ? PluginRegistry.folder() : null;
+    }
+
+    private static String timeNow()
+    {
+        return LocalTime.now().format(TIME);
     }
 }

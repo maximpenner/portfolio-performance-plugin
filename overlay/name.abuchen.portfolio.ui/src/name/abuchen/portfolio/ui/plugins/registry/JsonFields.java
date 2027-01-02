@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -42,6 +43,28 @@ import name.abuchen.portfolio.ui.plugins.PluginMessages;
     static boolean isText(JsonElement value)
     {
         return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();
+    }
+
+    static JsonObject asObject(JsonElement value) throws InvalidEntry
+    {
+        if (!value.isJsonObject())
+            throw new InvalidEntry(PluginMessages.ListEntryNoObject);
+
+        return value.getAsJsonObject();
+    }
+
+    /**
+     * @param missing
+     *            the message if the value is no object or has no list of this
+     *            name; it can name the list as {0}
+     */
+    static JsonArray list(JsonElement value, String key, String missing) throws InvalidEntry
+    {
+        JsonElement list = value.isJsonObject() ? value.getAsJsonObject().get(key) : null;
+        if (list == null || !list.isJsonArray())
+            throw new InvalidEntry(missing, key);
+
+        return list.getAsJsonArray();
     }
 
     static JsonObject object(JsonObject object, String key) throws InvalidEntry

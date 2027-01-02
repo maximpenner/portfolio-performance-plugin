@@ -87,6 +87,15 @@ window.ppTaxEntries = function (data, entered) {
         }
     }
 
+    /** The same one level deeper. An entry that is empty after that is taken out. */
+    function putUnder(parent, first, second, value) {
+        const kept = under(parent, first);
+        put(kept, second, value);
+        if (Object.keys(kept).length === 0) {
+            delete parent[first];
+        }
+    }
+
     function listIn(entries, name) {
         return Array.isArray(entries[name]) ? entries[name] : [];
     }
@@ -180,11 +189,7 @@ window.ppTaxEntries = function (data, entered) {
      * @param {number|null} amount - null: nothing is entered
      */
     function setPot(id, name, amount) {
-        const entry = under(pots, id);
-        put(entry, name, amount);
-        if (Object.keys(entry).length === 0) {
-            delete pots[id];
-        }
+        putUnder(pots, id, name, amount);
     }
 
     // ------------------------------------------------------------ rates
@@ -407,11 +412,7 @@ window.ppTaxEntries = function (data, entered) {
     }
 
     function setAmount(row, payment, amount) {
-        const ofRow = under(amounts, row);
-        put(ofRow, payment, amount);
-        if (Object.keys(ofRow).length === 0) {
-            delete amounts[row];
-        }
+        putUnder(amounts, row, payment, amount);
     }
 
     /**
@@ -474,11 +475,7 @@ window.ppTaxEntries = function (data, entered) {
     }
 
     function setTaken(transfer, purchase, shares) {
-        const ofTransfer = under(transfers, transfer);
-        put(ofTransfer, purchase, shares);
-        if (Object.keys(ofTransfer).length === 0) {
-            delete transfers[transfer];
-        }
+        putUnder(transfers, transfer, purchase, shares);
     }
 
     // ---------------------------------------------------------- remarks
@@ -512,10 +509,10 @@ window.ppTaxEntries = function (data, entered) {
         // every year of an account has a line for all that is taxed in it
         const events = new Set(Array.from(accounts).concat(taxed).map(eventsId));
         const found = [];
+        const collect = (entries, isGone) => Object.keys(entries).filter((name) => isGone(name))
+            .forEach((name) => found.push({ entries: entries, name: name }));
 
-        Object.keys(pots).filter((id) => !accounts.has(id)).forEach(function (id) {
-            found.push({ entries: pots, name: id });
-        });
+        collect(pots, (id) => !accounts.has(id));
 
         const booked = new Set(data.booked);
         // the loss pots of all accounts have a line in each of these years
@@ -524,26 +521,15 @@ window.ppTaxEntries = function (data, entered) {
         const isLine = (line) => accounts.has(line) || events.has(line) || isTaxed(line) || payments.has(line)
             || isOf(line, 'pots/', accounts) || isOf(line, 'pots/', years) || isOf(line, 'external/', accounts)
             || isOf(line, 'tranche/', booked);
-        Object.keys(remarks).filter((line) => !isLine(line))
-            .forEach((line) => found.push({ entries: remarks, name: line }));
+        collect(remarks, (line) => !isLine(line));
 
         // The order of an account has a line in each year until this one, and in a later one if something is taxed
         // in it, see _years_of() in exemption_tab.py
         const withOrder = new Set(Array.from(accountYears(data.year)).concat(taxed));
-        Object.keys(orders).filter((name) => !withOrder.has(name) && !isTaxed(name))
-            .forEach((name) => found.push({ entries: orders, name: name }));
-
-        Object.keys(covered).filter((name) => !isTaxed(name))
-            .forEach((name) => found.push({ entries: covered, name: name }));
-
-        Object.keys(counted).filter((row) => !rowsById.has(row))
-            .forEach((row) => found.push({ entries: counted, name: row }));
-
-        [byHand, amounts, removed].forEach(function (entries) {
-            Object.keys(entries).filter((row) => !isTaxed(row)).forEach(function (row) {
-                found.push({ entries: entries, name: row });
-            });
-        });
+        collect(orders, (name) => !withOrder.has(name) && !isTaxed(name));
+        collect(covered, (name) => !isTaxed(name));
+        collect(counted, (row) => !rowsById.has(row));
+        [byHand, amounts, removed].forEach((entries) => collect(entries, (row) => !isTaxed(row)));
         Object.keys(byHand).filter(isTaxed).forEach(function (row) {
             listIn(byHand, row).filter((payment) => !payments.has(payment)).forEach(function (payment) {
                 found.push({ entries: byHand, name: row, payment: payment });

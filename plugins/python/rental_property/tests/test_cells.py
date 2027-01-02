@@ -135,7 +135,7 @@ class TypingTest(unittest.TestCase):
         self.assertEqual(len(typed["charts"]["cashFlow"]["series"][0]["values"]), 20)
 
     def test_an_entry_of_a_list_counts_at_once(self):
-        opened, yearly, ignored = pages_of(render(), ("type", "payments", "yearly"), ("type", "loss", "ignored"))
+        _, yearly, ignored = pages_of(render(), ("type", "payments", "yearly"), ("type", "loss", "ignored"))
 
         self.assertEqual(yearly["texts"]["figures.remainingDebt"], "208,789.37 EUR")
         self.assertNotEqual(ignored["texts"]["sums.tax"], yearly["texts"]["sums.tax"])

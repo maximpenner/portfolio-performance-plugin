@@ -4,7 +4,7 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.Set;
 
 import com.google.gson.JsonArray;
@@ -89,11 +89,9 @@ import name.abuchen.portfolio.ui.plugins.input.PluginInput;
 
     private static PluginSettings parse(Path folder, JsonElement root) throws InvalidEntry
     {
-        if (!root.isJsonObject())
-            throw new InvalidEntry(PluginMessages.ListEntryNoObject);
-
-        JsonObject common = JsonFields.object(root.getAsJsonObject(), COMMON);
-        JsonFields.object(root.getAsJsonObject(), SPECIFIC); // must be there, even if empty
+        JsonObject settings = JsonFields.asObject(root);
+        JsonObject common = JsonFields.object(settings, COMMON);
+        JsonFields.object(settings, SPECIFIC); // must be there, even if empty
 
         String displayName = JsonFields.text(common, "display_name", false);
         boolean usesShared = JsonFields.yesOrNo(common, "uses_shared");
@@ -139,7 +137,7 @@ import name.abuchen.portfolio.ui.plugins.input.PluginInput;
         if (!value.isJsonArray())
             throw new InvalidEntry(PluginMessages.ListSectionsNoList);
 
-        Set<String> sections = new LinkedHashSet<>();
+        Set<String> sections = new HashSet<>();
         for (JsonElement section : (JsonArray) value)
         {
             if (!JsonFields.isText(section))

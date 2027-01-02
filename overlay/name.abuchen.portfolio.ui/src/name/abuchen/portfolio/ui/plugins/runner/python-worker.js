@@ -51,7 +51,7 @@ async function pythonFor(core, memory) {
     }
 
     const python = await startPython(core, {});
-    python.runPython(core.frame);
+    python.runPython(core.runPlugin);
     return python;
 }
 
@@ -61,6 +61,9 @@ function write(python, files) {
         python.FS.writeFile(name, content);
     }
 }
+
+/** A file of this many bytes is only named in the result. */
+const LIBRARY = 100000;
 
 /** Everything that does not depend on the script. */
 async function prepare(core, memory, shared) {
@@ -82,9 +85,6 @@ async function prepare(core, memory, shared) {
     }
     return { python: python, shared: shared, libraries: libraries };
 }
-
-/** A file of this many bytes is only named in the result. */
-const LIBRARY = 100000;
 
 /**
  * A page contains the libraries it uses. The way out is slow for a long text, and Portfolio Performance has
@@ -121,7 +121,7 @@ self.onmessage = async (event) => {
             self.postMessage(run(await prepared, job));
         } else if (isFirst) {
             const python = await startPython(core, { _makeSnapshot: true });
-            python.runPython(core.frame);
+            python.runPython(core.runPlugin);
             self.postMessage({ memory: python.makeMemorySnapshot() });
         } else {
             prepared = prepare(core, memory, shared);

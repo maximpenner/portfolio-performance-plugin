@@ -48,12 +48,7 @@ import name.abuchen.portfolio.ui.plugins.PluginMessages;
         if (!Files.exists(file))
             return names;
 
-        JsonElement root = JsonFields.read(file);
-        if (!root.isJsonObject() || !root.getAsJsonObject().has(HIDDEN)
-                        || !root.getAsJsonObject().get(HIDDEN).isJsonArray())
-            throw new InvalidEntry(PluginMessages.ListHiddenNoList, HIDDEN);
-
-        for (JsonElement name : root.getAsJsonObject().getAsJsonArray(HIDDEN))
+        for (JsonElement name : JsonFields.list(JsonFields.read(file), HIDDEN, PluginMessages.ListHiddenNoList))
         {
             if (!JsonFields.isText(name))
                 throw new InvalidEntry(PluginMessages.ListHiddenNoList, HIDDEN);

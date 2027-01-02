@@ -1,7 +1,6 @@
 package name.abuchen.portfolio.ui.plugins.runner;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Base64;
@@ -160,23 +159,13 @@ import name.abuchen.portfolio.ui.plugins.registry.PythonFiles;
         StringBuilder page = new StringBuilder();
         for (Map.Entry<String, String> file : FILES.entrySet())
         {
+            byte[] content = SandboxPage.resourceBytes(PythonHost.class, file.getValue());
             page.append("<script type=\"text/plain\" id=\"").append(file.getKey()).append("\">");
-            page.append(base64(file.getValue())).append("</script>");
+            page.append(Base64.getEncoder().encodeToString(content)).append("</script>");
         }
 
         page.append("<script>").append(SandboxPage.resource(PythonHost.class, "python-host.js")).append("</script>");
         return SandboxPage.ofPython(page.toString(), List.of(ANSWER_FUNCTION, READY_FUNCTION));
-    }
-
-    private static String base64(String name) throws IOException
-    {
-        try (InputStream stream = PythonHost.class.getResourceAsStream(name))
-        {
-            if (stream == null)
-                throw new IOException("Missing resource: " + name);
-
-            return Base64.getEncoder().encodeToString(stream.readAllBytes());
-        }
     }
 
     /**
@@ -304,22 +293,29 @@ import name.abuchen.portfolio.ui.plugins.registry.PythonFiles;
      */
     private void receive(String[] arguments)
     {
-        Run run = arguments.length == 3 ? running.get(arguments[0]) : null;
+        if (arguments.length != 3)
+            return;
+
+        String id = arguments[0];
+        boolean isLast = Boolean.parseBoolean(arguments[1]);
+        String part = arguments[2];
+
+        Run run = running.get(id);
         if (run == null)
             return;
 
-        if (run.received().length() + arguments[2].length() > run.maxLength())
+        if (run.received().length() + part.length() > run.maxLength())
         {
-            stop(arguments[0]);
+            stop(id);
             run.answer().completeExceptionally(new IOException("the result is too long"));
             return;
         }
 
-        run.received().append(arguments[2]);
+        run.received().append(part);
 
-        if (Boolean.parseBoolean(arguments[1]))
+        if (isLast)
         {
-            running.remove(arguments[0]);
+            running.remove(id);
             run.answer().complete(run.received().toString());
         }
     }

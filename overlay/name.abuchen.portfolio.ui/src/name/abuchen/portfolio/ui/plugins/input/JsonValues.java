@@ -43,8 +43,7 @@ import name.abuchen.portfolio.money.Values;
 
         // BigDecimal#toString switches to scientific notation (1E+3); build
         // the token from the plain form instead
-        String plain = value.signum() == 0 ? "0" : value.stripTrailingZeros().toPlainString();
-        return JsonParser.parseString(plain);
+        return JsonParser.parseString(value.stripTrailingZeros().toPlainString());
     }
 
     /* package */ static JsonElement amount(long value)

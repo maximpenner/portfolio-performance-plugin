@@ -314,14 +314,14 @@
                 field.value = '';
                 field.value = text;
             }
-            this.field.addEventListener('keydown', (event) => {
+            field.addEventListener('keydown', (event) => {
                 // the next line cannot be seen here; while a sign is put together, the key ends that
                 if (event.key === 'Enter' && !event.isComposing) {
                     event.preventDefault();
                 }
             });
             // the first words again, wherever the typing ended
-            this.field.addEventListener('blur', () => this.field.scrollTo(0, 0));
+            field.addEventListener('blur', () => field.scrollTo(0, 0));
 
             const label = this.getAttribute('label') || 'Expand';
             const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -452,9 +452,9 @@
      */
     function sortTable(table, heading, direction) {
         const headings = headingsOf(table);
-        const sorted = headings.some((other) => other.hasAttribute('aria-sort'));
+        const wasSorted = headings.some((other) => other.hasAttribute('aria-sort'));
 
-        const left = table.dispatchEvent(new CustomEvent(SORT, {
+        const sortsRows = table.dispatchEvent(new CustomEvent(SORT, {
             bubbles: true,
             cancelable: true,
             detail: { column: heading.cellIndex, direction: direction }
@@ -470,13 +470,13 @@
         note('tables', table, direction === UNSORTED ? undefined
             : { column: heading.cellIndex, direction: direction });
 
-        if (!left) {
+        if (!sortsRows) {
             return;
         }
 
         for (const body of table.tBodies) {
             // the rows may have changed since the table was last put back
-            if (!sorted) {
+            if (!wasSorted) {
                 Array.from(body.rows).forEach((row, index) => { row.dataset[PLACE] = String(index); });
             }
             sortRows(body, heading.cellIndex, direction);

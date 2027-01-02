@@ -10,9 +10,9 @@ window.transactionSums = (function () {
 
     /** @returns {string[]} the currencies of the rows in alphabetical order, the one of the file first */
     function currenciesOf(rows, baseCurrency) {
-        const isOther = (currency) => (currency === baseCurrency ? 0 : 1);
+        const rank = (currency) => (currency === baseCurrency ? 0 : 1);
         return [...new Set(rows.map((row) => row.currency))]
-            .sort((a, b) => isOther(a) - isOther(b) || a.localeCompare(b));
+            .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
     }
 
     /**

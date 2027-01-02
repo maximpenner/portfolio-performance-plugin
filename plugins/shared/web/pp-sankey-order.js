@@ -111,7 +111,7 @@ window.ppSankeyOrder = (function () {
 
     /** A function that tells how much the bands turn in an order, with a lane for each group. */
     function measureOf(data, area) {
-        const names = new Map(data.blocks.map(function (block, index) {
+        const indexes = new Map(data.blocks.map(function (block, index) {
             return [block.id, index];
         }));
         const columns = data.blocks.map(function (block) {
@@ -133,8 +133,8 @@ window.ppSankeyOrder = (function () {
         }).map(function (band) {
             const entry = data.bands[band.index];
             return {
-                from: names.get(entry.from),
-                to: names.get(entry.to),
+                from: indexes.get(entry.from),
+                to: indexes.get(entry.to),
                 start: band.left.bottom - band.left.top,
                 end: band.right.bottom - band.right.top,
                 left: 0,
@@ -144,11 +144,11 @@ window.ppSankeyOrder = (function () {
 
         /** The bands at one side of each block. */
         function sidesOf(here, there, size, place) {
-            const sides = new Map();
+            const byBlock = new Map();
             bands.forEach(function (band) {
-                sides.set(band[here], (sides.get(band[here]) || []).concat(band));
+                byBlock.set(band[here], (byBlock.get(band[here]) || []).concat(band));
             });
-            return Array.from(sides, function (side) {
+            return Array.from(byBlock, function (side) {
                 return { block: side[0], bands: side[1], there: there, size: size, place: place };
             });
         }

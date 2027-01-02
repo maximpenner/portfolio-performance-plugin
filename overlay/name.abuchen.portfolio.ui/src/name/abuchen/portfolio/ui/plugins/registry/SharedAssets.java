@@ -48,14 +48,14 @@ public record SharedAssets(List<String> styles, List<String> scripts)
      */
     public static SharedAssets load(Path pluginsFolder, String source) throws IOException
     {
+        if (pluginsFolder == null)
+            return NONE;
+
         List<String> styles = new ArrayList<>();
         List<String> scripts = new ArrayList<>();
 
-        if (pluginsFolder != null)
-        {
-            addElements(pluginsFolder.resolve(WEB), source, styles, scripts);
-            addSharedCode(pluginsFolder.resolve(JAVASCRIPT), scripts);
-        }
+        addElements(pluginsFolder.resolve(WEB), source, styles, scripts);
+        addSharedCode(pluginsFolder.resolve(JAVASCRIPT), scripts);
 
         return new SharedAssets(List.copyOf(styles), List.copyOf(scripts));
     }

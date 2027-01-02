@@ -15,6 +15,7 @@ from .amounts import fees_of, taxes_of
 from .currencies import Currencies
 from .daily_rates import DailyRates
 from .days import latest_on, sums_on
+from .order import OUTGOING
 from .prices import prices_of
 from .shares import changes_of
 
@@ -37,7 +38,6 @@ _OUT_OF_CASH = (
     TransactionKind.PURCHASE,
     TransactionKind.CASH_TRANSFER,
 )
-_LEAVING = (TransactionKind.SALE, TransactionKind.OUTBOUND_DELIVERY)
 
 Changes = List[Tuple[date, Decimal]]
 
@@ -155,6 +155,6 @@ def _paid(transaction: Transaction, currencies: Currencies) -> Decimal:
     if transaction.kind is TransactionKind.SECURITY_TRANSFER:
         costs = _ZERO
 
-    amount = transaction.amount.amount + (costs if transaction.kind in _LEAVING else -costs)
+    amount = transaction.amount.amount + (costs if transaction.kind in OUTGOING else -costs)
     rate = currencies.rate(transaction.amount.currency, transaction.security.currency, transaction.date)
     return _ZERO if rate is None else amount * rate / transaction.shares

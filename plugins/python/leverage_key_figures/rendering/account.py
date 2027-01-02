@@ -15,7 +15,6 @@ _RATES = (
     ("initialRate", labels.INITIAL_RATE, labels.INITIAL_RATE_HINT),
     ("maintenanceRate", labels.MAINTENANCE_RATE, labels.MAINTENANCE_RATE_HINT),
 )
-_TEXTS = (("currency", labels.CURRENCY, labels.CURRENCY_HINT),)
 _FALLS = (("fall", labels.FALL, labels.FALL_HINT),)
 
 
@@ -27,21 +26,19 @@ def account(example: Account, formatter: Formatter) -> Markup:
         "maintenanceRate": example.maintenance_rate,
         "fall": example.fall,
     }
-    texts = {"currency": example.currency}
 
     def figure(name: str) -> Markup:
         return text_input(
             value=formatter.plain(values[name]), numeric=True, id=_id(name), data_margin_figure=name
         )
 
-    def text(name: str) -> Markup:
-        return text_input(value=texts[name], id=_id(name), data_margin_text=name)
+    currency = text_input(value=example.currency, id=_id("currency"), data_margin_text="currency")
 
     return markup(
         heading(labels.ACCOUNT_HEADING, 2),
         fields(
             [(_id(name), label, figure(name), hint) for name, label, hint in _AMOUNTS + _RATES]
-            + [(_id(name), label, text(name), hint) for name, label, hint in _TEXTS]
+            + [(_id("currency"), labels.CURRENCY, currency, labels.CURRENCY_HINT)]
             + [(_id(name), label, figure(name), hint) for name, label, hint in _FALLS]
         ),
     )

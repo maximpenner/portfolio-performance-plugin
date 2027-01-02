@@ -16,7 +16,7 @@
     // of empty lines in front of the script
     const scripts = [];
 
-    function line(tag, text, style) {
+    function styled(tag, text, style) {
         const element = document.createElement(tag);
         element.textContent = text;
         element.setAttribute('style', style);
@@ -30,10 +30,10 @@
         const box = document.createElement('div');
         box.setAttribute('style', 'margin: 0 0 1.5em; padding: 0.2em 1em 0.8em; border: 1px solid '
             + red + '; border-radius: 4px;');
-        box.appendChild(line('h1', title, 'font-size: 1.3em; margin: 0.6em 0 0.4em; color: ' + red + ';'));
-        box.appendChild(line('p', message, 'margin: 0.4em 0;'));
+        box.appendChild(styled('h1', title, 'font-size: 1.3em; margin: 0.6em 0 0.4em; color: ' + red + ';'));
+        box.appendChild(styled('p', message, 'margin: 0.4em 0;'));
         if (location)
-            box.appendChild(line('p', location, 'margin: 0.4em 0; font-size: 0.9em; color: ' + gray + ';'));
+            box.appendChild(styled('p', location, 'margin: 0.4em 0; font-size: 0.9em; color: ' + gray + ';'));
 
         // on top: what the script has built so far stays visible below
         document.body.insertBefore(box, document.body.firstChild);
@@ -104,10 +104,11 @@
     function watchProperties(object) {
         for (const [name, property] of Object.entries(Object.getOwnPropertyDescriptors(object))) {
             if (name.startsWith('on') && property.set && property.configurable) {
+                const original = property.set;
                 Object.defineProperty(object, name, Object.assign(property, {
-                    set: ((original) => function (callback) {
+                    set: function (callback) {
                         original.call(this, watched(callback));
-                    })(property.set)
+                    }
                 }));
             }
         }

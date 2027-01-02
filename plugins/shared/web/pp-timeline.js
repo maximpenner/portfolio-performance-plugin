@@ -266,9 +266,9 @@
                 order: order,
             }));
 
-            const ends = Array.from(this.rows.values()).filter((row) => row.length);
-            const first = ends.length ? Math.min.apply(null, ends.map((row) => row[0].time)) : Date.now() - 365 * DAY;
-            const last = ends.length ? Math.max.apply(null, ends.map((row) => row[row.length - 1].time)) : Date.now();
+            const rows = Array.from(this.rows.values());
+            const first = rows.length ? Math.min.apply(null, rows.map((row) => row[0].time)) : Date.now() - 365 * DAY;
+            const last = rows.length ? Math.max.apply(null, rows.map((row) => row[row.length - 1].time)) : Date.now();
             const padding = Math.max((last - first) * 0.1, 30 * DAY);
 
             // all entries with room on both sides: what is shown at first, and the
@@ -571,12 +571,14 @@
 
             const values = create('dl', 'pp-key-values');
             (entry.details || []).forEach((line) => {
-                const value = create('dd', null, line[2] === 'copy' ? null : line[1]);
+                const value = create('dd');
                 if (line[2] === 'copy') {
                     const button = create('button', 'pp-copy', line[1]);
                     button.type = 'button';
                     button.title = this.labels.copy;
                     value.appendChild(button);
+                } else {
+                    value.textContent = line[1];
                 }
                 values.append(create('dt', null, line[0]), value);
             });

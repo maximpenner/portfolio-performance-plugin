@@ -31,6 +31,7 @@ from calculating import Results
 from . import labels
 from .figures import (
     account_id,
+    account_line,
     accounts_in,
     figure,
     introduction,
@@ -78,16 +79,7 @@ def loss_pots_tab(results: Results, this_year: int, formatter: Formatter) -> Mar
         years = years_of(held)
 
         return section(
-            markup(
-                held.name,
-                # one element: the line of a section leaves room between two
-                element(
-                    "span",
-                    _left(now, currency),
-                    element("span", labels.SEPARATOR, labels.ABROAD, data_tax_abroad=held.uuid, hidden=True),
-                    class_="pp-muted",
-                ),
-            ),
+            account_line(held, _left(now, currency)),
             scrolling(
                 table(
                     [Column(labels.YEAR), *_columns(currency), Column(""), Column(labels.REMARK)],

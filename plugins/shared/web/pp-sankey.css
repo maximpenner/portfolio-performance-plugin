@@ -76,15 +76,14 @@ pp-sankey {
 /* a name stands on the bands: the color of the page around its signs keeps it readable */
 .pp-sankey-plot .pp-sankey-name,
 .pp-sankey-plot .pp-sankey-group {
-    dominant-baseline: middle;
     paint-order: stroke;
     stroke: var(--ppe-background);
     stroke-width: 3px;
     stroke-linejoin: round;
 }
 
-.pp-sankey-plot .pp-sankey-group {
-    dominant-baseline: auto;
+.pp-sankey-plot .pp-sankey-name {
+    dominant-baseline: middle;
 }
 
 /* between two groups */

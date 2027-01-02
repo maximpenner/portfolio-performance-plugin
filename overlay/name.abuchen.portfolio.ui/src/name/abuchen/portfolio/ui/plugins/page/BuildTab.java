@@ -19,23 +19,15 @@ import name.abuchen.portfolio.ui.plugins.registry.Versions;
         body.append("<table class=\"pp-table\">");
         PluginPages.header(body, "", PluginMessages.OverviewColumnVersion, PluginMessages.OverviewColumnCommit,
                         PluginMessages.OverviewColumnCommitted);
-        body.append("<tbody><tr>");
+        body.append("<tbody>");
 
-        PluginPages.cell(body, PluginMessages.OverviewApplication);
-        PluginPages.cell(body, versions.application());
-        commit(body, versions.applicationCommit());
-        body.append("</tr><tr>");
-
-        PluginPages.cell(body, PluginMessages.OverviewOverlay);
-        PluginPages.cell(body, known(versions.overlay()));
-        commit(body, versions.overlayCommit());
-        body.append("</tr><tr>");
+        row(body, PluginMessages.OverviewApplication, versions.application(), versions.applicationCommit());
+        row(body, PluginMessages.OverviewOverlay, known(versions.overlay()), versions.overlayCommit());
 
         // the parts of the plugin system, shown as such: moved in below it. The input is made by this build
         part(body, PluginMessages.OverviewInput, PluginInput.API_VERSION);
-        body.append("</tr><tr>");
         part(body, PluginMessages.OverviewShared, known(versions.shared()));
-        body.append("</tr></tbody></table>");
+        body.append("</tbody></table>");
 
         PluginPages.note(body, PluginMessages.OverviewVersionsNote);
         PluginPages.note(body, PluginMessages.OverviewFoldersNote);
@@ -43,13 +35,24 @@ import name.abuchen.portfolio.ui.plugins.registry.Versions;
         return body.toString();
     }
 
+    /** A line with the commit it was built from. */
+    private static void row(StringBuilder body, String name, String version, Versions.Commit commit)
+    {
+        body.append("<tr>");
+        PluginPages.cell(body, name);
+        PluginPages.cell(body, version);
+        commit(body, commit);
+        body.append("</tr>");
+    }
+
     /** A line without a commit: it has the one of the plugin system. */
     private static void part(StringBuilder body, String name, String version)
     {
-        body.append("<td class=\"part\">").append(PluginPages.escape(name)).append("</td>");
+        body.append("<tr><td class=\"part\">").append(PluginPages.escape(name)).append("</td>");
         PluginPages.cell(body, version);
         PluginPages.cell(body, "");
         PluginPages.cell(body, "");
+        body.append("</tr>");
     }
 
     private static String known(String version)

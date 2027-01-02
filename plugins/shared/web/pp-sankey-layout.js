@@ -224,8 +224,8 @@ window.ppSankeyLayout = (function () {
             .nodePadding(area.padding)
             .extent([[area.left, area.top], [area.right, area.bottom]])({ nodes: nodes, links: links });
 
-        const highest = nodes.reduce(function (most, node) {
-            return node.fixedValue > most.fixedValue ? node : most;
+        const highest = nodes.reduce(function (tallest, node) {
+            return node.fixedValue > tallest.fixedValue ? node : tallest;
         });
         return (highest.y1 - highest.y0) / highest.fixedValue;
     }
@@ -276,6 +276,46 @@ window.ppSankeyLayout = (function () {
                 y = Math.min(Math.max(y, room.upper), room.lower);
                 return [y].concat(heights);
             }, []);
+        });
+    }
+
+    /** Puts the bands at the side of each block below each other, and gives the ones in the open their width. */
+    function placeEnds(bands, drawn, scale) {
+        // at each block the bands are in the order of the blocks they lead to, the open one is the last
+        const ends = new Map();
+        bands.forEach(function (band, index) {
+            [['from', 'to', 'left', 'start'], ['to', 'from', 'right', 'end']].forEach(function (side) {
+                const node = band[side[0]];
+                const other = band[side[1]];
+                if (!node) {
+                    return;
+                }
+                if (!ends.has(node)) {
+                    ends.set(node, { left: [], right: [] });
+                }
+                ends.get(node)[side[2]].push({
+                    place: drawn[index][side[2]],
+                    amount: band[side[3]],
+                    height: other ? other.place.top : Infinity,
+                });
+            });
+        });
+        ends.forEach(function (sides, node) {
+            [sides.left, sides.right].forEach(function (side) {
+                side.sort(function (a, b) {
+                    return a.height === b.height ? 0 : a.height - b.height;
+                });
+                stack(node.place, side, scale);
+            });
+        });
+
+        // the end in the open is as wide as the one at the block
+        drawn.forEach(function (band) {
+            if (band.left.top === undefined) {
+                Object.assign(band.left, { top: band.right.top, bottom: band.right.bottom });
+            } else if (band.right.top === undefined) {
+                Object.assign(band.right, { top: band.left.top, bottom: band.left.bottom });
+            }
         });
     }
 
@@ -340,42 +380,7 @@ window.ppSankeyLayout = (function () {
             };
         });
 
-        // at each block the bands are in the order of the blocks they lead to, the open one is the last
-        const ends = new Map();
-        bands.forEach(function (band, index) {
-            [['from', 'to', 'left', 'start'], ['to', 'from', 'right', 'end']].forEach(function (side) {
-                const node = band[side[0]];
-                const other = band[side[1]];
-                if (!node) {
-                    return;
-                }
-                if (!ends.has(node)) {
-                    ends.set(node, { left: [], right: [] });
-                }
-                ends.get(node)[side[2]].push({
-                    place: drawn[index][side[2]],
-                    amount: band[side[3]],
-                    height: other ? other.place.top : Infinity,
-                });
-            });
-        });
-        ends.forEach(function (sides, node) {
-            [sides.left, sides.right].forEach(function (side) {
-                side.sort(function (a, b) {
-                    return a.height === b.height ? 0 : a.height - b.height;
-                });
-                stack(node.place, side, scale);
-            });
-        });
-
-        // the end in the open is as wide as the one at the block
-        drawn.forEach(function (band) {
-            if (band.left.top === undefined) {
-                Object.assign(band.left, { top: band.right.top, bottom: band.right.bottom });
-            } else if (band.right.top === undefined) {
-                Object.assign(band.right, { top: band.left.top, bottom: band.left.bottom });
-            }
-        });
+        placeEnds(bands, drawn, scale);
 
         return { blocks: blocks, bands: drawn, lines: data.lines ? linesOf(data, nodes.byId, area) : [] };
     }

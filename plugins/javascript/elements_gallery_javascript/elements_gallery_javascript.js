@@ -5,8 +5,9 @@
  *
  * It shows that every element can be used from a JavaScript plugin, through
  * the functions of "ppRender" (plugins/shared/javascript/render/elements.js). The data
- * is made up; only the format of numbers is read from the input, the global
- * "ppInput". There is nothing to calculate, so the script is rendering only.
+ * is made up; of the input, the global "ppInput", only the format of numbers,
+ * the language and the name of the theme are read. There is nothing to
+ * calculate, so the script is rendering only.
  */
 (function () {
     'use strict';

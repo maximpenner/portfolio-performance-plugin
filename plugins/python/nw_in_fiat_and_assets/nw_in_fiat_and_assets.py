@@ -10,7 +10,8 @@ The work is done in three stages:
 2. calculating  calculating/     the net worth and the price of each asset, day by day
 3. rendering    rendering/       the figures as an HTML page, built with shared "render"
 
-"parse" and "render" are in plugins/shared/python and used by several plugins.
+"parse", "calculate" and "render" are in plugins/shared/python and used by
+several plugins.
 
 Which asset is shown is chosen in the page. The conversion is therefore done
 there, with the same split: calculating/conversion.js and rendering/page.js.

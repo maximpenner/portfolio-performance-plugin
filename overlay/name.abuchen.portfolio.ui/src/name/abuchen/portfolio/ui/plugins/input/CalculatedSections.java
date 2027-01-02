@@ -8,7 +8,6 @@ import static name.abuchen.portfolio.ui.plugins.input.JsonValues.quote;
 import static name.abuchen.portfolio.ui.plugins.input.JsonValues.ratio;
 import static name.abuchen.portfolio.ui.plugins.input.JsonValues.shares;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -311,11 +310,9 @@ import name.abuchen.portfolio.util.Interval;
             JsonArray rates = new JsonArray();
             for (ExchangeRate rate : series.getRates())
             {
-                BigDecimal value = rate.getValue();
-
                 JsonArray pair = new JsonArray();
                 pair.add(date(rate.getTime()));
-                pair.add(decimal(value));
+                pair.add(decimal(rate.getValue()));
                 rates.add(pair);
             }
             json.add("rates", rates);

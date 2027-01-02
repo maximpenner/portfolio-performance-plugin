@@ -5,8 +5,8 @@ that point to each other. The section "transactions" of the document already
 has one entry per event; nothing is merged here.
 """
 
-from datetime import date, datetime
-from typing import Any, Mapping, Optional, Tuple
+from datetime import datetime
+from typing import Any, Mapping, Tuple
 
 from .errors import UnsupportedInput
 from .model import (
@@ -61,7 +61,7 @@ def _transaction(
         shares=to_decimal(entry.get("shares")),
         target_amount=_money(target_amount) if target_amount else None,
         units=tuple(_unit(unit) for unit in entry.get("units", [])),
-        ex_date=_ex_date(entry),
+        ex_date=to_date(entry.get("exDate")),
         note=entry.get("note") or None,
         source=entry.get("source") or None,
         dangling=tuple(name for name, (uuid, known) in references.items() if uuid and uuid not in known),
@@ -87,10 +87,6 @@ def _date_time(entry: Entry) -> datetime:
     return found
 
 
-def _ex_date(entry: Entry) -> Optional[date]:
-    return to_date(entry.get("exDate"))
-
-
 def _money(entry: Entry) -> Money:
     return Money(to_decimal(entry["amount"]), entry["currency"])
 
@@ -108,7 +104,7 @@ def _unit(unit: Mapping[str, Any]) -> Unit:
 
     return Unit(
         kind=kind,
-        amount=Money(to_decimal(unit["amount"]["amount"]), unit["amount"]["currency"]),
-        forex=Money(to_decimal(forex["amount"]), forex["currency"]) if forex else None,
+        amount=_money(unit["amount"]),
+        forex=_money(forex) if forex else None,
         exchange_rate=to_decimal(unit.get("exchangeRate")),
     )

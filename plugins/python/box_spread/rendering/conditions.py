@@ -13,7 +13,6 @@ _FIGURES = (
     ("multiplier", labels.MULTIPLIER, labels.MULTIPLIER_HINT),
     ("fees", labels.FEES, labels.FEES_HINT),
 )
-_TEXTS = (("currency", labels.CURRENCY, labels.CURRENCY_HINT),)
 _DAYS = (
     ("start", labels.START, labels.START_HINT),
     ("expiry", labels.EXPIRY, labels.EXPIRY_HINT),
@@ -33,7 +32,6 @@ def conditions(example: Conditions, formatter: Formatter) -> Markup:
         "fillPrice": example.fill_price,
         "priceStep": example.price_step,
     }
-    texts = {"currency": example.currency}
     days = {"start": example.start, "expiry": example.expiry}
 
     def figure(name: str) -> Markup:
@@ -41,20 +39,19 @@ def conditions(example: Conditions, formatter: Formatter) -> Markup:
             value=formatter.plain(values[name]), numeric=True, id=_id(name), data_loan_figure=name
         )
 
-    def text(name: str) -> Markup:
-        return text_input(value=texts[name], id=_id(name), data_loan_text=name)
-
     def day(name: str) -> Markup:
         # the browser shows a day in its own way; its value is always year-month-day
         return element(
             "input", type="date", value=days[name].isoformat(), class_="pp-input", id=_id(name), data_loan_day=name
         )
 
+    currency = text_input(value=example.currency, id=_id("currency"), data_loan_text="currency")
+
     return markup(
         heading(labels.CONDITIONS_HEADING, 2),
         fields(
             [(_id(name), label, figure(name), hint) for name, label, hint in _FIGURES]
-            + [(_id(name), label, text(name), hint) for name, label, hint in _TEXTS]
+            + [(_id("currency"), labels.CURRENCY, currency, labels.CURRENCY_HINT)]
             + [(_id(name), label, day(name), hint) for name, label, hint in _DAYS]
             + [(_id(name), label, figure(name), hint) for name, label, hint in _PRICES]
         ),

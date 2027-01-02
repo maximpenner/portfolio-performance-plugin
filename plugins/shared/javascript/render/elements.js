@@ -177,16 +177,16 @@
                 return node;
             }
 
-            function cells(tag, values) {
+            function rowOf(tag, values) {
                 return element('tr', '', columns.map((column, index) => cell(tag, column, values[index])));
             }
 
             const parts = [
-                element('thead', '', cells('th', columns.map((column) => column.label))),
-                element('tbody', '', rows.map((row) => cells('td', row)))
+                element('thead', '', rowOf('th', columns.map((column) => column.label))),
+                element('tbody', '', rows.map((row) => rowOf('td', row)))
             ];
             if (footer)
-                parts.push(element('tfoot', '', cells('td', footer)));
+                parts.push(element('tfoot', '', rowOf('td', footer)));
 
             return element('table', sortable ? 'pp-table pp-sortable' : 'pp-table', parts);
         },

@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
@@ -182,8 +183,7 @@ public final class PluginRegistry
         /** @return the list of the plugins that are not part of the overlay; null if there is none */
         public Path fileOfLocal()
         {
-            Path file = folder != null ? localFolder(folder).resolve(PLUGINS).resolve(LIST) : null;
-            return file != null && Files.isRegularFile(file) ? file : null;
+            return folder != null ? listOfLocal(folder) : null;
         }
     }
 
@@ -218,14 +218,8 @@ public final class PluginRegistry
          */
         private void add(Path file, String source) throws InvalidEntry
         {
-            JsonElement root = JsonFields.read(file);
-
-            if (!root.isJsonObject() || !root.getAsJsonObject().has(GROUPS)
-                            || !root.getAsJsonObject().get(GROUPS).isJsonArray())
-                throw new InvalidEntry(PluginMessages.ListNoGroups);
-
             int number = 0;
-            for (JsonElement element : root.getAsJsonObject().getAsJsonArray(GROUPS))
+            for (JsonElement element : JsonFields.list(JsonFields.read(file), GROUPS, PluginMessages.ListNoGroups))
             {
                 number++;
 
@@ -256,32 +250,24 @@ public final class PluginRegistry
             groups.add(group);
         }
 
-        /**
-         * @param folder
-         *            the folder of the list
-         */
-        private Group group(Path folder, JsonElement element, String source) throws InvalidEntry
+        private Group group(Path listFolder, JsonElement element, String source) throws InvalidEntry
         {
-            if (!element.isJsonObject())
-                throw new InvalidEntry(PluginMessages.ListEntryNoObject);
-
-            JsonObject group = element.getAsJsonObject();
+            JsonObject group = JsonFields.asObject(element);
 
             String displayName = JsonFields.text(group, DISPLAY_NAME, true);
             String description = JsonFields.text(group, "description", false);
-            if (!group.has(PLUGINS) || !group.get(PLUGINS).isJsonArray())
-                throw new InvalidEntry(PluginMessages.ListGroupNoPlugins);
+            JsonArray plugins = JsonFields.list(group, PLUGINS, PluginMessages.ListGroupNoPlugins);
 
             List<Entry> entries = new ArrayList<>();
             int number = 0;
 
-            for (JsonElement plugin : group.getAsJsonArray(PLUGINS))
+            for (JsonElement plugin : plugins)
             {
                 number++;
 
                 try
                 {
-                    entries.add(entry(folder, plugin));
+                    entries.add(entry(listFolder, plugin));
                 }
                 catch (InvalidEntry e)
                 {
@@ -372,7 +358,7 @@ public final class PluginRegistry
     public static Listing load()
     {
         Path folder = folder();
-        return folder != null ? load(folder) : listing(folder, List.of(), Status.NO_FOLDER, List.of());
+        return folder != null ? load(folder) : listing(null, List.of(), Status.NO_FOLDER, List.of());
     }
 
     /* package */ static Listing load(Path folder)
@@ -415,8 +401,7 @@ public final class PluginRegistry
         }
         catch (InvalidEntry e)
         {
-            noChoice = MessageFormat.format(PluginMessages.ListInFile, LOCAL + "/" + HiddenPlugins.FILE,
-                            e.getMessage());
+            noChoice = inChoiceFile(e);
         }
 
         Collector collector = new Collector(folder, local, hidden);
@@ -425,8 +410,8 @@ public final class PluginRegistry
 
         collector.add(folder.resolve(LIST), "");
 
-        Path other = local.resolve(PLUGINS).resolve(LIST);
-        if (Files.isRegularFile(other))
+        Path other = listOfLocal(folder);
+        if (other != null)
         {
             String name = LOCAL + "/" + PLUGINS + "/" + LIST;
 
@@ -466,8 +451,7 @@ public final class PluginRegistry
         }
         catch (InvalidEntry e)
         {
-            throw new IOException(MessageFormat.format(PluginMessages.ListInFile, LOCAL + "/" + HiddenPlugins.FILE,
-                            e.getMessage()), e);
+            throw new IOException(inChoiceFile(e), e);
         }
     }
 
@@ -499,6 +483,19 @@ public final class PluginRegistry
     /* package */ static Path localFolder(Path folder)
     {
         return folder.resolveSibling(LOCAL);
+    }
+
+    /** @return the list of the plugins that are not part of the overlay; null if there is none */
+    private static Path listOfLocal(Path folder)
+    {
+        Path file = localFolder(folder).resolve(PLUGINS).resolve(LIST);
+        return Files.isRegularFile(file) ? file : null;
+    }
+
+    /** What is wrong with the file that keeps which plugins the sidebar leaves out. */
+    private static String inChoiceFile(InvalidEntry e)
+    {
+        return MessageFormat.format(PluginMessages.ListInFile, LOCAL + "/" + HiddenPlugins.FILE, e.getMessage());
     }
 
     private static Listing listing(Path folder, List<Group> groups, Status status, List<String> problems)

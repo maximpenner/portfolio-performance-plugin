@@ -51,27 +51,19 @@ _REFERENCES = (Part.SECURITY, Part.PORTFOLIO, Part.ACCOUNT, Part.TARGET_PORTFOLI
 def check_form(transaction: Transaction, today: date) -> Iterator[Finding]:
     """What is wrong with the transaction, seen without the others."""
     unknown = tuple(part for part in _REFERENCES if part.value in transaction.dangling)
-    if unknown:
-        yield Finding(Check.UNKNOWN_REFERENCE, transaction, parts=unknown)
-
     # what refers to nothing of the file is listed above, not as missing
     missing = tuple(
         part for part in NEEDED[transaction.kind] if part not in unknown and not _value_of(transaction, part)
     )
-    if missing:
-        yield Finding(Check.MISSING_PART, transaction, parts=missing)
-
-    same = _same_accounts(transaction)
-    if same:
-        yield Finding(Check.SAME_ACCOUNT, transaction, parts=same)
-
-    below_zero = _below_zero(transaction)
-    if below_zero:
-        yield Finding(Check.BELOW_ZERO, transaction, parts=below_zero)
-
-    wrong_currency = _wrong_currencies(transaction)
-    if wrong_currency:
-        yield Finding(Check.WRONG_CURRENCY, transaction, parts=wrong_currency)
+    for check, parts in (
+        (Check.UNKNOWN_REFERENCE, unknown),
+        (Check.MISSING_PART, missing),
+        (Check.SAME_ACCOUNT, _same_accounts(transaction)),
+        (Check.BELOW_ZERO, _below_zero(transaction)),
+        (Check.WRONG_CURRENCY, _wrong_currencies(transaction)),
+    ):
+        if parts:
+            yield Finding(check, transaction, parts=parts)
 
     costs = fees_of(transaction) + taxes_of(transaction)
     # without fees and taxes there is nothing to be more than the amount, also not if that is below zero

@@ -176,7 +176,7 @@ class LanesTest(unittest.TestCase):
         self.assertAlmostEqual(z1["top"] - y1["bottom"], 10)
 
     def test_without_lanes_the_others_take_the_room(self):
-        x0, y0, x1, y1, _ = layout_of(2, self.BLOCKS, [])["blocks"]
+        x0, _, _, y1, _ = layout_of(2, self.BLOCKS, [])["blocks"]
 
         self.assertLess(y1["top"], x0["bottom"])
 
@@ -253,7 +253,7 @@ class LinesTest(unittest.TestCase):
     def test_in_lanes_they_are_level_and_above_the_name_of_the_next_group(self):
         names = ["x", "y", "z"]
         found = layout_of(2, self.BLOCKS, [], lanes=names, lines=names)
-        x0, y0, _, y1, z1 = found["blocks"]
+        x0, y0, _, _, z1 = found["blocks"]
 
         # three paddings between the groups: one above the line, and two below it for the name
         self.assertAlmostEqual(y0["top"] - x0["bottom"], 15)

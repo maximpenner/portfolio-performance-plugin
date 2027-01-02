@@ -25,7 +25,7 @@
  *
  *   element.show("2020-01-01", "2020-12-31")
  *
- * Needs pp-elements (script and style), pp-period-times.js and pp-period.css.
+ * Needs pp-elements.css, pp-period-times.js and pp-period.css.
  * Include this file at the end of <body>.
  */
 (function () {

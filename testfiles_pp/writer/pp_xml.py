@@ -12,13 +12,13 @@ the last character, so that reading and saving it there changes nothing:
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple, Union
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
 from xml.sax.saxutils import escape
 
-from .story import Booking, Depot, Kind, Story
+from .story import Booking, Depot, Kind, Security, Story
 
 # the version of the file format this is written in
 VERSION = 70
@@ -84,7 +84,9 @@ def to_xml(story: Story) -> str:
 def _client(story: Story) -> Node:
     ids = _Ids(story.file_name)
 
-    securities = {security.name: _security(story, security.name, ids) for security in story.securities}
+    securities = {
+        security.name: _security(security, story.quotes[security.name], ids) for security in story.securities
+    }
 
     account = Node("account")
     account_transactions: List[Node] = []
@@ -172,10 +174,7 @@ def _client(story: Story) -> Node:
     )
 
 
-def _security(story: Story, name: str, ids: "_Ids") -> Node:
-    security = next(security for security in story.securities if security.name == name)
-    quotes = sorted(story.quotes[name])
-
+def _security(security: Security, quotes: Iterable[Tuple[date, Decimal]], ids: "_Ids") -> Node:
     node = Node("security")
     node.add("uuid", ids.next())
     node.add("name", security.name)
@@ -185,7 +184,11 @@ def _security(story: Story, name: str, ids: "_Ids") -> Node:
     node.add("feed", "MANUAL")
     node.add(
         "prices",
-        Text("\n".join('<price t="%s" v="%d"/>' % (day.isoformat(), _units(price, 8)) for day, price in quotes)),
+        Text(
+            "\n".join(
+                '<price t="%s" v="%d"/>' % (day.isoformat(), _units(price, 8)) for day, price in sorted(quotes)
+            )
+        ),
     )
     node.add("attributes", Text("<map/>"))
     node.add("events", [])

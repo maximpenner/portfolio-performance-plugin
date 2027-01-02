@@ -7,13 +7,14 @@ the transactions that refer to it.
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable, Dict, Sequence, Tuple
+from typing import Any, Sequence, Tuple
 
 from parse import Transaction, UnitKind
 
 
 class Field(Enum):
-    """What can differ in a transaction, in the order in which it is shown."""
+    """What can differ in a transaction, in the order in which it is shown. The values name its attributes, except
+    for the three kinds of parts and the date."""
 
     KIND = "kind"
     DATE = "date"
@@ -33,24 +34,7 @@ class Field(Enum):
     SOURCE = "source"
 
 
-_VALUES: Dict[Field, Callable[[Transaction], Any]] = {
-    Field.KIND: lambda transaction: transaction.kind,
-    Field.DATE: lambda transaction: transaction.date_time,
-    Field.SECURITY: lambda transaction: transaction.security,
-    Field.SHARES: lambda transaction: transaction.shares,
-    Field.AMOUNT: lambda transaction: transaction.amount,
-    Field.TARGET_AMOUNT: lambda transaction: transaction.target_amount,
-    Field.FEES: lambda transaction: transaction.units_of(UnitKind.FEE),
-    Field.TAXES: lambda transaction: transaction.units_of(UnitKind.TAX),
-    Field.GROSS_VALUE: lambda transaction: transaction.units_of(UnitKind.GROSS_VALUE),
-    Field.PORTFOLIO: lambda transaction: transaction.portfolio,
-    Field.TARGET_PORTFOLIO: lambda transaction: transaction.target_portfolio,
-    Field.ACCOUNT: lambda transaction: transaction.account,
-    Field.TARGET_ACCOUNT: lambda transaction: transaction.target_account,
-    Field.EX_DATE: lambda transaction: transaction.ex_date,
-    Field.NOTE: lambda transaction: transaction.note,
-    Field.SOURCE: lambda transaction: transaction.source,
-}
+_UNITS = {Field.FEES: UnitKind.FEE, Field.TAXES: UnitKind.TAX, Field.GROSS_VALUE: UnitKind.GROSS_VALUE}
 
 # these are compared by what they refer to, whatever its name
 _REFERENCES = (Field.SECURITY, Field.PORTFOLIO, Field.TARGET_PORTFOLIO, Field.ACCOUNT, Field.TARGET_ACCOUNT)
@@ -102,7 +86,12 @@ def compare(before: Sequence[Transaction], now: Sequence[Transaction]) -> Change
 
 def value_of(field: Field, transaction: Transaction) -> Any:
     """What the transaction has in this field; None or an empty tuple if it has nothing."""
-    return _VALUES[field](transaction)
+    if field in _UNITS:
+        return transaction.units_of(_UNITS[field])
+    # with its time
+    if field is Field.DATE:
+        return transaction.date_time
+    return getattr(transaction, field.value)
 
 
 def _differences(before: Transaction, now: Transaction) -> Tuple[Field, ...]:

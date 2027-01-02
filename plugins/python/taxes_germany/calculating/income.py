@@ -4,12 +4,11 @@ They matter for the losses: a bank sets them off against every gain of the year,
 see ``loss_pots.js``. The tax on them is listed too, see ``events.js``.
 """
 
-from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from calculate import Currencies, fees_of, taxes_of
+from calculate import Currencies, Key, fees_of, taxes_of
 from parse import Portfolio, Transaction, TransactionKind
 
 from .accounts import is_booked_beside
@@ -44,7 +43,7 @@ def income_of(
 
     :param portfolios: those that ever held shares, in the order of the file
     """
-    held: Dict[Tuple[str, str], Decimal] = defaultdict(Decimal)
+    held: Dict[Key, Decimal] = {}
     steps = iter(booking.steps)
     step = next(steps, None)
     found: List[Income] = []
@@ -64,7 +63,7 @@ def income_of(
 
 
 def _portfolio_of(
-    transaction: Transaction, portfolios: Sequence[Portfolio], held: Dict[Tuple[str, str], Decimal]
+    transaction: Transaction, portfolios: Sequence[Portfolio], held: Dict[Key, Decimal]
 ) -> Optional[Portfolio]:
     """The securities account that uses the cash account; among several of them the one with the most shares."""
     using = [portfolio for portfolio in portfolios if is_booked_beside(transaction, portfolio)]

@@ -146,8 +146,9 @@ window.transactionRows = (function () {
             // a match inside the one before it is marked already
             if (end <= done)
                 continue;
-            parts.push(cell.text.slice(done, Math.max(start, done)));
-            parts.push(element('mark', 'fuzzy-search-match', cell.text.slice(Math.max(start, done), end)));
+            const from = Math.max(start, done);
+            parts.push(cell.text.slice(done, from));
+            parts.push(element('mark', 'fuzzy-search-match', cell.text.slice(from, end)));
             done = end;
         }
         parts.push(cell.text.slice(done));

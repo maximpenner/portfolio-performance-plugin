@@ -6,7 +6,6 @@ import java.util.Comparator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import name.abuchen.portfolio.ui.plugins.PluginMessages;
@@ -83,11 +82,7 @@ import name.abuchen.portfolio.ui.plugins.input.PluginInput;
 
         try
         {
-            JsonElement root = JsonFields.read(file);
-            if (!root.isJsonObject())
-                throw new InvalidEntry(PluginMessages.ListEntryNoObject);
-
-            return of(root.getAsJsonObject(), VERSION);
+            return of(JsonFields.asObject(JsonFields.read(file)), VERSION);
         }
         catch (InvalidEntry e)
         {

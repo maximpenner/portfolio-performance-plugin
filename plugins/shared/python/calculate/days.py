@@ -21,10 +21,11 @@ def days_of(transactions: Iterable[Transaction]) -> Tuple[Tuple[date, ...], Opti
 
     first, last = min(booked), max(booked)
     count = (last - first).days + 1
-    start = last - timedelta(days=min(count, MOST_DAYS) - 1)
+    shown = min(count, MOST_DAYS)
+    start = last - timedelta(days=shown - 1)
 
     return (
-        tuple(start + timedelta(days=index) for index in range(min(count, MOST_DAYS))),
+        tuple(start + timedelta(days=index) for index in range(shown)),
         first if count > MOST_DAYS else None,
     )
 

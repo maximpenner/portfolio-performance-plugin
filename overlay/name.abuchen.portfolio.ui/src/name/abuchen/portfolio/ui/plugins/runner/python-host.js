@@ -64,7 +64,7 @@
         library: bytesOf('pp-python-library'),
         lock: textOf('pp-pyodide-lock'),
         // what runs a script inside of Python
-        frame: textOf('pp-run-plugin')
+        runPlugin: textOf('pp-run-plugin')
     };
 
     /**

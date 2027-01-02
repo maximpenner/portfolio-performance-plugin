@@ -181,12 +181,18 @@ public final class SandboxPage
     /** @return the content of a file next to a class */
     public static String resource(Class<?> owner, String name) throws IOException
     {
+        return new String(resourceBytes(owner, name), StandardCharsets.UTF_8);
+    }
+
+    /** @return the bytes of a file next to a class */
+    public static byte[] resourceBytes(Class<?> owner, String name) throws IOException
+    {
         try (InputStream stream = owner.getResourceAsStream(name))
         {
             if (stream == null)
                 throw new IOException("Missing resource: " + name);
 
-            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            return stream.readAllBytes();
         }
     }
 }

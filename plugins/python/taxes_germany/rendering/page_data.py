@@ -219,15 +219,22 @@ def _year(held: YearHeld, security: Security, places: Mapping[str, int]) -> List
     return [places[row_id(held.year, held.portfolio, security)], held.months]
 
 
-def _sale(sale: PastSale, places: Mapping[str, int], formatter: Formatter) -> Dict[str, Any]:
-    transaction = sale.transaction
-
+def _event(transaction: Transaction, formatter: Formatter) -> Dict[str, Any]:
+    """What a sale and an income have in common."""
     return {
         "id": transaction.uuid,
         "year": transaction.date.year,
         "day": transaction.date.isoformat(),
         "date": formatter.date(transaction.date),
         "kind": cells.kind(transaction),
+    }
+
+
+def _sale(sale: PastSale, places: Mapping[str, int], formatter: Formatter) -> Dict[str, Any]:
+    transaction = sale.transaction
+
+    return {
+        **_event(transaction, formatter),
         "portfolio": transaction.portfolio.uuid,
         "security": transaction.security.uuid,
         # of one share, in the currency of the file
@@ -243,11 +250,7 @@ def _income(income: Income, formatter: Formatter) -> Dict[str, Any]:
     transaction = income.transaction
 
     return {
-        "id": transaction.uuid,
-        "year": transaction.date.year,
-        "day": transaction.date.isoformat(),
-        "date": formatter.date(transaction.date),
-        "kind": cells.kind(transaction),
+        **_event(transaction, formatter),
         "portfolio": income.portfolio.uuid,
         # null: interest
         "security": transaction.security.uuid if transaction.security else None,

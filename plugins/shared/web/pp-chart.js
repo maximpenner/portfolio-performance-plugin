@@ -232,9 +232,10 @@
         const decimals = Number.isInteger(axis.decimals) ? axis.decimals : 2;
 
         function number(value, places) {
-            const parts = Math.abs(value).toFixed(places).split('.');
+            const fixed = Math.abs(value).toFixed(places);
+            const parts = fixed.split('.');
             const whole = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, groupingSeparator);
-            const sign = value < 0 && Number(Math.abs(value).toFixed(places)) !== 0 ? '-' : '';
+            const sign = value < 0 && Number(fixed) !== 0 ? '-' : '';
             return sign + whole + (parts[1] ? decimalSeparator + parts[1] : '');
         }
 
@@ -300,6 +301,11 @@
         return result;
     }
 
+    /** A value that is missing counts as zero. */
+    function sumOf(values) {
+        return values.reduce((sum, value) => sum + (value || 0), 0);
+    }
+
     /**
      * What is drawn: the categories and the series, cut down to what the
      * colors allow.
@@ -323,7 +329,7 @@
 
             if (series.length && categories.length > colors.length) {
                 const kept = colors.length - 1;
-                const rest = series[0].values.slice(kept).reduce((sum, value) => sum + (value || 0), 0);
+                const rest = sumOf(series[0].values.slice(kept));
                 categories = categories.slice(0, kept).concat(labels.other);
                 series[0].values = series[0].values.slice(0, kept).concat(rest);
             }
@@ -336,23 +342,30 @@
             entry.color = entry.color || colors[index];
         });
 
-        return { categories: categories, series: series, note: note, isRound: isRound };
+        return {
+            categories: categories,
+            series: series,
+            note: note,
+            isRound: isRound,
+            // of a pie: what its slices are shares of
+            total: isRound && series.length ? sumOf(series[0].values) : 0,
+        };
     }
 
     /**
      * How far the right axis reaches.
      *
-     * @param {Array<object>} series - those of the right axis
+     * @param {Array<number|null>} values - of all series of the right axis
      * @param {boolean} startAtZero - from zero on, or below it if there is a negative value
      * @returns {{min: number, max: number}|null} null if they have no value
      */
-    function reachOf(series, startAtZero) {
+    function reachOf(values, startAtZero) {
         let lowest = Infinity;
         let highest = -Infinity;
-        series.forEach((entry) => entry.values.filter((value) => value !== null).forEach((value) => {
+        values.filter((value) => value !== null).forEach((value) => {
             lowest = Math.min(lowest, value);
             highest = Math.max(highest, value);
-        }));
+        });
         if (lowest > highest) {
             return null;
         }
@@ -372,9 +385,9 @@
      * @param {{from: number, to: number}|null} range - the categories that are shown
      */
     function reachOnRight(config, data, range) {
-        const reach = reachOf(data.series.filter((entry) => entry.isRight).map((entry) => ({
-            values: window.ppChartRange.shown(entry.values, range),
-        })), Boolean(config.startAtZero));
+        const shown = data.series.filter((entry) => entry.isRight)
+            .flatMap((entry) => window.ppChartRange.shown(entry.values, range));
+        const reach = reachOf(shown, Boolean(config.startAtZero));
 
         // an axis is hidden together with its lines, and without a value
         return reach === null ? { display: false } : Object.assign(reach, { display: 'auto' });
@@ -582,9 +595,13 @@
 
         /** The lines whose series is shown, with their ends in pixels; of each what is inside the chart. */
         function linesIn(chart) {
-            return lines.filter((line) => chart.data.datasets[line.series || 0]
-                && chart.isDatasetVisible(line.series || 0)).flatMap((line) => {
-                const values = chart.scales[chart.data.datasets[line.series || 0].yAxisID];
+            return lines.flatMap((line) => {
+                const series = line.series || 0;
+                if (!chart.data.datasets[series] || !chart.isDatasetVisible(series)) {
+                    return [];
+                }
+
+                const values = chart.scales[chart.data.datasets[series].yAxisID];
                 const placeOf = (end) => ({
                     x: chart.scales.x.getPixelForValue(end.at),
                     y: values.getPixelForValue(end.value),
@@ -834,17 +851,61 @@
         };
     }
 
+    /** Zooming in with the left mouse button, and moving the part that is shown with the middle one. */
+    function zoomOf(theme, isLine, calls) {
+        return {
+            zoom: {
+                mode: 'x',
+                drag: {
+                    enabled: true,
+                    threshold: SHORTEST_DRAG,
+                    backgroundColor: theme.marked,
+                    borderColor: theme.text,
+                    borderWidth: 1,
+                },
+                onZoom: calls.zoomed,
+                onZoomComplete: calls.ended,
+            },
+            // as long as all of the chart is shown there is nowhere to move to
+            pan: {
+                enabled: true,
+                mode: 'x',
+                button: 'middle',
+                threshold: SHORTEST_DRAG,
+                onPan: calls.moved,
+                onPanComplete: calls.ended,
+            },
+            // a line needs two points; a single group of bars can be looked at
+            limits: isLine ? { x: { min: 'original', max: 'original', minRange: 1 } } : {},
+        };
+    }
+
+    /** The second axis of values, on the right. */
+    function rightAxisOf(config, data, theme, format) {
+        const right = valueAxis(config.rightAxis.label, config.rightAxis.unit, theme, format);
+        // no mark at the two ends, which are no round figures
+        right.ticks.includeBounds = false;
+
+        return Object.assign(right, reachOnRight(config, data, null), {
+            axis: 'y',
+            position: 'right',
+            // one grid, that of the left axis
+            grid: { display: false },
+            // the library ends an axis at its first and its last mark, which would cut off the lines
+            afterBuildTicks: function (axis) {
+                Object.assign(axis, { min: axis.options.min, max: axis.options.max });
+            },
+        });
+    }
+
     /**
      * @param {{left: object, right: object}} formats - of the figures of the two axes
      * @param {{zoomed: function(), moved: function(), ended: function()}} calls - "zoomed" and "moved" when
      *        another part of the chart is shown, "ended" when the mouse is done with it
      */
     function optionsOf(config, data, theme, formats, calls) {
-        const total = data.isRound && data.series.length
-            ? data.series[0].values.reduce((sum, value) => sum + (value || 0), 0)
-            : 0;
-
         const isLine = config.type === 'line';
+        const isBar = config.type === 'bar';
         const hasNotes = isLine && Boolean((config.marks || []).length || (config.lines || []).length);
         const key = isLine ? 'line' : 'rectRounded';
 
@@ -893,7 +954,7 @@
                             const format = data.series[item.datasetIndex].isRight ? formats.right : formats.left;
                             const value = data.isRound ? item.parsed : item.parsed.y;
                             const name = data.isRound ? item.label : item.dataset.label;
-                            const share = data.isRound && total > 0 ? ' (' + format.percent(value / total) + ')' : '';
+                            const share = data.total > 0 ? ' (' + format.percent(value / data.total) + ')' : '';
                             return ' ' + format.value(value) + share + (name ? '  ' + name : '');
                         },
                     },
@@ -924,62 +985,25 @@
 
         options.scales = {
             x: {
-                stacked: config.type === 'bar' && Boolean(config.stacked),
+                stacked: isBar && Boolean(config.stacked),
                 title: axisTitle(config.xLabel, null, theme),
                 grid: { display: false },
                 border: { color: theme.axis },
                 ticks: { color: theme.muted, maxRotation: 0, autoSkipPadding: 12 },
             },
             y: Object.assign(valueAxis(config.yLabel, config.unit, theme, formats.left), {
-                stacked: config.type === 'bar' && Boolean(config.stacked),
+                stacked: isBar && Boolean(config.stacked),
                 // the length of a bar is its value, so bars start at zero
-                beginAtZero: config.type === 'bar' || Boolean(config.startAtZero),
+                beginAtZero: isBar || Boolean(config.startAtZero),
             }),
         };
 
-        options.plugins.zoom = {
-            zoom: {
-                mode: 'x',
-                drag: {
-                    enabled: true,
-                    threshold: SHORTEST_DRAG,
-                    backgroundColor: theme.marked,
-                    borderColor: theme.text,
-                    borderWidth: 1,
-                },
-                onZoom: calls.zoomed,
-                onZoomComplete: calls.ended,
-            },
-            // as long as all of the chart is shown there is nowhere to move to
-            pan: {
-                enabled: true,
-                mode: 'x',
-                button: 'middle',
-                threshold: SHORTEST_DRAG,
-                onPan: calls.moved,
-                onPanComplete: calls.ended,
-            },
-            // a line needs two points; a single group of bars can be looked at
-            limits: isLine ? { x: { min: 'original', max: 'original', minRange: 1 } } : {},
-        };
+        options.plugins.zoom = zoomOf(theme, isLine, calls);
 
         if (data.series.some((entry) => entry.isRight)) {
-            const right = valueAxis(config.rightAxis.label, config.rightAxis.unit, theme, formats.right);
-            // no mark at the two ends, which are no round figures
-            right.ticks.includeBounds = false;
-
             // an axis is hidden together with its lines
             options.scales.y.display = 'auto';
-            options.scales.right = Object.assign(right, reachOnRight(config, data, null), {
-                axis: 'y',
-                position: 'right',
-                // one grid, that of the left axis
-                grid: { display: false },
-                // the library ends an axis at its first and its last mark, which would cut off the lines
-                afterBuildTicks: function (axis) {
-                    Object.assign(axis, { min: axis.options.min, max: axis.options.max });
-                },
-            });
+            options.scales.right = rightAxisOf(config, data, theme, formats.right);
         }
 
         return options;
@@ -995,10 +1019,6 @@
         const table = create('table', 'pp-table');
         const head = table.appendChild(create('thead')).appendChild(create('tr'));
         const body = table.appendChild(create('tbody'));
-
-        const total = data.isRound && data.series.length
-            ? data.series[0].values.reduce((sum, value) => sum + (value || 0), 0)
-            : 0;
 
         head.appendChild(create('th', '', labels.category));
         data.series.forEach((entry) => head.appendChild(create('th', 'pp-number', entry.label)));
@@ -1017,7 +1037,7 @@
             });
             if (data.isRound) {
                 const value = data.series[0].values[index];
-                const share = total > 0 && value !== null ? formats.left.percent(value / total) : '';
+                const share = data.total > 0 && value !== null ? formats.left.percent(value / data.total) : '';
                 row.appendChild(create('td', 'pp-number', share));
             }
         });
@@ -1057,8 +1077,9 @@
             }
 
             if (typeof window.Chart !== 'function') {
-                this.appendChild(create('div', 'pp-notice pp-notice-error', this.labels.missingLibrary));
-                this.plot = this.lastChild;
+                this.plot = this.appendChild(
+                    create('div', 'pp-notice pp-notice-error', this.labels.missingLibrary)
+                );
                 return;
             }
 

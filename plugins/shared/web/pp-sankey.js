@@ -138,6 +138,11 @@
         };
     }
 
+    /** From the left side of one column to that of the next. */
+    function stepOf(area, count) {
+        return count > 1 ? (area.right - area.left - area.blockWidth) / (count - 1) : 0;
+    }
+
     /** The outline of a band: level at both ends, with a bend between them. */
     function outline(band) {
         const a = band.left;
@@ -151,7 +156,7 @@
 
     /** A line between two groups, from one side of the diagram to the other. */
     function separator(heights, area, width) {
-        const step = heights.length > 1 ? (area.right - area.left - area.blockWidth) / (heights.length - 1) : 0;
+        const step = stepOf(area, heights.length);
         return heights.reduce(function (path, y, column) {
             const x = area.left + column * step;
             const before = x - step + area.blockWidth;
@@ -401,7 +406,7 @@
         /** The names of the groups, and those of the blocks: where something appears first, and in the last column. */
         drawNames(svg, places, area) {
             const columns = this.config.columns.length;
-            const step = columns > 1 ? (area.right - area.left - area.blockWidth) / (columns - 1) : RIGHT;
+            const step = columns > 1 ? stepOf(area, columns) : RIGHT;
             const seen = new Set();
 
             this.ordered.blocks.forEach((entry, index) => {
@@ -446,7 +451,7 @@
 
         drawHeader(svg, area) {
             const count = this.config.columns.length;
-            const step = count > 1 ? (area.right - area.left - area.blockWidth) / (count - 1) : 0;
+            const step = stepOf(area, count);
 
             this.config.columns.forEach((name, column) => {
                 const x = area.left + column * step + area.blockWidth / 2;

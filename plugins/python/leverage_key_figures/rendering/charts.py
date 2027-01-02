@@ -1,6 +1,6 @@
 """The three charts. They are made without figures; ``figure_cells.js`` hands them theirs."""
 
-from typing import Optional, Sequence
+from typing import Sequence
 
 from parse import Format
 from render import ChartSeries, Markup, chart, element, markup, paragraph
@@ -60,7 +60,7 @@ def _chart(
     x_label: str,
     y_label: str,
     number_format: Format,
-    categories: Optional[Sequence[str]] = None,
+    categories: Sequence[str] = (),
     stacked: bool = False,
 ) -> Markup:
     """
@@ -75,7 +75,7 @@ def _chart(
         "div",
         chart(
             kind,
-            categories=categories or [],
+            categories=categories,
             series=[ChartSeries(label, []) for label in series],
             title=title,
             x_label=x_label,

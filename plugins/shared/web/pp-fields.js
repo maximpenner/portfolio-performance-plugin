@@ -201,6 +201,11 @@ window.ppFields = function (options) {
         );
     }
 
+    /** What was kept for a field with a text, as it stands in the field. */
+    function asText(value) {
+        return typeof value === 'string' ? value : '';
+    }
+
     /** A field for a text. Any text counts, also none. */
     function text(input, name, standard) {
         return field(
@@ -210,9 +215,7 @@ window.ppFields = function (options) {
             function (typed) {
                 return typed.trim();
             },
-            function (value) {
-                return typeof value === 'string' ? value : '';
-            }
+            asText
         );
     }
 
@@ -225,9 +228,7 @@ window.ppFields = function (options) {
             function (typed) {
                 return DAY.test(typed) ? typed : null;
             },
-            function (value) {
-                return typeof value === 'string' ? value : '';
-            }
+            asText
         );
     }
 

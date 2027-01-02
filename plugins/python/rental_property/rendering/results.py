@@ -4,7 +4,7 @@ Every figure is an empty cell, every chart is made without figures and the
 table without rows: ``cells.js`` fills them.
 """
 
-from typing import Optional, Sequence, Tuple
+from typing import Sequence, Tuple
 
 from parse import Format
 from render import (
@@ -204,7 +204,7 @@ def _chart(
     series: Sequence[str],
     number_format: Format,
     currency: str,
-    x_label: Optional[str] = None,
+    x_label: str = labels.YEAR_AXIS,
     stacked: bool = False,
 ) -> Markup:
     """
@@ -218,7 +218,7 @@ def _chart(
             categories=[],
             series=[ChartSeries(label, []) for label in series],
             title=title,
-            x_label=x_label or labels.YEAR_AXIS,
+            x_label=x_label,
             y_label=labels.AMOUNT,
             unit=currency,
             number_format=number_format,

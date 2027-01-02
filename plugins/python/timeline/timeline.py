@@ -10,7 +10,8 @@ The work is done in three stages:
 2. calculating  calculating/     the transactions in order, with their fees and taxes
 3. rendering    rendering/       the two tabs as an HTML page, built with shared "render"
 
-"parse" and "render" are in plugins/shared/python and used by several plugins.
+"parse", "calculate" and "render" are in plugins/shared/python and used by
+several plugins.
 """
 
 import sys

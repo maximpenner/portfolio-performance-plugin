@@ -20,6 +20,7 @@ from calculating import Results
 from . import labels
 from .figures import (
     account_id,
+    account_line,
     accounts_in,
     figure,
     introduction,
@@ -48,17 +49,11 @@ def exemption_tab(results: Results, this_year: int, formatter: Formatter) -> Mar
         years = years_of[held.uuid]
 
         return section(
-            markup(
-                held.name,
-                # one element: the line of a section leaves room between two
-                element(
-                    "span",
-                    sums(
-                        sum_of(labels.ORDER_USED_IN % this_year, now, "exempted", currency),
-                        sum_of(labels.ORDER_LEFT, now, "orderLeft", currency),
-                    ),
-                    element("span", labels.SEPARATOR, labels.ABROAD, data_tax_abroad=held.uuid, hidden=True),
-                    class_="pp-muted",
+            account_line(
+                held,
+                sums(
+                    sum_of(labels.ORDER_USED_IN % this_year, now, "exempted", currency),
+                    sum_of(labels.ORDER_LEFT, now, "orderLeft", currency),
                 ),
             ),
             scrolling(

@@ -59,8 +59,10 @@ def render_page(results: Results, gui: Gui) -> str:
 
 
 def _content(results: Results, gui: Gui) -> List[Any]:
-    notices = [notice(labels.NOT_COUNTED % ", ".join(results.not_counted), kind="warning")]
-    notices = notices if results.not_counted else []
+    notices = []
+    if results.not_counted:
+        notices.append(notice(labels.NOT_COUNTED % ", ".join(results.not_counted), kind="warning"))
+
     if not results.flows:
         return [*notices, paragraph(labels.NO_TRANSACTIONS, muted=True)]
 

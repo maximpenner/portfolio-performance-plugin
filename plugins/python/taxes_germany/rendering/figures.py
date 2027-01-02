@@ -8,7 +8,7 @@ interest.
 
 from typing import Sequence, Tuple, Union
 
-from parse import Security
+from parse import Portfolio, Security
 from render import Markup, element, key_values, markup, notice, paragraph
 
 from calculating.lump_sum import Year
@@ -37,6 +37,20 @@ def figure(row_id: str, name: str) -> Markup:
     :param name: a field of its results, see ``results.js``
     """
     return element("span", labels.MISSING, data_tax_row=row_id, data_tax=name)
+
+
+def account_line(held: Portfolio, figures_of_year: Markup) -> Markup:
+    """What stands in the line of the section of a securities account. The script says whether it is abroad."""
+    return markup(
+        held.name,
+        # one element: the line of a section leaves room between two
+        element(
+            "span",
+            figures_of_year,
+            element("span", labels.SEPARATOR, labels.ABROAD, data_tax_abroad=held.uuid, hidden=True),
+            class_="pp-muted",
+        ),
+    )
 
 
 def year_id(year: int) -> str:

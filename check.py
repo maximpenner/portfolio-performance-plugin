@@ -39,7 +39,7 @@ import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Dict, Iterator, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 ROOT = Path(__file__).resolve().parent
 PLUGINS = ROOT / "plugins"
@@ -93,8 +93,12 @@ VERSION = re.compile(r"(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0
 Problems = List[str]
 
 
+def read_json(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def listed_groups() -> List[Dict]:
-    return json.loads((PLUGINS / "plugins.json").read_text(encoding="utf-8"))["groups"]
+    return read_json(PLUGINS / "plugins.json")["groups"]
 
 
 def folders_of(group: Dict) -> List[str]:
@@ -116,7 +120,7 @@ def name_of(folder: str) -> str:
 def settings_of(folder: str) -> Dict:
     """The common settings of a plugin; empty if there are none. check_plugin_list() reports what is wrong."""
     try:
-        settings = json.loads((PLUGINS / folder / SETTINGS_FILE).read_text(encoding="utf-8"))
+        settings = read_json(PLUGINS / folder / SETTINGS_FILE)
     except (OSError, ValueError):
         return {}
     common = settings.get(COMMON) if isinstance(settings, dict) else None
@@ -124,7 +128,7 @@ def settings_of(folder: str) -> Dict:
 
 
 def settings_schema() -> Dict:
-    return json.loads(SETTINGS_SCHEMA.read_text(encoding="utf-8"))
+    return read_json(SETTINGS_SCHEMA)
 
 
 def relative(path: Path) -> str:
@@ -203,7 +207,7 @@ def check_settings(folder: str) -> Problems:
     """
     file = PLUGINS / folder / SETTINGS_FILE
     try:
-        settings = json.loads(file.read_text(encoding="utf-8"))
+        settings = read_json(file)
     except (OSError, ValueError) as error:
         return ["%s cannot be read: %s" % (relative(file), error)]
 
@@ -241,7 +245,7 @@ def check_input_version(plugin: Dict) -> Problems:
 
 
 def input_version() -> str:
-    return json.loads(INPUT_SCHEMA.read_text(encoding="utf-8"))["properties"]["apiVersion"]["const"]
+    return read_json(INPUT_SCHEMA)["properties"]["apiVersion"]["const"]
 
 
 def fits(version: Tuple[int, ...], needed: Tuple[int, ...]) -> bool:
@@ -278,7 +282,7 @@ def check_version() -> Problems:
 def shared_facts() -> Dict:
     """What the shared files say about themselves; empty if that cannot be read."""
     try:
-        content = json.loads(SHARED_VERSION_FILE.read_text(encoding="utf-8"))
+        content = read_json(SHARED_VERSION_FILE)
     except (OSError, ValueError):
         return {}
     return content if isinstance(content, dict) else {}
@@ -359,7 +363,7 @@ def check_readme_table() -> Problems:
 def check_assets() -> Problems:
     """Every file of a graphical element that assets.json names."""
     web = PLUGINS / "shared" / "web"
-    manifest = json.loads((web / "assets.json").read_text(encoding="utf-8"))
+    manifest = read_json(web / "assets.json")
 
     problems = []
     for group in [manifest["always"]] + list(manifest["elements"].values()):

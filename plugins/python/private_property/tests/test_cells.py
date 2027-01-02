@@ -149,7 +149,7 @@ class TypingTest(unittest.TestCase):
         self.assertEqual(later["notices"], [])
 
     def test_the_years_until_free_of_debt_set_the_loan(self):
-        opened, typed, none = pages_of(render(), ("type", "debtFree", "20"), ("type", "debtFree", "0"))
+        _, typed, none = pages_of(render(), ("type", "debtFree", "20"), ("type", "debtFree", "0"))
 
         self.assertEqual(typed["texts"]["figures.debtFree"], "20 years")
         self.assertEqual(len(typed["tables"]["years"]), 20)

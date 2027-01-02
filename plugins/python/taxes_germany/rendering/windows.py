@@ -54,10 +54,7 @@ def _tranche(currency: str) -> Markup:
                 Column(labels.RECEIVED_IN),
                 Column(with_currency(labels.LUMP_SUM, currency), numeric=True),
                 Column(labels.PAID_IN),
-                *(
-                    Column(with_currency(label, currency), numeric=True)
-                    for label in (labels.TAX_OWED, labels.TAX_PAID, labels.OPEN)
-                ),
+                *_amounts((labels.TAX_OWED, labels.TAX_PAID, labels.OPEN), currency),
                 Column(labels.PAYMENT),
             ],
         ),

@@ -13,7 +13,8 @@ The work is done in three stages:
 2. calculating  calculating/     the tranches, the Vorabpauschale, the payments, the losses, the sales
 3. rendering    rendering/       the figures as an HTML page, built with shared "render"
 
-"parse" and "render" are in plugins/shared/python and used by several plugins.
+"parse", "calculate" and "render" are in plugins/shared/python and used by
+several plugins.
 
 What depends on what is entered in the page is calculated there, with the same
 split: the scripts are in the same three folders. rendering/page.py lists them.
