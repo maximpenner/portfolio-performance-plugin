@@ -60,7 +60,7 @@ for folder in (PLUGINS / "shared" / "python", PLUGINS / "shared" / "testing", TA
     sys.path.insert(0, str(folder))
 
 from page_scripts import ENGINE, run_scripts  # noqa: E402
-from parse import Document, TransactionKind, read_document  # noqa: E402
+from parse import Document, TransactionKind, UnsupportedInput, read_document  # noqa: E402
 
 from calculating import Results, calculate  # noqa: E402
 from calculating.lump_sum.rules import FundType  # noqa: E402
@@ -394,7 +394,7 @@ def verify(input_file: Path) -> bool:
     try:
         with open(input_file, encoding="utf-8") as stream:
             document = read_document(stream)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, UnsupportedInput) as error:
         print("%s\nFAILED cannot be read: %s" % (input_file, error))
         return False
 

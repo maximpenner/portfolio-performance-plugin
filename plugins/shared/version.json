@@ -1,5 +1,5 @@
 {
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "What plugins can use if they are not self-contained: parsing, calculating and rendering for Python and JavaScript, and the graphical elements.",
   "input_version": "0.1.0",
   "libraries": {
@@ -11,6 +11,13 @@
     "vis-timeline": "8.8.0"
   },
   "history": [
+    {
+      "version": "0.7.1",
+      "date": "2026-12-31",
+      "changes": [
+        "A page with a timeline has the styles of vis-timeline once: the script of the library adds them itself."
+      ]
+    },
     {
       "version": "0.7.0",
       "date": "2026-12-31",

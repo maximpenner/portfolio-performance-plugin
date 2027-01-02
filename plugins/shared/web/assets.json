@@ -6,7 +6,7 @@
   "elements": {
     "pp-timeline": {
       "mentionedAs": [".timeline("],
-      "styles": ["vendor/vis-timeline/vis-timeline-graph2d.min.css", "pp-timeline.css"],
+      "styles": ["pp-timeline.css"],
       "scripts": ["vendor/vis-timeline/vis-timeline-graph2d.min.js", "pp-timeline.js"]
     },
     "pp-chart": {

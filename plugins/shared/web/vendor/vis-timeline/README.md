@@ -15,11 +15,10 @@ Files taken from the package:
 | File here | Path in the package |
 |---|---|
 | `vis-timeline-graph2d.min.js` | `standalone/umd/vis-timeline-graph2d.min.js` |
-| `vis-timeline-graph2d.min.css` | `styles/vis-timeline-graph2d.min.css` |
 | `LICENSE.md`, `LICENSE.Apache-2.0.txt`, `LICENSE.MIT.txt` | same names |
 
-The "standalone" build contains the libraries vis-timeline depends on, so no
-further files are needed.
+The "standalone" build contains the libraries vis-timeline depends on, and
+adds its styles to the page itself, so no further files are needed.
 
 To update: download the new package, compare its checksum with the one the npm
 registry lists, replace the files above and update this table. Then check the

@@ -1,6 +1,7 @@
 /*
- * Look of <pp-timeline>. Loaded after the style of vis-timeline, whose colors
- * it replaces with the ones of Portfolio Performance (see pp-elements.css).
+ * Look of <pp-timeline>. It replaces the colors of vis-timeline with the ones
+ * of Portfolio Performance (see pp-elements.css). The script of the library
+ * adds the styles of the library, after these.
  */
 
 pp-timeline {

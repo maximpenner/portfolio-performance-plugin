@@ -120,7 +120,8 @@ def _run(script):
         runpy.run_path(script, run_name="__main__")
     except SystemExit as end:
         if end.code is None or isinstance(end.code, int):
-            return end.code or 0
+            # True and False are numbers as well, but JSON would not write them as such
+            return int(end.code or 0)
         print(end.code, file=sys.stderr)
         return 1
     except _TooMuchOutput:

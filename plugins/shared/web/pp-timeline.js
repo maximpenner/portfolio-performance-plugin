@@ -35,7 +35,7 @@
  * All texts are plain text, never HTML. "labels" is optional and replaces the
  * English texts in DEFAULT_LABELS.
  *
- * Needs vendor/vis-timeline and pp-elements (script and style of both) and
+ * Needs vendor/vis-timeline, pp-elements (script and style) and
  * pp-timeline.css. Include this file at the end of <body>.
  */
 (function () {

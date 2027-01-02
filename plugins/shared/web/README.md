@@ -67,8 +67,7 @@ page starts as it is written. See "Keeping how a page looks" in
 
 Order in the page:
 
-1. Styles in `<head>`: `pp-elements.css`,
-   `vendor/vis-timeline/vis-timeline-graph2d.min.css`, `pp-timeline.css`,
+1. Styles in `<head>`: `pp-elements.css`, `pp-timeline.css`,
    `pp-chart.css`, `pp-sankey.css`, `pp-period.css`.
 2. Scripts at the end of `<body>`, after the elements they act on:
    `pp-elements.js`, `vendor/vis-timeline/vis-timeline-graph2d.min.js`,
@@ -78,8 +77,8 @@ Order in the page:
    `vendor/d3-sankey/d3-sankey.min.js`, `pp-sankey-layout.js`,
    `pp-sankey-order.js`, `pp-sankey.js`, `pp-period-times.js`, `pp-period.js`.
 
-`pp-timeline.css` must come after the style of vis-timeline, whose colors it
-replaces. `pp-timeline.js` and `pp-chart.js` must come after the script of
+The script of vis-timeline adds the styles of the library to the page itself.
+`pp-timeline.js` and `pp-chart.js` must come after the script of
 their library, `pp-chart.js` also after `pp-chart-range.js`, and `pp-period.js`
 after `pp-period-times.js`. The plugin for zooming must come after Chart.js,
 d3-sankey after d3-array, and `pp-sankey.js` after both and after

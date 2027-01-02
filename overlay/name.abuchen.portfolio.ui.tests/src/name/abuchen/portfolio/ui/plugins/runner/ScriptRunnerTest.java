@@ -279,6 +279,13 @@ public class ScriptRunnerTest
     }
 
     @Test
+    public void testThatAnExitCodeCanBeTrueOrFalse()
+    {
+        assertThat(run("import sys\nsys.exit(True)").exitCode(), is(1));
+        assertThat(run("import sys\nsys.exit(False)").exitCode(), is(0));
+    }
+
+    @Test
     public void testThatAnErrorNamesFileAndLineOfTheScript()
     {
         Result result = run("def main():\n    raise ValueError('wrong')\nmain()");
