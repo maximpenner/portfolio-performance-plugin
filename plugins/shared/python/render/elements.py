@@ -530,6 +530,7 @@ def sankey(
     number_format: Any = None,
     height: Optional[int] = None,
     labels: Optional[Mapping[str, str]] = None,
+    lanes: Sequence[str] = (),
 ) -> Markup:
     """A Sankey diagram, with a table of the values of its blocks behind a button.
 
@@ -541,6 +542,8 @@ def sankey(
     :param height: of the drawing, in pixels; without it, it depends on the number of blocks
     :param labels: replacements for the English texts of the element, see
         ``DEFAULT_LABELS`` in ``plugins/shared/web/pp-sankey.js``
+    :param lanes: the groups from the top to the bottom, if each is to keep its place in all
+        columns, also where it does not need it
     """
     data: dict = {
         "columns": [str(column) for column in columns],
@@ -561,6 +564,8 @@ def sankey(
         data["height"] = height
     if labels:
         data["labels"] = dict(labels)
+    if lanes:
+        data["lanes"] = list(lanes)
 
     return element("pp-sankey", json_block(data))
 

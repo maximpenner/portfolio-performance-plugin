@@ -31,6 +31,7 @@ columns and accounts. **Show as table** shows the values of the blocks as a tabl
 | **Blocks show** | **Value on the day**, or **Amount paid**: what was paid for the shares that are there. A band is then as wide at one end as at the other. |
 | **Colors by** | **Security** or **Securities account**. The first eight have a color of their own, all others are gray. |
 | **Combine below** | A security that was below this part of everything at the end of every year is combined with the others like it, in each securities account as **Other**. 2 % at first. If there is only one such security, it is shown as it is. |
+| **Keep space of accounts** | Each account has a strip of its own across all years, as tall as it is in the year where it needs most. What it does not need of it stays empty. Not checked at first: the other accounts then move into the space that is free. |
 
 What was both bought and sold between two columns is in none of them. It is listed
 in the table below the diagram.

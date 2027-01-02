@@ -391,6 +391,10 @@ class SankeyTest(unittest.TestCase):
         self.assertEqual(("Title", "EUR", 2), (data["title"], data["unit"], data["decimals"]))
         self.assertEqual({"decimalSeparator": ",", "groupingSeparator": "."}, data["format"])
         self.assertNotIn("height", data)
+        self.assertNotIn("lanes", data)
+
+    def test_the_lanes_of_the_groups(self):
+        self.assertEqual(["B", "A"], self.data_of(sankey(["a"], [], [], lanes=("B", "A")))["lanes"])
 
     def test_page_brings_its_libraries_in_their_order(self):
         html = page("Title", sankey(["a"], [], []))

@@ -38,6 +38,7 @@
  *     "decimals": 2,
  *     "format": { "decimalSeparator": ".", "groupingSeparator": "," },
  *     "height": 480,
+ *     "lanes": [ "Depot A" ],
  *     "labels": { "showTable": "Show as table" }
  *   }
  *   </script>
@@ -49,7 +50,9 @@
  * of the group is written above them. "start" is the width of a band at its
  * block "from", and "end" the one at its block "to", both in the unit of the
  * values. A band leads to the next column only. All texts are plain text, never
- * HTML. "labels" replaces the English texts in DEFAULT_LABELS.
+ * HTML. With "lanes", the names of the groups from the top to the bottom, each
+ * group has a lane of its own across all columns, and what it does not need of it
+ * stays empty. "labels" replaces the English texts in DEFAULT_LABELS.
  *
  * A script of the page can have another diagram drawn: element.update(config),
  * with what the JSON block holds.
@@ -77,7 +80,7 @@
     // all in pixels
     const LOWEST = 420;
     const HIGHEST = 1100;
-    /** of the whole diagram for each block in the fullest column, if no height is given */
+    /** of the whole diagram for each block that needs room below the others, if no height is given */
     const ROOM_OF_A_BLOCK = 30;
     const BLOCK_WIDTH = 14;
     const PADDING = 9;
@@ -294,9 +297,7 @@
             }
 
             const columns = this.config.columns;
-            const fullest = Math.max.apply(null, columns.map(
-                (_, column) => this.config.blocks.filter((block) => block.column === column).length
-            ));
+            const fullest = window.ppSankeyLayout.mostBlocks(this.config);
             const height = this.config.height
                 || Math.min(HIGHEST, Math.max(LOWEST, HEADER + GROUP_ROOM + fullest * ROOM_OF_A_BLOCK));
             const width = Math.max(this.width, LEFT + (columns.length - 1) * CLOSEST_COLUMNS + BLOCK_WIDTH + RIGHT);

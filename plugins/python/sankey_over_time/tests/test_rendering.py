@@ -63,7 +63,8 @@ class PageTest(unittest.TestCase):
     def test_the_choices_and_what_is_chosen_at_first(self):
         content = content_of(render())
 
-        for id_ in re.findall(r"getElementById\('(sankey-(?!data)\w+)'\)", SCRIPT):
+        self.assertIn('<input type="checkbox" id="sankey-keep">', content)
+        for id_ in re.findall(r"getElementById\('(sankey-(?!data|keep)\w+)'\)", SCRIPT):
             self.assertIn('<select id="%s"' % id_, content.replace('<select class="pp-select" id', "<select id"))
         self.assertIn('<option value="2" selected>2 %</option>', content)
         self.assertIn('<option value="0">%s</option>' % labels.NO_LIMIT, content)

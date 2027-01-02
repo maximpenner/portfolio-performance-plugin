@@ -697,6 +697,9 @@ the next: how something is divided, and how that changes.
 - The name of a block is written where it appears first and in the last column,
   if the block is tall enough.
 - **Show as table** replaces the drawing by a table of the values of the blocks.
+- With `lanes` each group has a lane of its own across all columns, as high as the
+  group is where it is highest. What it does not need of it stays empty. Without them
+  the other groups move into the room that is free.
 - With many columns the diagram is wider than the page and scrolls. It shows the
   last columns at first.
 - It is drawn when it becomes visible, like the chart.
@@ -745,6 +748,7 @@ the next: how something is divided, and how that changes.
 | `legend` | optional; the names and the colors above the diagram |
 | `unit`, `decimals`, `format` | as for a [chart](#chart) |
 | `height` | optional; height of the drawing in pixels. Without it, it depends on the number of blocks. |
+| `lanes` | optional; the names of the groups from the top to the bottom, each of which gets a lane. A group that is not named comes after them. |
 | `labels` | optional; replaces the English texts, see `DEFAULT_LABELS` in `pp-sankey.js` |
 
 The blocks of a column are drawn in the order in which they are given. A script of
@@ -752,6 +756,7 @@ the page can have another diagram drawn with `element.update(data)`, like a char
 The plugin `sankey_over_time` does this.
 
 How high the blocks are placed, so that the bands are as level as possible, is
-found by [d3-sankey](https://github.com/d3/d3-sankey), in `vendor/d3-sankey/`.
+found by [d3-sankey](https://github.com/d3/d3-sankey), in `vendor/d3-sankey/`; with
+`lanes` by `pp-sankey-layout.js`.
 `pp-sankey-layout.js` hands it the blocks and gives the bands their two widths, and
 `pp-sankey.js` draws them. Nothing is loaded from the internet.

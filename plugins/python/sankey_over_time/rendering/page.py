@@ -9,6 +9,7 @@ from render import (
     Column,
     Formatter,
     Markup,
+    element,
     fields,
     heading,
     json_block,
@@ -85,14 +86,17 @@ def _notices(results: Results) -> List[Markup]:
 def _choices() -> Markup:
     limits = [(str(limit), "%d %%" % limit if limit else labels.NO_LIMIT) for limit in labels.LIMITS]
 
-    return fields(
+    choices = [
         (id_, label, select(options, selected, id=id_), hint)
         for id_, label, options, selected, hint in (
             ("sankey-measure", labels.MEASURE, labels.MEASURES, None, labels.MEASURE_HINT),
             ("sankey-colors", labels.COLORS, labels.COLOR_CHOICES, None, labels.COLORS_HINT),
             ("sankey-limit", labels.LIMIT, limits, str(labels.STANDARD_LIMIT), labels.LIMIT_HINT),
         )
-    )
+    ]
+    keep = element("input", type="checkbox", id="sankey-keep")
+
+    return fields([*choices, ("sankey-keep", labels.KEEP_ROOM, keep, labels.KEEP_ROOM_HINT)])
 
 
 def _passed(results: Results, formatter: Formatter) -> List[Markup]:

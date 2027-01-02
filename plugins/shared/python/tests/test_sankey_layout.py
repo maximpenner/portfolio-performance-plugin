@@ -25,9 +25,14 @@ def block(id_, column, value, group=None):
     return {"id": id_, "column": column, "label": id_, "value": value, "group": group}
 
 
-def layout_of(columns, blocks, bands, **area):
-    data = {"columns": ["c%d" % index for index in range(columns)], "blocks": blocks, "bands": bands}
+def layout_of(columns, blocks, bands, lanes=None, **area):
+    data = {"columns": ["c%d" % index for index in range(columns)], "blocks": blocks, "bands": bands, "lanes": lanes}
     return run_scripts(SCRIPTS, [("ppSankeyLayout", "of", (data, dict(AREA, **area)))])[0]
+
+
+def most_blocks(columns, blocks, lanes=None):
+    data = {"columns": [""] * columns, "blocks": blocks, "lanes": lanes}
+    return run_scripts(SCRIPTS, [("ppSankeyLayout", "mostBlocks", (data,))])[0]
 
 
 def height(place):
@@ -134,6 +139,86 @@ class SankeyLayoutTest(unittest.TestCase):
 
         self.assertEqual([height(place) for place in found["blocks"]], [0, 0])
         self.assertEqual(height(found["bands"][0]["left"]), 0)
+
+
+@needs_engine
+class LanesTest(unittest.TestCase):
+    # x becomes smaller, y larger; z is there in the last column only
+    BLOCKS = [
+        block("x0", 0, 60, "x"), block("y0", 0, 10, "y"),
+        block("x1", 1, 10, "x"), block("y1", 1, 20, "y"), block("z1", 1, 5, "z"),
+    ]
+
+    def test_a_group_keeps_its_place_where_it_needs_less(self):
+        x0, y0, x1, y1, z1 = layout_of(2, self.BLOCKS, [], lanes=["x", "y", "z"])["blocks"]
+
+        self.assertAlmostEqual(x0["top"], x1["top"])
+        self.assertAlmostEqual(y0["top"], y1["top"])
+        # twice the padding below the highest block of the group before
+        self.assertAlmostEqual(y1["top"] - x0["bottom"], 10)
+        self.assertAlmostEqual(z1["top"] - y1["bottom"], 10)
+
+    def test_without_lanes_the_others_take_the_room(self):
+        x0, y0, x1, y1, _ = layout_of(2, self.BLOCKS, [])["blocks"]
+
+        self.assertLess(y1["top"], x0["bottom"])
+
+    def test_the_lanes_fill_the_height_and_the_scale_is_the_same_everywhere(self):
+        found = layout_of(2, self.BLOCKS, [], lanes=["x", "y", "z"])["blocks"]
+
+        self.assertAlmostEqual(found[0]["top"], 5)
+        self.assertAlmostEqual(found[4]["bottom"], 100)
+        for place, entry in zip(found, self.BLOCKS):
+            # 100 less 5 above and twice 10 between the lanes, for 60 + 20 + 5
+            self.assertAlmostEqual(height(place), entry["value"] * 75 / 85)
+
+    def test_the_order_is_the_one_of_the_lanes_and_a_group_they_do_not_name_is_last(self):
+        x0, y0, _, _, z1 = layout_of(2, self.BLOCKS, [], lanes=["nothing", "z", "y"])["blocks"]
+
+        self.assertAlmostEqual(z1["top"], 5)
+        self.assertLess(z1["bottom"], y0["top"])
+        self.assertLess(y0["bottom"], x0["top"])
+
+    def test_the_padding_counts_for_the_height_of_a_lane(self):
+        # the column with the smaller sum is the higher one: it has three blocks
+        blocks = [block("a", 0, 31, "x")] + [block("b%d" % index, 1, 10, "x") for index in range(3)]
+        found = layout_of(2, blocks + [block("y", 0, 30, "y")], [], lanes=["x", "y"])["blocks"]
+
+        self.assertAlmostEqual(found[4]["top"] - found[3]["bottom"], 10)
+        self.assertAlmostEqual(found[2]["top"] - found[1]["bottom"], 5)
+        self.assertAlmostEqual(found[4]["bottom"], 100)
+
+    def test_bands_lie_at_their_blocks(self):
+        bands = [{"from": "x0", "to": "x1", "start": 20, "end": 10}, {"from": "x0", "to": "y1", "start": 5, "end": 6}]
+        found = layout_of(2, self.BLOCKS, bands, lanes=["x", "y", "z"])
+        (stays, moves), (x0, _, x1, y1, _) = found["bands"], found["blocks"]
+
+        self.assertAlmostEqual(stays["left"]["top"], x0["top"])
+        self.assertAlmostEqual(stays["right"]["bottom"], x1["bottom"])
+        self.assertAlmostEqual(moves["left"]["top"], stays["left"]["bottom"])
+        self.assertAlmostEqual(moves["right"]["top"], y1["top"])
+        self.assertAlmostEqual(height(moves["right"]) / height(y1), 6 / 20)
+
+    def test_very_many_blocks_still_have_a_height(self):
+        found = layout_of(1, [block(str(index), 0, 1, "x") for index in range(60)], [], lanes=["x"])["blocks"]
+
+        # half of the 95 pixels for the blocks
+        self.assertAlmostEqual(sum(height(place) for place in found), 47.5)
+        self.assertAlmostEqual(found[-1]["bottom"], 100)
+
+    def test_blocks_without_a_value(self):
+        found = layout_of(1, [block("a", 0, 0, "x")], [], lanes=["x"])
+
+        self.assertEqual(height(found["blocks"][0]), 0)
+
+    def test_for_how_many_blocks_there_must_be_room(self):
+        blocks = [
+            block("a", 0, 1, "x"), block("b", 0, 1, "x"), block("c", 0, 1, "y"),
+            block("d", 1, 1, "x"), block("e", 1, 1, "y"), block("f", 1, 1, "y"),
+        ]
+
+        self.assertEqual(most_blocks(2, blocks), 3)
+        self.assertEqual(most_blocks(2, blocks, lanes=["x", "y"]), 4)
 
 
 if __name__ == "__main__":

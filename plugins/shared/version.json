@@ -1,5 +1,5 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "What plugins can use if they are not self-contained: parsing, calculating and rendering for Python and JavaScript, and the graphical elements.",
   "input_version": "0.1.0",
   "libraries": {
@@ -11,6 +11,13 @@
     "vis-timeline": "8.8.0"
   },
   "history": [
+    {
+      "version": "0.6.0",
+      "date": "2026-12-31",
+      "changes": [
+        "A Sankey diagram can have lanes: each group keeps its place in all columns, also where it does not need it. It is lanes of <pp-sankey>, and of sankey() in Python and in JavaScript."
+      ]
+    },
     {
       "version": "0.5.0",
       "date": "2026-12-31",

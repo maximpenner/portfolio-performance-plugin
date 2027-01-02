@@ -33,6 +33,8 @@ NO_LIMIT = "nothing"
 # in percent; the first one is for nothing at all
 LIMITS = (0, 1, 2, 3, 5, 10)
 STANDARD_LIMIT = 2
+KEEP_ROOM = "Keep space of accounts"
+KEEP_ROOM_HINT = "the space an account no longer needs stays empty, and no other account moves into it"
 
 EXPLANATION = (
     (
