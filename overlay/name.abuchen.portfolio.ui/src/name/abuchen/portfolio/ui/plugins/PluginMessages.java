@@ -5,12 +5,27 @@ import org.eclipse.osgi.util.NLS;
 public class PluginMessages extends NLS
 {
     private static final String BUNDLE_NAME = "name.abuchen.portfolio.ui.plugins.messages"; //$NON-NLS-1$
+    public static String BtnChangePluginFolder;
+    public static String BtnChangeWorkspaceFolder;
     public static String BtnResetState;
     public static String BtnShowState;
+    public static String ChangeFolderFailed;
+    public static String ChangeFolderHint;
+    public static String ChangeFolderIsWorkspace;
+    public static String ChangeFolderNoList;
+    public static String ChangeWorkspaceFailed;
+    public static String ChangeWorkspaceHint;
+    public static String ChangeWorkspaceIsPlugins;
+    public static String ChangeWorkspaceNotWritable;
     public static String ErrorNoPython;
     public static String ErrorOutputName;
     public static String ErrorOutputTooMany;
     public static String ErrorScriptNotFound;
+    public static String FolderMissing;
+    public static String FolderPlugins;
+    public static String FolderPluginsNote;
+    public static String FolderWorkspace;
+    public static String FolderWorkspaceNote;
     public static String JobRunScript;
     public static String LabelPlugins;
     public static String LabelRunning;

@@ -18,7 +18,7 @@ import name.abuchen.portfolio.ui.plugins.PluginMessages;
 
 /**
  * Which plugins the user has taken out of the sidebar, by name. It is kept in
- * "sidebar.json" in the "local" folder of the overlay, apart from the
+ * "sidebar.json" in the workspace folder, apart from the
  * plugins and their list. A plugin that is not named there is in the sidebar;
  * the name of one that does not exist does no harm.
  */
@@ -38,7 +38,7 @@ import name.abuchen.portfolio.ui.plugins.PluginMessages;
 
     /**
      * @param folder
-     *            the "local" folder; need not exist
+     *            the workspace folder; need not exist
      */
     static Set<String> read(Path folder) throws InvalidEntry
     {

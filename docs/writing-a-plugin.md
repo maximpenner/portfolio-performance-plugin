@@ -206,6 +206,11 @@ that is deleted.
 
 ### The folder local/
 
+`local/` is the workspace folder of PP until
+[another one is chosen](using-plugins-in-pp.md#the-two-folders). What the
+documents say about `local/` then holds for that folder, except that Git ignores
+only `local/` itself.
+
 `plugins/` holds nothing but the files of the repository. Whatever belongs to
 one copy of the repository alone is in `local/`, which is made on first use
 and which Git ignores. The tab **Workspace** of the page behind **Plugins**

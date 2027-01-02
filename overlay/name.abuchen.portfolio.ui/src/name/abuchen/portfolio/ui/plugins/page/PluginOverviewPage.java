@@ -7,11 +7,13 @@ import com.google.gson.Gson;
 import name.abuchen.portfolio.ui.plugins.PluginMessages;
 import name.abuchen.portfolio.ui.plugins.registry.LocalFolder;
 import name.abuchen.portfolio.ui.plugins.registry.PluginRegistry;
+import name.abuchen.portfolio.ui.plugins.registry.PluginRegistry.Status;
 import name.abuchen.portfolio.ui.plugins.registry.SharedAssets;
 import name.abuchen.portfolio.ui.plugins.registry.Versions;
 
 /**
- * The page behind the "Plugins" entry, in three tabs. It uses the graphical
+ * The page behind the "Plugins" entry, in three tabs; without a folder of
+ * plugins it says only that. It uses the graphical
  * elements of the plugins, so that it looks like their pages.
  */
 @SuppressWarnings("nls")
@@ -94,6 +96,10 @@ public final class PluginOverviewPage
     public static String of(PluginRegistry.Listing listing, Versions versions, LocalFolder local,
                     SharedAssets elements)
     {
+        // nothing else on the page would help to find the folder
+        if (listing.status() == Status.NO_FOLDER || listing.status() == Status.NO_LIST)
+            return PluginPages.page(AddRemoveTab.of(listing));
+
         StringBuilder body = new StringBuilder("<pp-tabs>");
         tab(body, PluginMessages.OverviewTabBuild, "", BuildTab.of(versions));
         // a problem is named there and must not be overlooked

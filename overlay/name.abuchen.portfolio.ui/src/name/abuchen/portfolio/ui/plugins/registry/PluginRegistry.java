@@ -1,8 +1,6 @@
 package name.abuchen.portfolio.ui.plugins.registry;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -33,15 +31,13 @@ import name.abuchen.portfolio.ui.plugins.state.PluginState;
  * lists of the same form: the one of the overlay, and, if it exists, one for
  * plugins that are not part of the overlay.
  * <p>
- * The "plugins" folder of the overlay is only read. Whatever belongs to this
- * one copy of the overlay is in the folder "local" beside it: the plugins that
- * are not part of the overlay, the states of all plugins and the choice of the
- * sidebar.
+ * The "plugins" folder of the overlay is only read. What belongs to the user is
+ * in the {@link WorkspaceFolder}: the plugins that are not part of the overlay,
+ * the states of all plugins and the choice of the sidebar.
  * <p>
- * The plugins are not part of the application. "apply.sh" of the overlay
- * writes the location of its "plugins" folder into a file next to this class;
- * the lists and the plugins are read from that folder, so a changed script or
- * list needs no new build.
+ * The plugins are not part of the application: the lists and the plugins are
+ * read from the folder of the overlay, see {@link PluginFolder}, so a changed
+ * script or list needs no new build.
  */
 @SuppressWarnings("nls")
 public final class PluginRegistry
@@ -116,7 +112,7 @@ public final class PluginRegistry
     public enum Status
     {
         LOADED,
-        /** the build does not contain the location of the plugins */
+        /** it is not known where the plugins are */
         NO_FOLDER,
         /** the folder has no list */
         NO_LIST,
@@ -127,6 +123,8 @@ public final class PluginRegistry
     /**
      * @param folder
      *            the "plugins" folder of the overlay; null if unknown
+     * @param local
+     *            the workspace folder, which need not exist; null if unknown
      * @param groups
      *            empty unless the status is LOADED
      * @param problems
@@ -135,7 +133,8 @@ public final class PluginRegistry
      * @param readAt
      *            when the list was read
      */
-    public record Listing(Path folder, List<Group> groups, Status status, List<String> problems, LocalTime readAt)
+    public record Listing(Path folder, Path local, List<Group> groups, Status status, List<String> problems,
+                    LocalTime readAt)
     {
         /** @return the plugins of all groups, in the order of the list */
         public List<Entry> plugins()
@@ -171,7 +170,7 @@ public final class PluginRegistry
                                                             : plugin)
                                             .toList()))
                             .toList();
-            return new Listing(folder, changed, status, problems, readAt);
+            return new Listing(folder, local, changed, status, problems, readAt);
         }
 
         /** @return the list of the overlay; null if the folder is unknown */
@@ -183,7 +182,7 @@ public final class PluginRegistry
         /** @return the list of the plugins that are not part of the overlay; null if there is none */
         public Path fileOfLocal()
         {
-            return folder != null ? listOfLocal(folder) : null;
+            return local != null ? listOfLocal(local) : null;
         }
     }
 
@@ -289,10 +288,10 @@ public final class PluginRegistry
                 VersionNumber.ofShared(pluginsFolder).mustFit(settings.sharedVersion(),
                                 PluginMessages.ListSharedTooNew, PluginMessages.ListSharedTooOld);
 
-            // each plugin has a folder of its name in "local", and this one is taken there
+            // each plugin has a folder of its name in the workspace folder, and this one is taken there
             String name = folder.getFileName().toString();
             if (name.equalsIgnoreCase(PLUGINS))
-                throw new InvalidEntry(PluginMessages.ListNameReserved, name, LOCAL + "/" + PLUGINS);
+                throw new InvalidEntry(PluginMessages.ListNameReserved, name, nameIn(local, PLUGINS));
 
             if (!names.add(name.toLowerCase(Locale.ROOT)))
                 throw new InvalidEntry(PluginMessages.ListNameTwice, name);
@@ -335,18 +334,12 @@ public final class PluginRegistry
     /** How a plugin asks for all sections of the input in its settings. */
     public static final String ALL_SECTIONS = PluginSettings.ALL_SECTIONS;
 
-    /** written by apply.sh: one line with the absolute path of the folder */
-    private static final String LOCATION = "plugins-folder.txt";
-
-    private static final String LIST = "plugins.json";
-
-    /** beside the "plugins" folder: what belongs to this copy of the overlay; need not exist */
-    private static final String LOCAL = "local";
+    private static final String LIST = PluginFolder.LIST;
 
     private static final String GROUPS = "groups";
 
-    /** field of a group; also the folder in "local" for plugins that are not part of the overlay */
-    private static final String PLUGINS = "plugins";
+    /** field of a group; also the folder in the workspace folder for plugins that are not part of the overlay */
+    private static final String PLUGINS = PluginFolder.PLUGINS;
 
     private static final String DISPLAY_NAME = "display_name";
 
@@ -358,28 +351,31 @@ public final class PluginRegistry
     public static Listing load()
     {
         Path folder = folder();
-        return folder != null ? load(folder) : listing(null, List.of(), Status.NO_FOLDER, List.of());
+        Path local = WorkspaceFolder.current();
+        return folder != null ? load(folder, local)
+                        : listing(null, local, List.of(), Status.NO_FOLDER, List.of());
     }
 
-    /* package */ static Listing load(Path folder)
+    /* package */ static Listing load(Path folder, Path local)
     {
         Path file = folder.resolve(LIST);
         if (!Files.isRegularFile(file))
-            return listing(folder, List.of(), Status.NO_LIST, List.of());
+            return listing(folder, local, List.of(), Status.NO_LIST, List.of());
 
         try
         {
-            return collect(folder);
+            return collect(folder, local);
         }
         catch (InvalidEntry e)
         {
-            return listing(folder, List.of(), Status.UNREADABLE, List.of(e.getMessage()));
+            return listing(folder, local, List.of(), Status.UNREADABLE, List.of(e.getMessage()));
         }
         catch (RuntimeException e)
         {
             // a broken list must not keep the file from opening
             PortfolioPlugin.log(e);
-            return listing(folder, List.of(), Status.UNREADABLE, List.of(String.valueOf(e.getMessage())));
+            return listing(folder, local, List.of(), Status.UNREADABLE,
+                            List.of(String.valueOf(e.getMessage())));
         }
     }
 
@@ -389,9 +385,8 @@ public final class PluginRegistry
      *             other files are optional, and a mistake there is one of the
      *             problems
      */
-    private static Listing collect(Path folder) throws InvalidEntry
+    private static Listing collect(Path folder, Path local) throws InvalidEntry
     {
-        Path local = localFolder(folder);
         Set<String> hidden = Set.of();
         String noChoice = null;
 
@@ -401,7 +396,7 @@ public final class PluginRegistry
         }
         catch (InvalidEntry e)
         {
-            noChoice = inChoiceFile(e);
+            noChoice = inChoiceFile(local, e);
         }
 
         Collector collector = new Collector(folder, local, hidden);
@@ -410,10 +405,10 @@ public final class PluginRegistry
 
         collector.add(folder.resolve(LIST), "");
 
-        Path other = listOfLocal(folder);
+        Path other = listOfLocal(local);
         if (other != null)
         {
-            String name = LOCAL + "/" + PLUGINS + "/" + LIST;
+            String name = nameIn(local, PLUGINS + "/" + LIST);
 
             try
             {
@@ -425,7 +420,8 @@ public final class PluginRegistry
             }
         }
 
-        return listing(folder, List.copyOf(collector.groups), Status.LOADED, List.copyOf(collector.problems));
+        return listing(folder, local, List.copyOf(collector.groups), Status.LOADED,
+                        List.copyOf(collector.problems));
     }
 
     /**
@@ -436,70 +432,58 @@ public final class PluginRegistry
      */
     public static void enable(String folderName, boolean isEnabled) throws IOException
     {
-        Path folder = folder();
-        if (folder == null)
+        Path local = WorkspaceFolder.current();
+        if (local == null)
             throw new IOException(PluginMessages.OverviewNoFolder);
 
-        enable(folder, folderName, isEnabled);
+        enable(local, folderName, isEnabled);
     }
 
-    /* package */ static void enable(Path folder, String folderName, boolean isEnabled) throws IOException
+    /* package */ static void enable(Path local, String folderName, boolean isEnabled) throws IOException
     {
         try
         {
-            HiddenPlugins.write(localFolder(folder), folderName, !isEnabled);
+            HiddenPlugins.write(local, folderName, !isEnabled);
         }
         catch (InvalidEntry e)
         {
-            throw new IOException(inChoiceFile(e), e);
+            throw new IOException(inChoiceFile(local, e), e);
         }
     }
 
     /**
-     * @return the "plugins" folder of the overlay; null if it was not recorded
-     *         or cannot be read
+     * @return the "plugins" folder of the overlay, which need not exist; null
+     *         if it is not known where it is
      */
     public static Path folder()
     {
-        try (InputStream stream = PluginRegistry.class.getResourceAsStream(LOCATION))
-        {
-            if (stream == null)
-                return null;
-
-            String path = new String(stream.readAllBytes(), StandardCharsets.UTF_8).strip();
-            return path.isEmpty() ? null : Path.of(path).normalize();
-        }
-        catch (IOException | RuntimeException e)
-        {
-            PortfolioPlugin.log(e);
-            return null;
-        }
-    }
-
-    /**
-     * @param folder
-     *            the "plugins" folder of the overlay
-     */
-    /* package */ static Path localFolder(Path folder)
-    {
-        return folder.resolveSibling(LOCAL);
+        Path folder = PluginFolder.current();
+        return folder != null ? PluginFolder.pluginsOf(folder) : null;
     }
 
     /** @return the list of the plugins that are not part of the overlay; null if there is none */
-    private static Path listOfLocal(Path folder)
+    private static Path listOfLocal(Path local)
     {
-        Path file = localFolder(folder).resolve(PLUGINS).resolve(LIST);
+        Path file = local.resolve(PLUGINS).resolve(LIST);
         return Files.isRegularFile(file) ? file : null;
     }
 
     /** What is wrong with the file that keeps which plugins the sidebar leaves out. */
-    private static String inChoiceFile(InvalidEntry e)
+    private static String inChoiceFile(Path local, InvalidEntry e)
     {
-        return MessageFormat.format(PluginMessages.ListInFile, LOCAL + "/" + HiddenPlugins.FILE, e.getMessage());
+        return MessageFormat.format(PluginMessages.ListInFile, nameIn(local, HiddenPlugins.FILE), e.getMessage());
     }
 
-    private static Listing listing(Path folder, List<Group> groups, Status status, List<String> problems)
+    /** What a message calls a file in the workspace folder. */
+    private static String nameIn(Path local, String file)
     {
-        return new Listing(folder, groups, status, problems, LocalTime.now());
+        // the root of a disk has no name
+        return (local.getFileName() != null ? local.getFileName() : "") + "/" + file;
+    }
+
+    private static Listing listing(Path folder, Path local, List<Group> groups, Status status,
+                    List<String> problems)
+    {
+        return new Listing(folder, local, groups, status, problems, LocalTime.now());
     }
 }

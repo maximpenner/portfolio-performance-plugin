@@ -156,6 +156,13 @@ plugins have no tests and run only inside PP.
   - **Workspace** shows the folders and files in `local/` as a tree, also a
     file that was just added in a file manager. A folder that was closed stays
     closed. Of a folder of `check.py` it shows only the name, as test content.
+- **The two folders.** With a build whose folder does not exist, PP starts, the
+  sidebar has no plugins, and the page of **Plugins** names the missing file.
+  **Change plugin folder...** refuses a folder without a list; with a right one
+  the plugins are there at once, in every open file, and after a restart.
+  **Change workspace folder...** refuses a folder that holds the plugins; after
+  it, entries are read from and written to the new folder alone. Changing one
+  folder leaves the other, if it exists.
 - **Local plugins.** A plugin in `local/plugins/` with its entry in the list
   there is shown, also one that uses `plugins/shared/`, and `git status`
   shows neither it nor its state. Its folder can be replaced without losing
@@ -233,13 +240,16 @@ after every change in `overlay/` or `patches/`.
   **Plugins**, which is no page of a plugin, has one function of its own,
   `ppEnablePlugin`, and so has the page that runs Python, `ppPythonReady` and
   `ppPythonAnswer`. A further function for pages needs the owner's approval.
-- **PP writes only into `local/`.** The state of each stateful plugin
-  (`<name>/state/state.json`), by `state/PluginState.java`, the files a Python
-  plugin leaves (`<name>/output/`), by `state/PluginOutput.java`, and the
-  choice of the sidebar (`sidebar.json`), by `registry/HiddenPlugins.java`.
-  The view of a page and the transactions at the opening of a file stay in
-  memory. Only `save_input` leaves a file, and only if the user has set
-  `save_to_file` to `true` in its `plugin.json`; in the repository it is `false`.
+- **PP writes only into the workspace folder**, `local/` or the one that was
+  chosen. Which folders were chosen is kept in the settings of PP, by
+  `registry/PluginFolder.java` and `registry/WorkspaceFolder.java`. The state
+  of each stateful plugin (`<name>/state/state.json`), by
+  `state/PluginState.java`, the files a Python plugin leaves
+  (`<name>/output/`), by `state/PluginOutput.java`, and the choice of the
+  sidebar (`sidebar.json`), by `registry/HiddenPlugins.java`. The view of a
+  page and the transactions at the opening of a file stay in memory. Only
+  `save_input` leaves a file, and only if the user has set `save_to_file` to
+  `true` in its `plugin.json`; in the repository it is `false`.
 - **The patches change little.** `patches/` changes `Navigation.java`,
   `MANIFEST.MF` and `Sidebar.java` and no other file. The first two patches
   only add lines. The third replaces two lines of `Sidebar.java`, those that
@@ -316,6 +326,7 @@ and `parse/` is `plugins/shared/python/parse/`.
 | Colors and fonts handed to a page | `theme/PluginTheme.java`, `plugins/shared/web/pp-elements.css`, `docs/api/input.schema.json`, `docs/api/input.md`, `docs/writing-a-plugin.md` |
 | Graphical elements and their attributes | `plugins/shared/web/*.js` and `*.css`, `plugins/shared/python/render/`, `plugins/shared/web/README.md`, both gallery plugins, `page/PluginOverviewPage.java` for what is in `pp-elements.js` and `pp-elements.css` |
 | Versions on the page of **Plugins**: names in the generated file, where they come from; the version of the repository | `VERSION`, `apply.sh`, `check.py`, `registry/Versions.java`, `input/PluginInput.java`, `page/BuildTab.java`, `docs/patching-and-building.md`, `docs/using-plugins-in-pp.md` |
+| The plugin folder and the workspace folder: the one of the build, the chosen ones | `apply.sh`, `registry/PluginFolder.java`, `registry/WorkspaceFolder.java`, `view/PluginOverviewView.java`, `docs/patching-and-building.md`, `docs/using-plugins-in-pp.md`, `docs/limitations.md` |
 | The page of **Plugins** and its tabs | `view/PluginOverviewView.java`, `page/PluginOverviewPage.java`, `page/BuildTab.java`, `page/AddRemoveTab.java`, `page/WorkspaceTab.java`, `registry/LocalFolder.java`, `check.py` for the name of its folders, `docs/using-plugins-in-pp.md` |
 | Texts shown by PP | `PluginMessages.java`, `messages.properties`, `docs/using-plugins-in-pp.md` |
 | What `apply.sh`, `build.sh` and `make-launchers.sh` do | the scripts, the comment at their top, `docs/patching-and-building.md`, the README |

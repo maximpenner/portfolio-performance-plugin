@@ -23,8 +23,8 @@ import name.abuchen.portfolio.ui.PortfolioPlugin;
  * "window.ppState". The script of the plugin gets it as well, as part of
  * its input. Only a plugin whose settings call it stateful keeps a state.
  * <p>
- * The text is stored in the folder the plugin has in the "local" folder of the
- * overlay, "local/example/state/state.json": apart from the plugin, whose
+ * The text is stored in the folder the plugin has in the workspace
+ * folder, "local/example/state/state.json": apart from the plugin, whose
  * folder can be replaced, and apart from the application.
  */
 @SuppressWarnings("nls")
@@ -55,7 +55,7 @@ public final class PluginState
 
     /**
      * @param localFolder
-     *            the "local" folder of the overlay
+     *            the workspace folder
      * @param pluginName
      *            what identifies the plugin
      * @return the file for the state of the plugin; need not exist

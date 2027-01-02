@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Which files are in the "local" folder of the overlay. No file is opened for
+ * Which files are in the workspace folder. No file is opened for
  * it.
  *
  * @param path
@@ -142,8 +142,8 @@ public record LocalFolder(Path path, Folder content, boolean isComplete)
      */
     public static LocalFolder read()
     {
-        Path plugins = PluginRegistry.folder();
-        return plugins != null ? read(PluginRegistry.localFolder(plugins)) : null;
+        Path folder = WorkspaceFolder.current();
+        return folder != null ? read(folder) : null;
     }
 
     /* package */ static LocalFolder read(Path folder)

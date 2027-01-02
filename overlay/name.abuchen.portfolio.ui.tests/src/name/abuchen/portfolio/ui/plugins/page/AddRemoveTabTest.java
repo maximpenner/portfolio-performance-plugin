@@ -51,7 +51,7 @@ public class AddRemoveTabTest
 
     private static String page(Entry... entries)
     {
-        return AddRemoveTab.of(new Listing(FOLDER, List.of(new Group("Group", "", List.of(entries))),
+        return AddRemoveTab.of(new Listing(FOLDER, FOLDER, List.of(new Group("Group", "", List.of(entries))),
                         Status.LOADED, List.of(), LocalTime.NOON));
     }
 
@@ -109,7 +109,7 @@ public class AddRemoveTabTest
     @Test
     public void testWhatIsLeftOutIsNamedAboveTheTable()
     {
-        String html = AddRemoveTab.of(new Listing(FOLDER, List.of(), Status.LOADED, List.of("one <b>", "two"),
+        String html = AddRemoveTab.of(new Listing(FOLDER, FOLDER, List.of(), Status.LOADED, List.of("one <b>", "two"),
                         LocalTime.NOON));
 
         assertThat(html, containsString("<ul><li class=\"problem\">one &lt;b&gt;</li>"
@@ -122,8 +122,8 @@ public class AddRemoveTabTest
     {
         for (Status status : List.of(Status.NO_FOLDER, Status.NO_LIST, Status.UNREADABLE))
         {
-            String html = AddRemoveTab.of(new Listing(status == Status.NO_FOLDER ? null : FOLDER, List.of(), status,
-                            status == Status.UNREADABLE ? List.of("reason") : List.of(), LocalTime.NOON));
+            String html = AddRemoveTab.of(new Listing(status == Status.NO_FOLDER ? null : FOLDER, null, List.of(),
+                            status, status == Status.UNREADABLE ? List.of("reason") : List.of(), LocalTime.NOON));
 
             assertThat(html, containsString("<p class=\"problem\">"));
             assertThat(html.contains("<pre>reason</pre>"), is(status == Status.UNREADABLE));

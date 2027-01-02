@@ -49,15 +49,30 @@ or commits anything.
 
 ## Where PP finds the plugins
 
-The plugin scripts are not copied into PP. `apply.sh` writes the absolute path
-of this checkout's `plugins/` folder into one generated file in the PP
-checkout (`.../ui/plugins/registry/plugins-folder.txt`), which becomes part of
-the build. PP reads `plugins/plugins.json`, the settings and the scripts of
-the plugins from that folder. What it keeps itself, and plugins that are not
-part of the repository, are in the folder `local/` beside it, see
-[writing-a-plugin.md](writing-a-plugin.md#the-folder-local).
+The plugin scripts are not copied into PP. PP uses two folders:
 
-- Moving or renaming this checkout: run `apply.sh` and build again.
+- the **plugin folder**, a checkout of this repository or a copy of it. In its
+  `plugins/` are `plugins.json`, the settings and the scripts of the plugins. PP
+  only reads it.
+- the **workspace folder**, with what PP keeps itself and plugins that are not
+  part of the repository, see
+  [writing-a-plugin.md](writing-a-plugin.md#the-folder-local). It is `local/` in
+  the plugin folder until another one is chosen, and can be anywhere.
+
+`apply.sh` writes the absolute path of this checkout into one generated file in
+the PP checkout (`.../ui/plugins/registry/plugins-folder.txt`), which becomes
+part of the build. PP uses it as the plugin folder until another one is chosen.
+Both folders are [changed on the page behind **Plugins**](using-plugins-in-pp.md#the-two-folders).
+
+- The built application can be copied to another place or computer. If the
+  folder of the build does not exist there, PP starts without plugins, and the
+  folder is chosen once.
+- After this checkout was moved or renamed, choose its new place the same way,
+  or run `apply.sh` and build again.
+- The choices are kept in the settings of PP, in the home folder, and not in
+  the application: every patched PP of the same user uses them, and a new build
+  does too. Choosing the folder of the build again, or `local/` in the plugin
+  folder, removes the choice.
 - Under Git Bash on Windows, `apply.sh` writes the path the way Windows does
   (`C:\...`), because PP could not use the form of Git Bash (`/c/...`).
 - If the folder or the list is missing or cannot be read, there are no plugin

@@ -128,6 +128,6 @@ public class WorkspaceTabTest
     public void testUnknownFolderIsAProblem()
     {
         assertThat(WorkspaceTab.of(null), containsString(
-                        "<p class=\"problem\">This build does not know where the plugins are."));
+                        "<p class=\"problem\">It is not known where the plugins are."));
     }
 }

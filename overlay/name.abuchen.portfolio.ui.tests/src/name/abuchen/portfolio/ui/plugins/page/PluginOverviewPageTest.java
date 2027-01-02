@@ -44,8 +44,8 @@ public class PluginOverviewPageTest
     {
         Entry plugin = new Entry("example", "Example", "", FOLDER.resolve("a.py"), Set.of(), Duration.ofSeconds(60),
                         null, FOLDER, false, true);
-        return new Listing(FOLDER, List.of(new Group("Group", "", List.of(plugin))), Status.LOADED, List.of(problems),
-                        LocalTime.NOON);
+        return new Listing(FOLDER, FOLDER, List.of(new Group("Group", "", List.of(plugin))), Status.LOADED,
+                        List.of(problems), LocalTime.NOON);
     }
 
     /** two folders with a file of this name in each */
@@ -74,6 +74,22 @@ public class PluginOverviewPageTest
 
         assertThat(PluginOverviewPage.of(listing("a problem"), VERSIONS, null, ELEMENTS), containsString(selected));
         assertThat(PluginOverviewPage.of(listing(), VERSIONS, null, ELEMENTS), not(containsString(" selected>")));
+    }
+
+    @Test
+    public void testWithoutPluginsThePageSaysOnlyThat()
+    {
+        Listing missing = new Listing(FOLDER, FOLDER, List.of(), Status.NO_LIST, List.of(), LocalTime.NOON);
+        Listing unknown = new Listing(null, null, List.of(), Status.NO_FOLDER, List.of(), LocalTime.NOON);
+
+        for (Listing listing : List.of(missing, unknown))
+        {
+            String html = PluginOverviewPage.of(listing, VERSIONS, local("state.json"), SharedAssets.NONE);
+
+            assertThat(html, containsString("<body><p class=\"problem\">"));
+            assertThat(html, not(containsString("<pp-tab")));
+            assertThat(HtmlCheck.of(html).isValid(), is(true));
+        }
     }
 
     /** The script can make a tab only of what is there, and its style has the last word. */

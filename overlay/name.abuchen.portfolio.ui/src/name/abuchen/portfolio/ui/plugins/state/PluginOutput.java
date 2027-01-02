@@ -42,7 +42,7 @@ public final class PluginOutput
 
     /**
      * @param localFolder
-     *            the "local" folder of the overlay
+     *            the workspace folder
      * @param pluginName
      *            what identifies the plugin
      * @return the folder for the files of the plugin; need not exist

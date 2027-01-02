@@ -48,7 +48,8 @@ Plugins
 A click on a group shows its page: the name of the group and what its plugins
 are about, as written in the list. A click on **Plugins** itself shows the
 overview. Its first line says how many groups and plugins the list has, how many
-plugins are in the sidebar, and when the list was read. Below it are three tabs,
+plugins are in the sidebar, and when the list was read. Then come
+[the two folders](#the-two-folders), and below them three tabs,
 which look and work like those of the plugins: the overview is made with the
 same [graphical elements](../plugins/shared/web/README.md). If PP cannot read
 them, the three parts are shown one below the other.
@@ -88,8 +89,8 @@ from it:
   overview opens on this tab; otherwise it opens on **Build** at first, and
   later on the tab on which it was left.
 
-**Workspace** shows the folder [`local/`](writing-a-plugin.md#the-folder-local),
-which holds your own data: where it is, what it can contain, and what is in it.
+**Workspace** shows the [workspace folder](#the-two-folders), at first
+[`local/`](writing-a-plugin.md#the-folder-local), which holds your own data: where it is, what it can contain, and what is in it.
 
 The files are listed as a tree, whose folders can be closed. For each file it
 shows the name, the size and the time of the last change, never what is in the
@@ -102,6 +103,37 @@ you come back to the window of PP.
   shown, with the words "test content, not listed".
 
 The folder has nothing to do with the folder that PP itself calls its workspace.
+
+### The two folders
+
+Above the tabs are two folders, each with what it is for and a button to choose
+another one, at any time:
+
+| Folder | Holds | PP |
+|---|---|---|
+| **Plugin folder** | the plugins, in its `plugins/` | only reads it |
+| **Workspace folder** | your own data: what you enter in the plugins, files they save, your choice for the sidebar, and plugins you have added yourself | writes to it |
+
+At first the plugin folder is the one
+[PP was built with](patching-and-building.md#where-pp-finds-the-plugins), and the
+workspace folder is `local/` in it. They can be in different places.
+
+If the plugin folder does not exist, for example because PP was copied to another
+computer, there are no plugins in the sidebar, and the page behind **Plugins**
+says which file is missing.
+
+- **Change plugin folder...**: choose the folder that contains `plugins/`, such
+  as `portfolio-performance-plugin`. One without `plugins/plugins.json` is
+  refused. The workspace folder stays what it is; only if it does not exist and
+  was never chosen, it becomes `local/` in the new plugin folder.
+- **Change workspace folder...**: choose any folder PP can write to, also an
+  empty one, but none that holds the plugins. Nothing is copied: what you entered
+  stays in the folder used before, and is there again when you go back to it. To
+  take it along, copy the content of the folder before you choose the copy.
+- PP reads everything again at once, for all open files, and does not have to
+  be restarted. A plugin whose page is open in another file stays there, and
+  keeps its entries in the folder used before, until the page is left.
+- PP remembers both folders for the next start.
 
 After `plugins.json` or a `plugin.json` was changed, for example for a new
 plugin, close the file in PP and open it again. A click on any checkbox reads

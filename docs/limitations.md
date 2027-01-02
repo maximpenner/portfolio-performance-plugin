@@ -27,7 +27,12 @@ The plugin system is a draft.
   data changes. Open the page again for that.
 - The list of plugins is read when a file is opened and when a checkbox of the
   overview is clicked, for the file in which it was clicked. Other open files
-  keep their entries until then.
+  keep their entries until then. Only another plugin folder or workspace folder
+  is read for all open files at once.
+- The plugin folder and the workspace folder that were chosen hold for every
+  patched PP of the same user.
+- `testfiles_pp/verify.py` looks for the input of `save_input` in `local/` of the
+  repository. With another workspace folder, name the file.
 - Which plugins are in the sidebar holds for every file.
 - What a plugin that was removed kept stays in its folder in `local/`, and a
   plugin that is renamed starts without its state.

@@ -8,8 +8,8 @@ import name.abuchen.portfolio.ui.plugins.PluginMessages;
 import name.abuchen.portfolio.ui.plugins.registry.LocalFolder;
 
 /**
- * The tab "Workspace" of the "Plugins" entry: where the "local" folder of the
- * overlay is and which files are in it, as a tree, never what they contain.
+ * The tab "Workspace" of the "Plugins" entry: where the workspace
+ * folder is and which files are in it, as a tree, never what they contain.
  */
 @SuppressWarnings("nls")
 /* package */ final class WorkspaceTab

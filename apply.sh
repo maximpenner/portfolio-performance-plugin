@@ -10,11 +10,11 @@
 # checkout with git. The script changes files only; it never stages, commits
 # or unstages anything.
 #
-# The application is also told where the "plugins" folder of this checkout
-# is, so that it can offer the plugins listed in plugins/plugins.json. The
-# path ends up in the build: moving this checkout means applying and building
-# again. So do the version of this repository and the commits of both
-# checkouts, which the page behind "Plugins" shows.
+# The application is also told where this checkout is, so that it can offer the
+# plugins listed in plugins/plugins.json. The path ends up in the build, and
+# another one can be chosen in the application, on the page behind "Plugins".
+# The version of this repository and the commits of both checkouts, which that
+# page shows, end up in the build as well.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -31,16 +31,16 @@ PP="$(cd "$1" && pwd)"
 [ -f "$PP/portfolio-app/pom.xml" ] || die "not a Portfolio Performance checkout: $PP"
 git -C "$PP" rev-parse --git-dir >/dev/null 2>&1 || die "not a git checkout: $PP"
 
-# read by PluginRegistry.java
+# read by PluginFolder.java
 LOCATION_FILE="name.abuchen.portfolio.ui/src/name/abuchen/portfolio/ui/plugins/registry/plugins-folder.txt"
 # read by Versions.java
 COMMITS_FILE="name.abuchen.portfolio.ui/src/name/abuchen/portfolio/ui/plugins/registry/commits.properties"
 
 # Git Bash on Windows writes paths its own way; the application needs the
 # path as Windows writes it
-PLUGINS="$HERE/plugins"
+FOLDER="$HERE"
 if command -v cygpath >/dev/null 2>&1; then
-    PLUGINS="$(cygpath -w "$PLUGINS")"
+    FOLDER="$(cygpath -w "$FOLDER")"
 fi
 
 # read line by line: the bash of macOS is too old for "mapfile"
@@ -120,7 +120,7 @@ for file in "${files[@]}"; do
 done
 
 mkdir -p "$(dirname "$PP/$LOCATION_FILE")"
-printf '%s\n' "$PLUGINS" >"$PP/$LOCATION_FILE"
+printf '%s\n' "$FOLDER" >"$PP/$LOCATION_FILE"
 describe_versions >"$PP/$COMMITS_FILE"
 
 if [ "${#missing[@]}" -gt 0 ]; then
@@ -129,4 +129,4 @@ fi
 
 echo "Copied ${#files[@]} files to $PP"
 echo "Applied ${#missing[@]} patch(es), $((${#patches[@]} - ${#missing[@]})) were already applied"
-echo "Plugins are read from $PLUGINS"
+echo "Plugins are read from $FOLDER, until another folder is chosen in the application"

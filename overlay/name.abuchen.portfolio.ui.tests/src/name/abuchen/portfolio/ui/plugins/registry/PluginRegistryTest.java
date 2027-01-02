@@ -77,7 +77,7 @@ public class PluginRegistryTest
 
     private Listing load()
     {
-        return PluginRegistry.load(folder);
+        return PluginRegistry.load(folder, local);
     }
 
     private static List<String> names(List<Entry> plugins)
@@ -484,12 +484,12 @@ public class PluginRegistryTest
         String list = Files.readString(folder.resolve("plugins.json"));
         String added = Files.readString(local.resolve("plugins/plugins.json"));
 
-        PluginRegistry.enable(folder, "c", false);
-        PluginRegistry.enable(folder, "a", false);
+        PluginRegistry.enable(local, "c", false);
+        PluginRegistry.enable(local, "a", false);
         assertThat(Files.exists(local.resolve("sidebar.json")), is(true));
         assertThat(texts(load().groupsInSidebar()), is(List.of("Group: b")));
 
-        PluginRegistry.enable(folder, "c", true);
+        PluginRegistry.enable(local, "c", true);
         assertThat(texts(load().groupsInSidebar()), is(List.of("Group: b c")));
         assertThat(load().problems(), is(empty()));
 
@@ -513,7 +513,7 @@ public class PluginRegistryTest
             assertThat(json, load().problems(), hasSize(1));
             assertThat(json, load().problems().get(0), startsWith("local/sidebar.json: "));
 
-            assertThrows(json, IOException.class, () -> PluginRegistry.enable(folder, "a", false));
+            assertThrows(json, IOException.class, () -> PluginRegistry.enable(local, "a", false));
             assertThat(json, Files.readString(local.resolve("sidebar.json")), is(before));
         }
     }
