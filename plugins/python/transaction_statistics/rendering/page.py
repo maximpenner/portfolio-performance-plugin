@@ -70,7 +70,7 @@ def _content(results: Results, gui: Gui) -> List[Any]:
         _choices(results),
         _part("remark", "p", class_="pp-muted"),
         # shown by page.js in place of the figures
-        notice(kind="warning", data_flows="nothing", hidden=True),
+        notice(kind="warning", data_statistics="nothing", hidden=True),
         _part(
             "figures",
             "div",
@@ -92,7 +92,7 @@ def _content(results: Results, gui: Gui) -> List[Any]:
 
 def _part(name: str, tag: str = "span", *content: Any, **attributes: Any) -> Markup:
     """An element that page.js finds by its name."""
-    return element(tag, *content, data_flows=name, **attributes)
+    return element(tag, *content, data_statistics=name, **attributes)
 
 
 def _choices(results: Results) -> Markup:
@@ -105,8 +105,8 @@ def _choices(results: Results) -> Markup:
 
     return fields(
         [
-            ("flows-view", labels.SHOWN, select(views, str(first), id="flows-view"), ""),
-            ("flows-account", labels.ACCOUNT, select(accounts, id="flows-account"), ""),
+            ("statistics-view", labels.SHOWN, select(views, str(first), id="statistics-view"), ""),
+            ("statistics-account", labels.ACCOUNT, select(accounts, id="statistics-account"), ""),
         ]
     )
 
@@ -122,12 +122,12 @@ def _tabs(results: Results, gui: Gui) -> Markup:
 
     years = results.flows[-1].transaction.date.year - results.flows[0].transaction.date.year
     length = "year" if years > _YEARS_BY_MONTH else "month"
-    lengths = select(labels.LENGTHS, length, id="flows-length")
-    measures = select(labels.MEASURES, id="flows-measure")
+    lengths = select(labels.LENGTHS, length, id="statistics-length")
+    measures = select(labels.MEASURES, id="statistics-measure")
 
     over_time = [
-        fields([("flows-length", labels.LENGTH, lengths, "")]),
-        notice(labels.CUT % MOST_PERIODS, kind="warning", data_flows="cut", hidden=True),
+        fields([("statistics-length", labels.LENGTH, lengths, "")]),
+        notice(labels.CUT % MOST_PERIODS, kind="warning", data_statistics="cut", hidden=True),
         _part(
             "time",
             "div",
@@ -164,7 +164,7 @@ def _tabs(results: Results, gui: Gui) -> Markup:
         paragraph(labels.SIZES_REMARK, muted=True),
     ]
     rhythm = [
-        fields([("flows-measure", labels.MEASURE, measures, "")]),
+        fields([("statistics-measure", labels.MEASURE, measures, "")]),
         bars("months", labels.BY_MONTH, labels.BY_MONTH, height=220),
         bars("days", labels.BY_DAY, labels.BY_DAY, height=220),
         bars("weekdays", labels.BY_WEEKDAY, labels.BY_WEEKDAY, height=220),

@@ -69,7 +69,7 @@ class InstructionsTabTest(unittest.TestCase):
                 # the status of a tax
                 labels.PAGE_TEXTS["status"]["differs"],
                 # another plugin
-                "All Transactions",
+                "Timeline",
             },
         )
         # the button beside a payment, before and after it was assigned

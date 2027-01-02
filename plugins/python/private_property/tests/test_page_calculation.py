@@ -109,7 +109,7 @@ class ExampleTest(unittest.TestCase):
         self.assertAlmostEqual(figures["repaymentRate"], 635.22 * 12 / 365067.49, places=6)
         self.assertAlmostEqual(figures["remainingShare"], 214973.91 / 365067.49, places=6)
         self.assertEqual(len(self.budget["tables"]["years"]), 30)
-        self.assertEqual(self.budget["notices"], ["limit-budget"])
+        self.assertEqual(self.budget["notices"], [])
 
     def test_the_highest_price_by_each_rule(self):
         self.assert_figures(
@@ -315,7 +315,7 @@ class RulesTest(unittest.TestCase):
         for (rule, changes), budget in zip(cases, budgets_of(*(entries_of(**changes) for _, changes in cases))):
             figures = budget["figures"]
             with self.subTest(changes=changes):
-                self.assertEqual(budget["notices"], ["limit-" + rule])
+                self.assertEqual(budget["notices"], [])
                 self.assertEqual(figures["price"], figures[rule + "Price"])
                 self.assertEqual(
                     figures["price"], min(figures[name] for name in ("budgetPrice", "incomePrice", "equityPrice"))
@@ -345,7 +345,7 @@ class RulesTest(unittest.TestCase):
 
         self.assertIsNone(budget["figures"]["equityPrice"])
         self.assertAlmostEqual(budget["figures"]["price"], 365067.49, places=2)
-        self.assertEqual(budget["notices"], ["limit-budget"])
+        self.assertEqual(budget["figures"]["price"], budget["figures"]["budgetPrice"])
 
     def test_the_sooner_free_of_debt_the_lower_the_price(self):
         budgets = budgets_of(*(entries_of(debtFree=years) for years in (10.0, 20.0, 30.0, 40.0)))
@@ -380,9 +380,9 @@ class RulesTest(unittest.TestCase):
         changes = {"living": 1000.0, "equity": 40000.0}
         low, high = budgets_of(entries_of(rate=0.5, **changes), entries_of(rate=6.0, **changes))
 
-        self.assertEqual(low["notices"], ["limit-equity"])
+        self.assertEqual(low["figures"]["price"], low["figures"]["equityPrice"])
         self.assertAlmostEqual(low["figures"]["price"], 400000)
-        self.assertEqual(high["notices"], ["limit-income"])
+        self.assertEqual(high["figures"]["price"], high["figures"]["incomePrice"])
         self.assertAlmostEqual(
             high["figures"]["price"], (loan_for(1750, entries_of(rate=6.0, **changes)) + 40000) / 1.1, places=4
         )
@@ -433,14 +433,7 @@ class PageTest(unittest.TestCase):
     def test_every_notice_of_the_calculation_has_its_place(self):
         self.assertEqual(
             made_of(self.html)["notices"],
-            [
-                "not-kept",
-                "no-result",
-                "nothing-left",
-                "limit-budget",
-                "limit-income",
-                "limit-equity",
-            ],
+            ["not-kept", "no-result", "nothing-left"],
         )
 
 

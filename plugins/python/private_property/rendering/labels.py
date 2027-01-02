@@ -26,16 +26,6 @@ NO_RESULT = (
     "No purchase price follows from these entries. Either a field marked in red cannot be read or is outside its "
     "limits, or you have no equity: it should pay at least the purchase costs."
 )
-# the rule that sets the highest purchase price
-LIMIT_BUDGET = "Your budget sets the limit: a higher payment would be more than what is left of your income."
-LIMIT_INCOME = (
-    "Your income sets the limit: more would be left each month, but the payment should not take more than 35 % of "
-    "your net income."
-)
-LIMIT_EQUITY = (
-    "Your equity sets the limit: you could pay back a larger loan, but your equity should pay at least the purchase "
-    "costs."
-)
 NOTHING_LEFT = "Nothing is left of your income for a loan. Only your equity pays for the property."
 
 # ------------------------------------------------------------------- entries

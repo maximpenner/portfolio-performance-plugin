@@ -65,13 +65,13 @@ window.ppPrivateProperty = (function () {
     }
 
     /**
-     * The highest price by each of the rules of thumb, and which of them counts.
+     * The highest price by each of the rules of thumb, and what follows from the lowest one.
      *
      * @param {object} entries - as budgetOf() takes them
-     * @returns {{left: number, prices: {budget: number, income: number, equity: (number|null)}, limit: string,
-     *        price: number, payment: number, loan: number}} what is left of a month for a payment, the price by each
-     *        rule (null if the purchase costs nothing beside the price, so that the equity sets no limit), the name
-     *        of the rule with the lowest one, and the price, the payment per month and the loan that follow from it
+     * @returns {{left: number, prices: {budget: number, income: number, equity: (number|null)}, price: number,
+     *        payment: number, loan: number}} what is left of a month for a payment, the price by each rule (null if
+     *        the purchase costs nothing beside the price, so that the equity sets no limit), and the lowest price,
+     *        with the payment per month and the loan that follow from it
      */
     function limitsOf(entries) {
         const costs = entries.transferTax + entries.notary + entries.agent;
@@ -104,7 +104,6 @@ window.ppPrivateProperty = (function () {
         return {
             left: left,
             prices: prices,
-            limit: limit,
             price: prices[limit],
             payment: payment,
             loan: payment * perPayment,
@@ -258,7 +257,7 @@ window.ppPrivateProperty = (function () {
                     series: [[loan].concat(column(years, 'remaining')), [0].concat(interestUntil)],
                 },
             },
-            notices: [limits.left > 0 || limits.limit === 'equity' ? 'limit-' + limits.limit : 'nothing-left'],
+            notices: limits.left > 0 ? [] : ['nothing-left'],
         };
     }
 

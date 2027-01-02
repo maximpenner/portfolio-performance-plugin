@@ -1,6 +1,6 @@
 /* the longest names of what can be shown need more room than a list usually has */
-#flows-view,
-#flows-account {
+#statistics-view,
+#statistics-account {
     width: 18em;
 }
 

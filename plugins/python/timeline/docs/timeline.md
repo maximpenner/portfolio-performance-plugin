@@ -1,4 +1,4 @@
-# The plugin `all_transactions`
+# The plugin `timeline`
 
 The plugin shows every transaction of the file, with or without a security.
 It adds nothing up and judges nothing.
@@ -25,7 +25,7 @@ meant: below the note in the table, and as **Refers to** in the details.
 
 ## Where it is in the code
 
-In `plugins/python/all_transactions/`:
+In `plugins/python/timeline/`:
 
 | File | What it does |
 |---|---|

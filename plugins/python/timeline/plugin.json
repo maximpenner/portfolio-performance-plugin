@@ -1,9 +1,9 @@
 {
   "$schema": "../../../docs/api/plugin.schema.json",
   "common_settings": {
-    "display_name": "All Transactions",
+    "display_name": "Timeline",
     "description": "Shows every transaction in the file, on a timeline and in a table.",
-    "script": "all_transactions.py",
+    "script": "timeline.py",
     "timeout_seconds": 60,
     "required_data": ["securities", "accounts", "portfolios", "transactions"],
     "input_version": "0.1.0",

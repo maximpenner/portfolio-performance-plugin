@@ -101,8 +101,8 @@ class PageTest(unittest.TestCase):
     def test_every_notice_is_hidden(self):
         content = content_of(render())
 
-        self.assertEqual(content.count("data-property-notice="), 6)
-        self.assertEqual(len(made_of(render())["notices"]), 6)
+        self.assertEqual(content.count("data-property-notice="), 3)
+        self.assertEqual(len(made_of(render())["notices"]), 3)
         self.assertIn(labels.NOTHING_LEFT, content)
         self.assertIn(labels.NO_RESULT, content)
 

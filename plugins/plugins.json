@@ -24,10 +24,10 @@
       "display_name": "Transactions",
       "description": "Overview, search, checks and statistics for the transactions in your file.",
       "plugins": [
-        "python/all_transactions",
-        "javascript/fuzzy_search",
+        "python/timeline",
         "python/transaction_statistics",
-        "python/changes_since_start",
+        "javascript/fuzzy_search",
+        "python/change_log",
         "python/sanity_check"
       ]
     },

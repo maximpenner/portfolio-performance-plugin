@@ -462,7 +462,7 @@ OWED_INTRODUCTION = (
             "Adding a payment",
             (
                 "Enter the reference of the transaction, and the amount that was for this line. Leave the amount "
-                "empty for all that is still open. The plugin \u201cAll Transactions\u201d shows the reference."
+                "empty for all that is still open. The plugin \u201cTimeline\u201d shows the reference."
             ),
         ),
         (
@@ -875,8 +875,8 @@ ASSIGNING = (
     (
         "With the tax return",
         "Book the payment to the tax office in Portfolio Performance. Then enter its reference under \u201c%s\u201d, "
-        "in the line \u201c%s\u201d of each bank it was for, with the part that was for it. The plugin \u201cAll "
-        "Transactions\u201d shows the reference." % (OWED_HEADING, TOTAL),
+        "in the line \u201c%s\u201d of each bank it was for, with the part that was for it. The plugin "
+        "\u201cTimeline\u201d shows the reference." % (OWED_HEADING, TOTAL),
     ),
 )
 

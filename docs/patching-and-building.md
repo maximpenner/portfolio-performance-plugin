@@ -66,8 +66,8 @@ part of the repository, are in the folder `local/` beside it, see
 ## The version of the repository
 
 `VERSION` has the version of the plugin system, which is this repository as a
-whole: `0.8.0` at present. A commit that changes what PP or a plugin does raises
-the second number by one, `0.8.0` after `0.7.0`; one that changes only documents
+whole: `0.9.0` at present. A commit that changes what PP or a plugin does raises
+the second number by one, `0.9.0` after `0.8.0`; one that changes only documents
 or tests leaves it. It is there for people, nothing is compared with it. The
 shared files, a part of the repository, have
 [a version of their own](writing-a-plugin.md#the-version-of-the-shared-files),

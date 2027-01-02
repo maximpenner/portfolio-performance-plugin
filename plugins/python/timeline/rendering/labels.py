@@ -6,7 +6,7 @@ colors of the types, the names of the columns and those of the lines in the
 details are those of the shared ``render.transaction_cells``.
 """
 
-TITLE = "All Transactions"
+TITLE = "Timeline"
 
 NO_TRANSACTIONS = "The file has no transactions."
 

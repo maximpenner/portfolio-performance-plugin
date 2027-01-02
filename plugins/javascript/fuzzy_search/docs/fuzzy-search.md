@@ -3,7 +3,7 @@
 The plugin searches every cell of every transaction while a word is typed,
 leaves only the transactions of a period and of some types, and adds up the
 amounts of what it found. Its table has the columns of the one of
-`all_transactions`, in another order, and **Source**.
+`timeline`, in another order, and **Source**.
 
 ## The Time Filter
 

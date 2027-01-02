@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plugin "changes_since_start" for Portfolio Performance.
+"""Plugin "change_log" for Portfolio Performance.
 
 Compares the transactions of the file with those it had when it was opened:
 which are new, which were deleted, and what was changed in the others.

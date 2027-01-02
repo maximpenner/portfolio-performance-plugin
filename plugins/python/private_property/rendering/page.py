@@ -30,13 +30,10 @@ def render_page(example: Household, gui: Gui, currency: str) -> str:
             element(
                 "div",
                 # shown by cells.js: if it cannot keep what is entered, if nothing can be
-                # calculated, and what the calculation has to say
+                # calculated, and if nothing is left for a loan
                 cells.hidden_notice(cells.NOTICE_NOT_KEPT, labels.NOT_KEPT),
                 cells.hidden_notice(cells.NOTICE_NO_RESULT, labels.NO_RESULT),
                 cells.hidden_notice(cells.NOTICE_NOTHING_LEFT, labels.NOTHING_LEFT),
-                cells.hidden_notice(cells.NOTICE_LIMIT_BUDGET, labels.LIMIT_BUDGET, "info"),
-                cells.hidden_notice(cells.NOTICE_LIMIT_INCOME, labels.LIMIT_INCOME, "info"),
-                cells.hidden_notice(cells.NOTICE_LIMIT_EQUITY, labels.LIMIT_EQUITY, "info"),
                 results(gui.format, currency),
                 class_=RESULTS_CLASS,
             ),

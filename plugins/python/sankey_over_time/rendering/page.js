@@ -5,12 +5,12 @@
 (function () {
     'use strict';
 
-    const data = JSON.parse(document.getElementById('holdings-data').textContent);
+    const data = JSON.parse(document.getElementById('sankey-data').textContent);
     const texts = data.texts;
     const diagram = document.querySelector('pp-sankey');
-    const measure = document.getElementById('holdings-measure');
-    const colors = document.getElementById('holdings-colors');
-    const limit = document.getElementById('holdings-limit');
+    const measure = document.getElementById('sankey-measure');
+    const colors = document.getElementById('sankey-colors');
+    const limit = document.getElementById('sankey-limit');
 
     // read once: the columns and how figures are written are the same in every diagram
     const made = JSON.parse(diagram.querySelector('[type="application/json"]').textContent);

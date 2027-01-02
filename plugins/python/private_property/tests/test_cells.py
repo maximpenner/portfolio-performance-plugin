@@ -84,8 +84,8 @@ class OpenedTest(unittest.TestCase):
         self.assertAlmostEqual(charts["payments"]["series"][0]["values"][0], 7746.11 / 12, places=2)
         self.assertEqual(charts["loan"]["unit"], "EUR")
 
-    def test_the_rule_that_counts_is_named_and_nothing_is_kept_yet(self):
-        self.assertEqual(self.page["notices"], ["limit-budget"])
+    def test_no_notice_is_shown_and_nothing_is_kept_yet(self):
+        self.assertEqual(self.page["notices"], [])
         self.assertEqual(self.page["saves"], 0)
         self.assertEqual(self.page["invalid"], [])
 
@@ -137,16 +137,16 @@ class TypingTest(unittest.TestCase):
         self.assertEqual(typed["notices"], ["no-result"])
         self.assertEqual(typed["invalid"], [])
 
-    def test_the_notices_of_the_calculation_are_shown(self):
+    def test_the_page_says_if_nothing_is_left_for_a_loan(self):
         _, large, nothing, later = pages_of(
             render(), ("type", "living", "2,000"), ("type", "living", "4,500"), ("type", "living", "")
         )
 
-        self.assertEqual(large["notices"], ["limit-income"])
+        self.assertEqual(large["notices"], [])
         self.assertEqual(large["texts"]["figures.payment"], "1,750.00 EUR")
         self.assertEqual(nothing["notices"], ["nothing-left"])
         self.assertEqual(nothing["texts"]["figures.repaymentRate"], "\u2013")
-        self.assertEqual(later["notices"], ["limit-budget"])
+        self.assertEqual(later["notices"], [])
 
     def test_the_years_until_free_of_debt_set_the_loan(self):
         opened, typed, none = pages_of(render(), ("type", "debtFree", "20"), ("type", "debtFree", "0"))
@@ -193,12 +193,12 @@ class KeepingTest(unittest.TestCase):
 
         self.assertEqual(opened["values"]["rate"], "3.5")
         self.assertEqual(opened["values"]["years"], "15")
-        self.assertEqual(opened["notices"], ["limit-budget"])
+        self.assertEqual(opened["notices"], [])
 
     def test_entries_that_cannot_be_kept_are_said_so(self):
         _, _, typed = pages_of(render(), ("refuse",), ("type", "rate", "4"))
 
-        self.assertEqual(typed["notices"], ["not-kept", "limit-budget"])
+        self.assertEqual(typed["notices"], ["not-kept"])
 
 
 if __name__ == "__main__":

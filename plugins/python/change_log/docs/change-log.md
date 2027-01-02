@@ -1,4 +1,4 @@
-# The plugin `changes_since_start`
+# The plugin `change_log`
 
 The plugin compares the transactions of the file with those it had when it
 was opened in Portfolio Performance (PP), and shows what is different.
@@ -64,7 +64,7 @@ one transaction under **Changed** with two lines:
 
 ## Where it is in the code
 
-In `plugins/python/changes_since_start/`:
+In `plugins/python/change_log/`:
 
 | File | What it does |
 |---|---|

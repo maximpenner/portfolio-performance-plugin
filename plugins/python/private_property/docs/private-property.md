@@ -26,14 +26,13 @@ is kept, and **Reset state** puts the example back. The example is made up:
 | Fixed interest period | 15 years | how long the borrowing rate holds |
 | Borrowing rate afterwards | 5 % | for the rest of the years, with the same payment |
 
-Above the results the page says which rule sets the limit. The results have five
-tiles (highest purchase price, loan, payment per month, its share of the net
-income, free of debt after) and five tabs: **Summary**, which starts with the
-highest price by each of the three rules and then has every key figure,
-**Purchase** (where the money comes from and what it pays for), **Monthly
-Payments** (how much of the payment is repayment and how much is interest, for
-each year of the loan), **Loan** (remaining debt and interest paid over the
-years) and **Year by Year** with a table of all years of the loan.
+The results have five tiles (highest purchase price, loan, payment per month,
+its share of the net income, free of debt after) and five tabs: **Summary**,
+which starts with the highest price by each of the three rules and then has
+every key figure, **Purchase** (where the money comes from and what it pays
+for), **Monthly Payments** (how much of the payment is repayment and how much is
+interest, for each year of the loan), **Loan** (remaining debt and interest paid
+over the years) and **Year by Year** with a table of all years of the loan.
 
 ## The calculation
 

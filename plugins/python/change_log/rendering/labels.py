@@ -10,7 +10,7 @@ from render import transaction_cells as cells
 
 from calculating import Field
 
-TITLE = "Changes since Start"
+TITLE = "Change Log"
 
 NOT_KEPT = (
     "There is nothing to compare: Portfolio Performance could not say what the file contained when it was opened."

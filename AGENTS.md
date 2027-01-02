@@ -180,7 +180,7 @@ plugins have no tests and run only inside PP.
   after PP was closed. `save_input` saves nothing by default. With
   `save_to_file` set to `true` in its `plugin.json` it saves its file, and the
   status names the folder.
-- **Changes since Start.** After a transaction was added, one deleted and one
+- **Change Log.** After a transaction was added, one deleted and one
   changed, the plugin lists all three, also after the file was saved. After
   closing and opening the file it lists nothing.
 - **Self-contained.** A JavaScript plugin with `"uses_shared": false` gets
@@ -275,7 +275,7 @@ after every change in `overlay/` or `patches/`.
 - Python: the standard library only; `forbidden_access_python` also tries `js`,
   the browser around the Python in PP. No unused import, name or parameter,
   no line longer than 120 characters. In a plugin that calculates
-  (`all_transactions`, `changes_since_start`, `sanity_check`,
+  (`timeline`, `change_log`, `sanity_check`,
   `price_check`, `progression`, `nw_in_fiat_and_assets`, `taxes_germany`,
   `box_spread`, `leverage_key_figures`, `private_property`,
   `rental_property`, `sankey_over_time`, `transaction_statistics`) the texts of the page are in
@@ -307,7 +307,7 @@ and `parse/` is `plugins/shared/python/parse/`.
 | Version of the input: `apiVersion`, `input_version` | `input/PluginInput.java`, `registry/VersionNumber.java`, `check.py`, `docs/api/input.schema.json`, `docs/api/input.example.json`, `docs/api/input.md`, `parse/document.py`, `plugins/shared/version.json`, `plugin.json` of each plugin |
 | Version of `plugins/shared/`: its form, what fits, what it stands for | `plugins/shared/version.json`, `registry/VersionNumber.java`, `check.py`, `docs/writing-a-plugin.md`, `plugin.json` of each plugin |
 | What a plugin gets from `plugins/shared/`; the files of a plugin, their places and their order | `registry/PluginFiles.java`, `registry/PythonFiles.java`, `registry/SharedAssets.java`, `runner/run_plugin.py`, `runner/python-worker.js`, `page/ScriptHostPage.java`, `page/script-host.js`, `docs/api/plugin.md`, `docs/writing-a-plugin.md`, `docs/limitations.md` |
-| The transactions at the opening of a file | `input/FileAtOpening.java`, `patches/0001-navigation-plugins-section.patch`, `docs/api/input.md`, `parsing/` and `docs/` of `changes_since_start` |
+| The transactions at the opening of a file | `input/FileAtOpening.java`, `patches/0001-navigation-plugins-section.patch`, `docs/api/input.md`, `parsing/` and `docs/` of `change_log` |
 | What a plugin can do and cannot do; the functions for its page | `page/SandboxPage.java`, `page/SandboxBrowser.java`, `page/sandbox-page.js`, `page/sandbox-frame.js`, `runner/PythonHost.java`, `view/PageBrowser.java`, `docs/api/README.md`, `docs/api/plugin.md`, `docs/using-plugins-in-pp.md`, `docs/limitations.md`, both plugins `forbidden_access_...`, "PP stays as it is" above |
 | Files a plugin leaves: names, limits, folder | `state/PluginOutput.java`, `runner/run_plugin.py`, `runner/ScriptRunner.java`, `messages.properties`, `docs/api/plugin.md` |
 | State of a plugin and choice of the sidebar: `ppState`, `ppSaveState`, `pluginState`, the files in `local/`, the limit | `state/PluginState.java`, `state/JsonChange.java`, `registry/HiddenPlugins.java`, `view/PageBrowser.java`, `parse/document.py`, `plugins/shared/web/pp-fields.js`, `docs/api/plugin.md`, `docs/api/input.md`, `docs/writing-a-plugin.md`, `docs/using-plugins-in-pp.md` |
@@ -319,7 +319,7 @@ and `parse/` is `plugins/shared/python/parse/`.
 | The page of **Plugins** and its tabs | `view/PluginOverviewView.java`, `page/PluginOverviewPage.java`, `page/BuildTab.java`, `page/AddRemoveTab.java`, `page/WorkspaceTab.java`, `registry/LocalFolder.java`, `check.py` for the name of its folders, `docs/using-plugins-in-pp.md` |
 | Texts shown by PP | `PluginMessages.java`, `messages.properties`, `docs/using-plugins-in-pp.md` |
 | What `apply.sh`, `build.sh` and `make-launchers.sh` do | the scripts, the comment at their top, `docs/patching-and-building.md`, the README |
-| References to transactions: form of the code, who finds them | `plugins/shared/python/calculate/references.py`, `plugins/shared/javascript/calculate/references.js`, `docs/references.md`, `docs/` of `taxes_germany`, `sanity_check`, `all_transactions` and `fuzzy_search` |
+| References to transactions: form of the code, who finds them | `plugins/shared/python/calculate/references.py`, `plugins/shared/javascript/calculate/references.js`, `docs/references.md`, `docs/` of `taxes_germany`, `sanity_check`, `timeline` and `fuzzy_search` |
 | What a plugin calculates | its `calculating/` folder, `plugins/shared/python/calculate/`, the document in its `docs/` folder |
 | The test files and what they contain | `testfiles_pp/scenarios/`, `docs/testfiles.md`; the example of `loss_pots.xml` also in `docs/loss-pots.md` and `tests/loss_pots_example.py` of `taxes_germany` |
 | Folders and files | the tree in the README, the tables of files in the documents |

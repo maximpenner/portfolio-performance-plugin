@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plugin "all_transactions" for Portfolio Performance.
+"""Plugin "timeline" for Portfolio Performance.
 
 Every transaction of the file, on a timeline with one row per type and in a
 table.

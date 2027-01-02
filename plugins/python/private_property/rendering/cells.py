@@ -23,13 +23,10 @@ DATA_ID = "private-property-data"
 ROW_FIGURES = "figures"
 ROW_SUMS = "sums"
 
-# the notices: two of the page, and those that budgetOf() names
+# the notices: two of the page, and the one that budgetOf() names
 NOTICE_NOT_KEPT = "not-kept"
 NOTICE_NO_RESULT = "no-result"
 NOTICE_NOTHING_LEFT = "nothing-left"
-NOTICE_LIMIT_BUDGET = "limit-budget"
-NOTICE_LIMIT_INCOME = "limit-income"
-NOTICE_LIMIT_EQUITY = "limit-equity"
 
 # the charts and the table
 CHART_PURCHASE = "purchase"
@@ -99,9 +96,9 @@ def cell(row: str, figure: str) -> Markup:
     return element("span", labels.MISSING, data_property_row=row, data_property=figure)
 
 
-def hidden_notice(name: str, text: str, kind: str = "warning") -> Markup:
+def hidden_notice(name: str, text: str) -> Markup:
     """A notice that ``cells.js`` shows when it applies."""
-    return notice(text, kind=kind, data_property_notice=name, hidden=True)
+    return notice(text, kind="warning", data_property_notice=name, hidden=True)
 
 
 def data(limits: Mapping[str, Mapping[str, Any]], number_format: Format, currency: str) -> Markup:

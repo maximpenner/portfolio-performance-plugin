@@ -106,7 +106,7 @@ the tax, which is the one after the year of the base rate, and in it the securit
 account. Enter the reference in its last line, **Total**, and click **Add**. That helps with
 a bank that takes one amount for all funds. Each line except **External losses** has the
 same fields, for a payment that was for it alone. A click on a reference in the tab, or in the plugins
-`all_transactions` and `fuzzy_search`, copies it, see
+`timeline` and `fuzzy_search`, copies it, see
 [references.md](../../../../docs/references.md). Once a reference is typed, a box beside
 the field shows [the transaction](#what-a-reference-stands-for). The amount is split over
 the lines by the tax that is still open. If no amount is entered, it is what is still

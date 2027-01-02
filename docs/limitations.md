@@ -163,7 +163,7 @@ What a single plugin does not cover is said in its own document, in the folder
   few lines that write a number without zeros at its end.
 - The code that refers to a transaction is made in Python
   (`calculate/references.py`) and in JavaScript (`calculate/references.js`).
-- The table of `fuzzy_search` has the columns of `all_transactions` and
+- The table of `fuzzy_search` has the columns of `timeline` and
   **Source**, written a second time in JavaScript. Because it holds only a part
   of its rows, it also orders them itself when a heading is clicked, with a few
   lines that do what `pp-elements.js` does for other tables.

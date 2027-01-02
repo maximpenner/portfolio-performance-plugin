@@ -22,10 +22,10 @@ Plugins
     Sankey over Time
     Price Check
   Transactions
-    All Transactions
-    Fuzzy Search
+    Timeline
     Statistics
-    Changes since Start
+    Fuzzy Search
+    Change Log
     Sanity Check
   Net Worth
     Progression

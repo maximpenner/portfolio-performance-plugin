@@ -40,7 +40,7 @@ class PageTest(unittest.TestCase):
 
     @staticmethod
     def views_of(html):
-        return re.search(r'id="flows-view"[^>]*>(.*?)</select>', content_of(html)).group(1)
+        return re.search(r'id="statistics-view"[^>]*>(.*?)</select>', content_of(html)).group(1)
 
     def test_withdrawals_are_shown_at_first_if_there_are_any(self):
         flow = calculate(load_document()).flows[0]
@@ -55,7 +55,7 @@ class PageTest(unittest.TestCase):
         self.assertEqual({group for view in labels.VIEWS for group in view[1]}, set(Group))
 
     def test_the_accounts_to_choose_from(self):
-        accounts = re.search(r'id="flows-account"[^>]*>(.*?)</select>', content_of(render())).group(1)
+        accounts = re.search(r'id="statistics-account"[^>]*>(.*?)</select>', content_of(render())).group(1)
 
         names = [(str(place), name) for place, name in enumerate(data_of(render())["accounts"])]
         self.assertEqual(
@@ -87,8 +87,8 @@ class PageTest(unittest.TestCase):
         used = set(re.findall(r"part\('(\w+)'\)", SCRIPT)) | set(re.findall(r"'(\w+)'", listed))
         used |= {"total", "median", "average", "largest"}
 
-        self.assertEqual(used, set(re.findall(r'data-flows="(\w+)"', content)))
-        for id_ in re.findall(r"getElementById\('(flows-\w+)'\)", SCRIPT):
+        self.assertEqual(used, set(re.findall(r'data-statistics="(\w+)"', content)))
+        for id_ in re.findall(r"getElementById\('(statistics-\w+)'\)", SCRIPT):
             self.assertEqual(content.count('id="%s"' % id_), 1, id_)
 
     def test_the_script_finds_every_text(self):
@@ -100,7 +100,7 @@ class PageTest(unittest.TestCase):
         self.assertEqual(set(texts["measures"]), {value for value, _ in labels.MEASURES})
 
     def test_the_columns_of_the_calendar(self):
-        table = re.search(r'data-flows="calendar".*?</table>', content_of(render())).group(0)
+        table = re.search(r'data-statistics="calendar".*?</table>', content_of(render())).group(0)
 
         self.assertEqual(
             re.findall(r"<th[^>]*>([^<]+)</th>", table), [labels.YEAR, *labels.MONTHS, labels.TOTAL]

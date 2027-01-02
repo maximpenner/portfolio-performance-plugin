@@ -10,10 +10,10 @@
     const texts = data.texts;
     const statistics = window.transactionStatistics;
     const filter = document.querySelector('pp-period');
-    const view = document.getElementById('flows-view');
-    const account = document.getElementById('flows-account');
-    const length = document.getElementById('flows-length');
-    const measure = document.getElementById('flows-measure');
+    const view = document.getElementById('statistics-view');
+    const account = document.getElementById('statistics-account');
+    const length = document.getElementById('statistics-length');
+    const measure = document.getElementById('statistics-measure');
 
     const first = data.bookings[0].at;
     const last = data.bookings[data.bookings.length - 1].at;
@@ -21,9 +21,9 @@
     // only to write figures: nothing that is entered here is kept
     const fields = window.ppFields({ format: data.format, key: 'transaction-statistics' });
 
-    /** The element with this name in "data-flows". */
+    /** The element with this name in "data-statistics". */
     function part(name) {
-        return document.querySelector('[data-flows="' + name + '"]');
+        return document.querySelector('[data-statistics="' + name + '"]');
     }
 
     /** "{month} {year}" with what is handed over */

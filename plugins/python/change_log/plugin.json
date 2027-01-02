@@ -1,9 +1,9 @@
 {
   "$schema": "../../../docs/api/plugin.schema.json",
   "common_settings": {
-    "display_name": "Changes since Start",
+    "display_name": "Change Log",
     "description": "Shows which transactions were added, deleted or changed since you opened the file, with the values before and now.",
-    "script": "changes_since_start.py",
+    "script": "change_log.py",
     "timeout_seconds": 60,
     "required_data": ["securities", "accounts", "portfolios", "transactions", "atOpening"],
     "input_version": "0.1.0",

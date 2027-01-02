@@ -28,7 +28,7 @@ from . import labels
 _PLUGIN = Path(__file__).resolve().parents[1]
 
 # id of the element with the data
-DATA_ID = "holdings-data"
+DATA_ID = "sankey-data"
 
 # the last one uses the other
 SCRIPTS = ("calculating/diagram.js", "rendering/page.js")
@@ -88,9 +88,9 @@ def _choices() -> Markup:
     return fields(
         (id_, label, select(options, selected, id=id_), hint)
         for id_, label, options, selected, hint in (
-            ("holdings-measure", labels.MEASURE, labels.MEASURES, None, labels.MEASURE_HINT),
-            ("holdings-colors", labels.COLORS, labels.COLOR_CHOICES, None, labels.COLORS_HINT),
-            ("holdings-limit", labels.LIMIT, limits, str(labels.STANDARD_LIMIT), labels.LIMIT_HINT),
+            ("sankey-measure", labels.MEASURE, labels.MEASURES, None, labels.MEASURE_HINT),
+            ("sankey-colors", labels.COLORS, labels.COLOR_CHOICES, None, labels.COLORS_HINT),
+            ("sankey-limit", labels.LIMIT, limits, str(labels.STANDARD_LIMIT), labels.LIMIT_HINT),
         )
     )
 
