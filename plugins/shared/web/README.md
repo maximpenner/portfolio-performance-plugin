@@ -410,7 +410,7 @@ file say how each is used:
 | `chart` | hands new figures to a chart |
 
 The plugins `box_spread`, `leverage_key_figures`, `nw_in_fiat_and_assets`,
-`private_property`, `rental_property` and `taxes_germany` use it, and `progression`,
+`private_property`, `rental_property`, `saving_sensitivity` and `taxes_germany` use it, and `progression`,
 `sankey_over_time` and `transaction_statistics` write their figures with it.
 
 ### Time filter

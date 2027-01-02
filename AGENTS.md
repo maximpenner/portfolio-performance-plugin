@@ -107,9 +107,9 @@ the test files in `testfiles_pp/` are what their stories say. Each Python plugin
 run alone in a folder, without the other plugins and, unless it says that it
 uses them, without the shared files (rule 5). The tests of what `taxes_germany`,
 `nw_in_fiat_and_assets`, `progression`, `box_spread`, `leverage_key_figures`,
-`private_property`, `rental_property`, `sankey_over_time` and `transaction_statistics`
+`private_property`, `rental_property`, `saving_sensitivity`, `sankey_over_time` and `transaction_statistics`
 calculate in their pages, of how a figure is written, of what `box_spread`,
-`private_property` and `rental_property` write into their cells, of what the time
+`private_property`, `rental_property` and `saving_sensitivity` write into their cells, of what the time
 filter reads, of the part of a chart that is shown after zooming in and of its
 bars, and of the places and the order in a Sankey diagram, need `node` or `gjs`; "not run" below the unit tests
 says that they were skipped.
@@ -278,7 +278,7 @@ after every change in `overlay/` or `patches/`.
   (`timeline`, `change_log`, `sanity_check`,
   `price_check`, `progression`, `nw_in_fiat_and_assets`, `taxes_germany`,
   `box_spread`, `leverage_key_figures`, `private_property`,
-  `rental_property`, `sankey_over_time`, `transaction_statistics`) the texts of the page are in
+  `rental_property`, `saving_sensitivity`, `sankey_over_time`, `transaction_statistics`) the texts of the page are in
   `rendering/labels.py`; texts that several plugins write alike are in
   `plugins/shared/python/render/`.
 - Java: as said under "Java code in `overlay/`". `PluginMessages.java` and

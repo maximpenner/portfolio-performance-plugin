@@ -40,6 +40,13 @@
       ]
     },
     {
+      "display_name": "Saving",
+      "description": "Saving money over many years: what it grows to, and what that depends on. The figures are estimates and not advice.",
+      "plugins": [
+        "python/saving_sensitivity"
+      ]
+    },
+    {
       "display_name": "Taxes",
       "description": "Taxes on securities, calculated from the data in Portfolio Performance. The figures are estimates and not tax advice. Your bank or tax office may get different results.",
       "plugins": [

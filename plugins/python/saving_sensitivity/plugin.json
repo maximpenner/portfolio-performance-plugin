@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../docs/api/plugin.schema.json",
+  "common_settings": {
+    "display_name": "Saving Sensitivity",
+    "description": "Calculates what your savings grow to with compound interest, and shows how much the final sum changes with the saving rate, the interest rate, the initial sum, the duration and the time of the payments.",
+    "script": "saving_sensitivity.py",
+    "timeout_seconds": 60,
+    "required_data": [],
+    "input_version": "0.1.0",
+    "uses_shared": true,
+    "shared_version": "0.4.0",
+    "stateful": true
+  },
+  "specific_settings": {}
+}

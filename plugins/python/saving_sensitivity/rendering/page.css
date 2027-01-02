@@ -1,0 +1,77 @@
+/* The parts of the page that only this plugin has. */
+
+/* the entries on the left, what follows from them on the right */
+.saving-page {
+    display: grid;
+    grid-template-columns: 25em minmax(0, 1fr);
+    gap: 0 20px;
+    align-items: start;
+}
+
+/* the entries stay in view while the results are scrolled, and scroll on their own if the window is lower */
+.saving-entries {
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+}
+
+.saving-entries .pp-section:first-child {
+    margin-top: 0;
+}
+
+/* the name of a field and the field; what is said about it stands below both */
+.saving-entries .pp-fields {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 6px 10px;
+}
+
+.saving-entries .pp-fields .pp-input,
+.saving-entries .pp-fields .pp-select {
+    width: 8em;
+}
+
+.saving-entries .pp-field-hint {
+    grid-column: 1 / -1;
+    margin-top: -4px;
+}
+
+.saving-entries .pp-field-hint:empty {
+    display: none;
+}
+
+.saving-results .pp-tiles {
+    margin-top: 0;
+}
+
+/* the figures of the summary stand below each other, whatever the names before them */
+.saving-results .pp-key-values {
+    grid-template-columns: 24em 11em;
+}
+
+.saving-results .pp-key-values dd {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* a figure with its sign and its unit stays in one line */
+[data-saving-row] {
+    white-space: nowrap;
+}
+
+/* the table of the years is wider than a narrow window */
+.saving-table {
+    overflow-x: auto;
+}
+
+/* in a narrow window the results follow below the entries */
+@media (max-width: 60em) {
+    .saving-page {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .saving-entries {
+        position: static;
+        max-height: none;
+    }
+}

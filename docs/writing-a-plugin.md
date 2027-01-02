@@ -345,8 +345,8 @@ nothing of a browser: `run_scripts` of `plugins/shared/testing/page_scripts.py`
 runs such scripts with `node` or `gjs`. Without either these
 tests are skipped, and `check.py` says so. `taxes_germany`, `nw_in_fiat_and_assets`,
 `progression`, `box_spread`, `leverage_key_figures`, `private_property`,
-`rental_property`, `sankey_over_time` and `transaction_statistics` have such tests. `box_spread`, `private_property` and
-`rental_property` also test the script that writes
+`rental_property`, `saving_sensitivity`, `sankey_over_time` and `transaction_statistics` have such tests.
+`box_spread`, `private_property`, `rental_property` and `saving_sensitivity` also test the script that writes
 the figures, with a small stand-in for the page (`tests/page.js`). `builders.py`
 beside `page_scripts.py` makes securities, transactions and exchange rates for
 tests in one line each.
