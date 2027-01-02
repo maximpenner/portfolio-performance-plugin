@@ -94,9 +94,15 @@ def _choices() -> Markup:
             ("sankey-limit", labels.LIMIT, limits, str(labels.STANDARD_LIMIT), labels.LIMIT_HINT),
         )
     ]
-    keep = element("input", type="checkbox", id="sankey-keep")
-
-    return fields([*choices, ("sankey-keep", labels.KEEP_ROOM, keep, labels.KEEP_ROOM_HINT)])
+    checks = [
+        (id_, label, element("input", type="checkbox", id=id_), hint)
+        for id_, label, hint in (
+            ("sankey-keep", labels.KEEP_ROOM, labels.KEEP_ROOM_HINT),
+            ("sankey-lines", labels.LINES, labels.LINES_HINT),
+            ("sankey-turns", labels.FEWEST_TURNS, labels.FEWEST_TURNS_HINT),
+        )
+    ]
+    return fields([*choices, *checks])
 
 
 def _passed(results: Results, formatter: Formatter) -> List[Markup]:

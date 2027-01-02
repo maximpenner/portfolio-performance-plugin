@@ -33,8 +33,13 @@ NO_LIMIT = "nothing"
 # in percent; the first one is for nothing at all
 LIMITS = (0, 1, 2, 3, 5, 10)
 STANDARD_LIMIT = 2
+# to check
 KEEP_ROOM = "Keep space of accounts"
 KEEP_ROOM_HINT = "the space an account no longer needs stays empty, and no other account moves into it"
+LINES = "Lines between accounts"
+LINES_HINT = "separates the accounts from each other"
+FEWEST_TURNS = "Minimize turns"
+FEWEST_TURNS_HINT = "sorts accounts and securities so that the bands go up and down as little as possible"
 
 EXPLANATION = (
     (

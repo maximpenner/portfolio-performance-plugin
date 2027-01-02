@@ -145,6 +145,8 @@ The plugin system is a draft.
   kept when the page is left.
 - A band of a Sankey diagram leads from one column to the next only. The diagram
   cannot be zoomed in to, and how far it was scrolled is not kept when the page is left.
+  Its order with the fewest turns is the best of those that were tried: there are too
+  many to try them all, so a better one can exist.
 
 ## The plugins
 
@@ -209,7 +211,8 @@ What a single plugin does not cover is said in its own document, in the folder
   either. The exceptions are how `pp-fields.js` writes a figure,
   `pp-period-times.js`, which reads what is typed into the time filter,
   `pp-chart-range.js`, which finds the part of a chart that is shown after
-  zooming in and the width of its bars, and `pp-sankey-layout.js`, which finds the places in a Sankey diagram.
+  zooming in and the width of its bars, and `pp-sankey-layout.js` and
+  `pp-sankey-order.js`, which find the places and the order in a Sankey diagram.
 - What the test files do not check is said in
   [testfiles.md](testfiles.md#what-is-not-covered).
 

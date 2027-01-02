@@ -59,7 +59,7 @@ page starts as it is written. See "Keeping how a page looks" in
 | `vendor/vis-timeline/` | `<pp-timeline>`; third-party, see its `README.md` |
 | `pp-chart.css`, `pp-chart.js`, `pp-chart-range.js` | `<pp-chart>` |
 | `vendor/chart.js/`, `vendor/chartjs-plugin-zoom/` | `<pp-chart>`; third-party, see the `README.md` in each |
-| `pp-sankey.css`, `pp-sankey.js`, `pp-sankey-layout.js` | `<pp-sankey>` |
+| `pp-sankey.css`, `pp-sankey.js`, `pp-sankey-layout.js`, `pp-sankey-order.js` | `<pp-sankey>` |
 | `vendor/d3-sankey/`, `vendor/d3-array/` | `<pp-sankey>`; third-party, see the `README.md` in each |
 | `pp-period.css`, `pp-period.js`, `pp-period-times.js` | `<pp-period>` |
 | `pp-fields.js` | no element: fields whose figures the page follows while they are typed, see [Input, select and slider](#input-select-and-slider) |
@@ -75,15 +75,15 @@ Order in the page:
    `pp-timeline.js`, `vendor/chart.js/chart.umd.min.js`,
    `vendor/chartjs-plugin-zoom/chartjs-plugin-zoom.min.js`,
    `pp-chart-range.js`, `pp-chart.js`, `vendor/d3-array/d3-array.min.js`,
-   `vendor/d3-sankey/d3-sankey.min.js`, `pp-sankey-layout.js`, `pp-sankey.js`,
-   `pp-period-times.js`, `pp-period.js`.
+   `vendor/d3-sankey/d3-sankey.min.js`, `pp-sankey-layout.js`,
+   `pp-sankey-order.js`, `pp-sankey.js`, `pp-period-times.js`, `pp-period.js`.
 
 `pp-timeline.css` must come after the style of vis-timeline, whose colors it
 replaces. `pp-timeline.js` and `pp-chart.js` must come after the script of
 their library, `pp-chart.js` also after `pp-chart-range.js`, and `pp-period.js`
 after `pp-period-times.js`. The plugin for zooming must come after Chart.js,
 d3-sankey after d3-array, and `pp-sankey.js` after both and after
-`pp-sankey-layout.js`.
+`pp-sankey-layout.js` and `pp-sankey-order.js`.
 
 Leave out the files of an element the page does not have: the vis-timeline
 script alone is about 530 kB, the ones for the chart about 250 kB, and the ones
@@ -700,6 +700,14 @@ the next: how something is divided, and how that changes.
 - With `lanes` each group has a lane of its own across all columns, as high as the
   group is where it is highest. What it does not need of it stays empty. Without them
   the other groups move into the room that is free.
+- With `lines` there is a line between each two groups. Without lanes it bends where
+  a group needs the room.
+- With `fewestTurns` the groups, and the blocks in them, are drawn in the order in
+  which the bands go up and down least: few of them, and not far, and a wide band
+  counts as much as a narrow one. The order is the same in all columns. There are too
+  many orders to try them all: the search takes up to about a second, and a better one
+  than it finds can exist. If none that was tried is better than the given one, that
+  one stays.
 - With many columns the diagram is wider than the page and scrolls. It shows the
   last columns at first.
 - It is drawn when it becomes visible, like the chart.
@@ -749,14 +757,17 @@ the next: how something is divided, and how that changes.
 | `unit`, `decimals`, `format` | as for a [chart](#chart) |
 | `height` | optional; height of the drawing in pixels. Without it, it depends on the number of blocks. |
 | `lanes` | optional; the names of the groups from the top to the bottom, each of which gets a lane. A group that is not named comes after them. |
+| `lines` | optional; the names of the groups in the same way, if there are to be lines between them |
+| `fewestTurns` | optional; `true` for the order with the fewest and shortest turns, instead of the given one. The table keeps the given one. |
 | `labels` | optional; replaces the English texts, see `DEFAULT_LABELS` in `pp-sankey.js` |
 
-The blocks of a column are drawn in the order in which they are given. A script of
+The blocks of a column are drawn in the order in which they are given, unless
+`fewestTurns` is set. A script of
 the page can have another diagram drawn with `element.update(data)`, like a chart.
 The plugin `sankey_over_time` does this.
 
 How high the blocks are placed, so that the bands are as level as possible, is
 found by [d3-sankey](https://github.com/d3/d3-sankey), in `vendor/d3-sankey/`; with
 `lanes` by `pp-sankey-layout.js`.
-`pp-sankey-layout.js` hands it the blocks and gives the bands their two widths, and
-`pp-sankey.js` draws them. Nothing is loaded from the internet.
+`pp-sankey-layout.js` hands it the blocks and gives the bands their two widths,
+`pp-sankey-order.js` finds the order with the fewest turns, and `pp-sankey.js` draws them. Nothing is loaded from the internet.

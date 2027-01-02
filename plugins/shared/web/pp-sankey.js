@@ -39,6 +39,8 @@
  *     "format": { "decimalSeparator": ".", "groupingSeparator": "," },
  *     "height": 480,
  *     "lanes": [ "Depot A" ],
+ *     "lines": [ "Depot A" ],
+ *     "fewestTurns": false,
  *     "labels": { "showTable": "Show as table" }
  *   }
  *   </script>
@@ -52,13 +54,15 @@
  * values. A band leads to the next column only. All texts are plain text, never
  * HTML. With "lanes", the names of the groups from the top to the bottom, each
  * group has a lane of its own across all columns, and what it does not need of it
- * stays empty. "labels" replaces the English texts in DEFAULT_LABELS.
+ * stays empty. With "lines", the same names, there is a line between the groups.
+ * With "fewestTurns" the groups and blocks are drawn in the order in which the
+ * bands turn least, and not in the given one. "labels" replaces the English texts in DEFAULT_LABELS.
  *
  * A script of the page can have another diagram drawn: element.update(config),
  * with what the JSON block holds.
  *
  * Needs vendor/d3-array, vendor/d3-sankey, pp-elements (script and style),
- * pp-sankey-layout.js and pp-sankey.css.
+ * pp-sankey-layout.js, pp-sankey-order.js and pp-sankey.css.
  * Include this file at the end of <body>.
  */
 (function () {
@@ -145,6 +149,20 @@
             + 'C' + middle + ',' + b.bottom + ' ' + middle + ',' + a.bottom + ' ' + a.x + ',' + a.bottom + 'Z';
     }
 
+    /** A line between two groups, from one side of the diagram to the other. */
+    function separator(heights, area, width) {
+        const step = heights.length > 1 ? (area.right - area.left - area.blockWidth) / (heights.length - 1) : 0;
+        return heights.reduce(function (path, y, column) {
+            const x = area.left + column * step;
+            const before = x - step + area.blockWidth;
+            const middle = (before + x) / 2;
+            const way = column
+                ? 'C' + middle + ',' + heights[column - 1] + ' ' + middle + ',' + y + ' ' + x + ',' + y
+                : 'M0,' + y;
+            return path + way + 'H' + (x + area.blockWidth);
+        }, '') + 'H' + width;
+    }
+
     class PpSankey extends HTMLElement {
         connectedCallback() {
             if (this.root) {
@@ -194,6 +212,7 @@
             this.config = Object.assign({ columns: [], blocks: [], bands: [] }, config);
             this.labels = Object.assign({}, DEFAULT_LABELS, this.config.labels);
             this.write = formatter(this.config);
+            this.ordered = null;
 
             this.heading.textContent = this.config.title || '';
             this.heading.hidden = !this.config.title;
@@ -310,7 +329,10 @@
                 blockWidth: BLOCK_WIDTH,
                 padding: PADDING,
             };
-            const layout = window.ppSankeyLayout.of(this.config, area);
+            // once for each diagram: it takes a moment, and the width of the page does not matter for it
+            this.ordered = this.ordered
+                || (this.config.fewestTurns ? window.ppSankeyOrder.withFewestTurns(this.config, area) : this.config);
+            const layout = window.ppSankeyLayout.of(this.ordered, area);
             const svg = draw('svg', { width: width, height: height, role: 'img' });
             svg.setAttribute('aria-label', this.config.title || this.labels.value);
 
@@ -318,6 +340,9 @@
             this.fadeIds = new Map();
             this.drawn = [];
 
+            layout.lines.forEach((heights) => {
+                svg.appendChild(draw('path', { d: separator(heights, area, width), class: 'pp-sankey-line' }));
+            });
             layout.bands.forEach((band) => this.drawBand(svg, band));
             layout.blocks.forEach((place, index) => this.drawBlock(svg, place, index));
             this.drawNames(svg, layout.blocks, area);
@@ -358,7 +383,7 @@
         }
 
         drawBlock(svg, place, index) {
-            const entry = this.config.blocks[index];
+            const entry = this.ordered.blocks[index];
             const block = draw('rect', {
                 x: place.left,
                 y: place.top,
@@ -379,7 +404,7 @@
             const step = columns > 1 ? (area.right - area.left - area.blockWidth) / (columns - 1) : RIGHT;
             const seen = new Set();
 
-            this.config.blocks.forEach((entry, index) => {
+            this.ordered.blocks.forEach((entry, index) => {
                 const place = places[index];
                 const isLast = entry.column === columns - 1;
                 const room = (isLast ? RIGHT : step - BLOCK_WIDTH) - 2 * NAME_GAP;

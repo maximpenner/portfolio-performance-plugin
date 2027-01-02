@@ -17,7 +17,7 @@
     "pp-sankey": {
       "mentionedAs": [".sankey("],
       "styles": ["pp-sankey.css"],
-      "scripts": ["vendor/d3-array/d3-array.min.js", "vendor/d3-sankey/d3-sankey.min.js", "pp-sankey-layout.js", "pp-sankey.js"]
+      "scripts": ["vendor/d3-array/d3-array.min.js", "vendor/d3-sankey/d3-sankey.min.js", "pp-sankey-layout.js", "pp-sankey-order.js", "pp-sankey.js"]
     },
     "pp-period": {
       "mentionedAs": [".periodFilter("],

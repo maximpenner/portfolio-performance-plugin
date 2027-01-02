@@ -12,7 +12,7 @@ were moved to another account, which were bought and which were sold.
 - **Blocks**: one security in one securities account, as tall as its value on that day.
   The blocks of an account stand together below its name. The accounts are in the order
   of their names, and in each the security comes first that was worth most at the end
-  of any of the years.
+  of any of the years. **Minimize turns** puts them in another order.
 - **Bands**: where the shares of a block went until the next column. A band between two
   blocks stands for shares that stayed, or that were moved to another securities
   account. Its left end is as wide as the shares were worth on the first day, and its right
@@ -32,6 +32,8 @@ columns and accounts. **Show as table** shows the values of the blocks as a tabl
 | **Colors by** | **Security** or **Securities account**. The first eight have a color of their own, all others are gray. |
 | **Combine below** | A security that was below this part of everything at the end of every year is combined with the others like it, in each securities account as **Other**. 2 % at first. If there is only one such security, it is shown as it is. |
 | **Keep space of accounts** | Each account has a strip of its own across all years, as tall as it is in the year where it needs most. What it does not need of it stays empty. Not checked at first: the other accounts then move into the space that is free. |
+| **Lines between accounts** | A line between each two accounts. It is straight if the space of the accounts is kept, and otherwise bends where an account needs the room. Only what is moved to another account crosses it. |
+| **Minimize turns** | The accounts, and the securities in each, are in the order in which the bands go up and down least: as few of them as possible, and not far. The order is the same in all years. |
 
 What was both bought and sold between two columns is in none of them. It is listed
 in the table below the diagram.
@@ -103,6 +105,9 @@ one of Example AG 20 at the end of 2022.
 - A share split or any other event that changes the number of shares without a
   transaction is not known to the plugin.
 - What is chosen above the diagram is not kept when the page is left.
+- **Minimize turns** cannot try every order, there are too many: a better one than it
+  finds can exist. It takes up to about a second. A wide band counts as much as a
+  narrow one.
 - The scripts that draw the diagram and write the details have no tests; the one that
   puts the blocks and bands together has.
 

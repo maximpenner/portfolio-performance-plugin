@@ -391,14 +391,20 @@ class SankeyTest(unittest.TestCase):
         self.assertEqual(("Title", "EUR", 2), (data["title"], data["unit"], data["decimals"]))
         self.assertEqual({"decimalSeparator": ",", "groupingSeparator": "."}, data["format"])
         self.assertNotIn("height", data)
-        self.assertNotIn("lanes", data)
+        for name in ("lanes", "lines", "fewestTurns"):
+            self.assertNotIn(name, data)
 
-    def test_the_lanes_of_the_groups(self):
-        self.assertEqual(["B", "A"], self.data_of(sankey(["a"], [], [], lanes=("B", "A")))["lanes"])
+    def test_the_places_of_the_groups(self):
+        data = self.data_of(sankey(["a"], [], [], lanes=("B", "A"), lines=("A", "B"), fewest_turns=True))
+
+        self.assertEqual((["B", "A"], ["A", "B"], True), (data["lanes"], data["lines"], data["fewestTurns"]))
 
     def test_page_brings_its_libraries_in_their_order(self):
         html = page("Title", sankey(["a"], [], []))
-        parts = ("d3js.org/d3-array", "github.com/d3/d3-sankey", "window.ppSankeyLayout = ", "define('pp-sankey'")
+        parts = (
+            "d3js.org/d3-array", "github.com/d3/d3-sankey", "window.ppSankeyLayout = ", "window.ppSankeyOrder = ",
+            "define('pp-sankey'",
+        )
         places = [html.index(part) for part in parts]
 
         self.assertEqual(sorted(places), places)

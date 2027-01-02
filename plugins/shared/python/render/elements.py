@@ -531,6 +531,8 @@ def sankey(
     height: Optional[int] = None,
     labels: Optional[Mapping[str, str]] = None,
     lanes: Sequence[str] = (),
+    lines: Sequence[str] = (),
+    fewest_turns: bool = False,
 ) -> Markup:
     """A Sankey diagram, with a table of the values of its blocks behind a button.
 
@@ -544,6 +546,8 @@ def sankey(
         ``DEFAULT_LABELS`` in ``plugins/shared/web/pp-sankey.js``
     :param lanes: the groups from the top to the bottom, if each is to keep its place in all
         columns, also where it does not need it
+    :param lines: the groups in the same way, if there are to be lines between them
+    :param fewest_turns: draw the groups and blocks in the order in which the bands turn least
     """
     data: dict = {
         "columns": [str(column) for column in columns],
@@ -566,6 +570,10 @@ def sankey(
         data["labels"] = dict(labels)
     if lanes:
         data["lanes"] = list(lanes)
+    if lines:
+        data["lines"] = list(lines)
+    if fewest_turns:
+        data["fewestTurns"] = True
 
     return element("pp-sankey", json_block(data))
 

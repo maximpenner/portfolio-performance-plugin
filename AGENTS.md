@@ -111,7 +111,7 @@ uses them, without the shared files (rule 5). The tests of what `taxes_germany`,
 calculate in their pages, of how a figure is written, of what `box_spread`,
 `private_property` and `rental_property` write into their cells, of what the time
 filter reads, of the part of a chart that is shown after zooming in and of its
-bars, and of the places in a Sankey diagram, need `node` or `gjs`; "not run" below the unit tests
+bars, and of the places and the order in a Sankey diagram, need `node` or `gjs`; "not run" below the unit tests
 says that they were skipped.
 
 ### With PP

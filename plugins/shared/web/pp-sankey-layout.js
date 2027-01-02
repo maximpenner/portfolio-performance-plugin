@@ -8,16 +8,23 @@
  *   pp-sankey.js
  * - "area": { left, right, top, bottom, blockWidth, padding }. The first
  *   column begins at "left" and the last one ends at "right"; "padding" is the
- *   room between two blocks, and twice of it is between two groups
+ *   room between two blocks, and twice of it is between two groups, or three
+ *   times if there is a line between them
  *
  *   window.ppSankeyLayout.mostBlocks(data)
  *
- * tells for how many blocks below each other the diagram needs room.
+ * tells for how many blocks below each other the diagram needs room, and
+ *
+ *   window.ppSankeyLayout.gapsOf(data, area)
+ *
+ * how much of it is between two blocks and between two groups.
  *
  * d3-sankey finds how high the blocks of a column are placed, so that the
  * bands between them are as level as possible. It makes a band as wide at one
  * end as at the other; here each end has a width of its own. With "lanes" in
  * the data it is not asked: each group then has the same place in all columns.
+ * With "lines" there are also the heights of the lines between the groups, one
+ * for each column.
  *
  * Needs vendor/d3-array and vendor/d3-sankey.
  */
@@ -32,9 +39,14 @@ window.ppSankeyLayout = (function () {
     /** halvings until the scale of the lanes is found, far more exact than a pixel */
     const SEARCH_STEPS = 50;
 
+    /** The room between two groups, in paddings. */
+    function paddingsOf(data) {
+        return data.lines ? 3 : 2;
+    }
+
     /**
-     * The nodes of d3-sankey, column by column. Before each group stands one
-     * without a height, which keeps it apart from the group before it.
+     * The nodes of d3-sankey, column by column. Before each group stand some
+     * without a height, which keep it apart from the group before it.
      */
     function nodesOf(data) {
         const nodes = [];
@@ -54,7 +66,9 @@ window.ppSankeyLayout = (function () {
                 }
                 const name = block.group || '';
                 if (group !== null && name !== group) {
-                    nodes.push({ column: column, fixedValue: 0 });
+                    for (let count = 1; count < paddingsOf(data); count++) {
+                        nodes.push({ column: column, fixedValue: 0 });
+                    }
                 }
                 const node = { column: column, fixedValue: Math.max(block.value, 0), isFirst: name !== group };
                 group = name;
@@ -82,11 +96,11 @@ window.ppSankeyLayout = (function () {
     }
 
     /**
-     * The lanes from the top to the bottom, each with the blocks of its group in
-     * every column that has some. Groups that "lanes" does not name are the last.
+     * The groups from the top to the bottom, each with its blocks in every
+     * column that has some. Those that "names" does not have are the last.
      */
-    function lanesOf(data) {
-        const lanes = new Map(data.lanes.map(function (name) {
+    function groupsOf(data, names) {
+        const lanes = new Map(names.map(function (name) {
             return [name, new Map()];
         }));
         data.blocks.forEach(function (block) {
@@ -117,7 +131,7 @@ window.ppSankeyLayout = (function () {
 
     function mostBlocks(data) {
         if (data.lanes) {
-            return lanesOf(data).reduce(function (sum, columns) {
+            return groupsOf(data, data.lanes).reduce(function (sum, columns) {
                 return sum + most(columns.map(lengthOf));
             }, 0);
         }
@@ -129,6 +143,22 @@ window.ppSankeyLayout = (function () {
     }
 
     /**
+     * The room between two blocks and between two groups, in pixels. In lanes it
+     * is less if there are very many blocks.
+     */
+    function gapsOf(data, area) {
+        const apart = paddingsOf(data);
+        let padding = area.padding;
+
+        if (data.lanes) {
+            const count = groupsOf(data, data.lanes).length;
+            const all = mostBlocks(data) - count + (count - 1) * apart;
+            padding = Math.min(padding, (area.bottom - area.top - area.padding) * MOST_PADDING / Math.max(all, 1));
+        }
+        return { blocks: padding, groups: apart * padding };
+    }
+
+    /**
      * Gives the nodes of the blocks their heights: each group has a lane of its
      * own, as high as the group is in the column where it is highest. What a
      * group does not need of it stays empty.
@@ -136,24 +166,23 @@ window.ppSankeyLayout = (function () {
      * Returns how many pixels one unit of the values has.
      */
     function placeInLanes(data, byId, area) {
-        const lanes = lanesOf(data);
+        const lanes = groupsOf(data, data.lanes);
+        const gaps = gapsOf(data, area);
         const top = area.top + area.padding;
         const room = area.bottom - top;
-        const gaps = mostBlocks(data) + lanes.length - 2;
-        const padding = Math.min(area.padding, room * MOST_PADDING / Math.max(gaps, 1));
 
         function heightOf(columns, scale) {
             return most(columns.map(function (blocks) {
                 return blocks.reduce(function (sum, block) {
                     return sum + byId.get(block.id).fixedValue * scale;
-                }, (blocks.length - 1) * padding);
+                }, (blocks.length - 1) * gaps.blocks);
             }));
         }
 
         function heightOfAll(scale) {
             return lanes.reduce(function (sum, columns) {
                 return sum + heightOf(columns, scale);
-            }, (lanes.length - 1) * 2 * padding);
+            }, (lanes.length - 1) * gaps.groups);
         }
 
         // the largest scale at which all lanes have room; at the upper one the highest block alone fills it
@@ -178,10 +207,10 @@ window.ppSankeyLayout = (function () {
                     const node = byId.get(block.id);
                     node.y0 = y;
                     node.y1 = y + node.fixedValue * scale;
-                    y = node.y1 + padding;
+                    y = node.y1 + gaps.blocks;
                 });
             });
-            start += heightOf(columns, scale) + 2 * padding;
+            start += heightOf(columns, scale) + gaps.groups;
         });
         return scale;
     }
@@ -199,6 +228,55 @@ window.ppSankeyLayout = (function () {
             return node.fixedValue > most.fixedValue ? node : most;
         });
         return (highest.y1 - highest.y0) / highest.fixedValue;
+    }
+
+    /**
+     * The lines between the groups, each with its height in every column. They are
+     * level as far as the groups leave room for it. On its way from one column to
+     * the next a line bends like a band, so only bands that lead to another group
+     * cross it.
+     */
+    function linesOf(data, byId, area) {
+        const padding = gapsOf(data, area).blocks;
+        const edges = groupsOf(data, data.lines).map(function (columns) {
+            const tops = data.columns.map(function () { return Infinity; });
+            const bottoms = data.columns.map(function () { return -Infinity; });
+            columns.forEach(function (blocks) {
+                const column = blocks[0].column;
+                tops[column] = byId.get(blocks[0].id).place.top;
+                bottoms[column] = byId.get(blocks[blocks.length - 1].id).place.bottom;
+            });
+            return { tops: tops, bottoms: bottoms };
+        });
+
+        /** Between which heights a line can be: below what is above it, and above the name of the next group. */
+        function roomOf(index, column) {
+            const bottom = Math.max.apply(null, edges.slice(0, index).map(function (group) {
+                return group.bottoms[column];
+            }));
+            const top = Math.min.apply(null, edges.slice(index).map(function (group) {
+                return group.tops[column];
+            }));
+            const highest = Math.max(bottom, area.top - 2 * padding);
+            const lowest = Math.min(top, area.bottom + 2 * padding);
+            // d3-sankey moves blocks closer together if it has to
+            const upper = highest + Math.min(padding, (lowest - highest) / 3);
+            return { upper: upper, lower: Math.max(upper, lowest - 2 * padding) };
+        }
+
+        return edges.slice(1).map(function (_, index) {
+            const rooms = data.columns.map(function (_, column) {
+                return roomOf(index + 1, column);
+            });
+            // in lanes one height fits everywhere, otherwise it is changed from the last column on where it has to be
+            let y = data.lanes
+                ? Math.min.apply(null, rooms.map(function (room) { return room.lower; }))
+                : rooms[rooms.length - 1].lower;
+            return rooms.reduceRight(function (heights, room) {
+                y = Math.min(Math.max(y, room.upper), room.lower);
+                return [y].concat(heights);
+            }, []);
+        });
     }
 
     function of(data, area) {
@@ -263,23 +341,30 @@ window.ppSankeyLayout = (function () {
         });
 
         // at each block the bands are in the order of the blocks they lead to, the open one is the last
-        nodes.byId.forEach(function (node) {
+        const ends = new Map();
+        bands.forEach(function (band, index) {
             [['from', 'to', 'left', 'start'], ['to', 'from', 'right', 'end']].forEach(function (side) {
-                const ends = [];
-                bands.forEach(function (band, index) {
-                    if (band[side[0]] === node) {
-                        const other = band[side[1]];
-                        ends.push({
-                            place: drawn[index][side[2]],
-                            amount: band[side[3]],
-                            height: other ? other.place.top : Infinity,
-                        });
-                    }
+                const node = band[side[0]];
+                const other = band[side[1]];
+                if (!node) {
+                    return;
+                }
+                if (!ends.has(node)) {
+                    ends.set(node, { left: [], right: [] });
+                }
+                ends.get(node)[side[2]].push({
+                    place: drawn[index][side[2]],
+                    amount: band[side[3]],
+                    height: other ? other.place.top : Infinity,
                 });
-                ends.sort(function (a, b) {
+            });
+        });
+        ends.forEach(function (sides, node) {
+            [sides.left, sides.right].forEach(function (side) {
+                side.sort(function (a, b) {
                     return a.height === b.height ? 0 : a.height - b.height;
                 });
-                stack(node.place, ends, scale);
+                stack(node.place, side, scale);
             });
         });
 
@@ -292,8 +377,8 @@ window.ppSankeyLayout = (function () {
             }
         });
 
-        return { blocks: blocks, bands: drawn };
+        return { blocks: blocks, bands: drawn, lines: data.lines ? linesOf(data, nodes.byId, area) : [] };
     }
 
-    return { of: of, mostBlocks: mostBlocks };
+    return { of: of, mostBlocks: mostBlocks, gapsOf: gapsOf };
 })();

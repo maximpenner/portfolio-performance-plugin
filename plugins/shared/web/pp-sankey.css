@@ -87,6 +87,14 @@ pp-sankey {
     dominant-baseline: auto;
 }
 
+/* between two groups */
+.pp-sankey-line {
+    fill: none;
+    stroke: var(--ppe-muted);
+    stroke-opacity: 0.6;
+    pointer-events: none;
+}
+
 .pp-sankey-band {
     fill-opacity: 0.4;
 }

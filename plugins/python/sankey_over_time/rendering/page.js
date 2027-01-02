@@ -12,6 +12,8 @@
     const colors = document.getElementById('sankey-colors');
     const limit = document.getElementById('sankey-limit');
     const keep = document.getElementById('sankey-keep');
+    const lines = document.getElementById('sankey-lines');
+    const turns = document.getElementById('sankey-turns');
 
     // read once: the columns and how figures are written are the same in every diagram
     const made = JSON.parse(diagram.querySelector('[type="application/json"]').textContent);
@@ -216,10 +218,12 @@
             }),
             legend: legendOf(parts.blocks),
             lanes: keep.checked ? data.accounts : undefined,
+            lines: lines.checked ? data.accounts : undefined,
+            fewestTurns: turns.checked,
         }));
     }
 
-    [measure, colors, limit, keep].forEach(function (choice) {
+    [measure, colors, limit, keep, lines, turns].forEach(function (choice) {
         choice.addEventListener('change', show);
     });
     show();

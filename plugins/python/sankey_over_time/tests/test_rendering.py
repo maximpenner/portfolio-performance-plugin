@@ -63,11 +63,29 @@ class PageTest(unittest.TestCase):
     def test_the_choices_and_what_is_chosen_at_first(self):
         content = content_of(render())
 
-        self.assertIn('<input type="checkbox" id="sankey-keep">', content)
-        for id_ in re.findall(r"getElementById\('(sankey-(?!data|keep)\w+)'\)", SCRIPT):
+        ids = re.findall(r"getElementById\('(sankey-(?!data)\w+)'\)", SCRIPT)
+        self.assertEqual(len(ids), 6)
+        for id_ in ids[:3]:
             self.assertIn('<select id="%s"' % id_, content.replace('<select class="pp-select" id', "<select id"))
+        for id_ in ids[3:]:
+            self.assertIn('<input type="checkbox" id="%s">' % id_, content)
         self.assertIn('<option value="2" selected>2 %</option>', content)
         self.assertIn('<option value="0">%s</option>' % labels.NO_LIMIT, content)
+
+    def test_each_choice_has_its_name_and_its_hint(self):
+        # from the name of each choice to the name of the next one
+        rows = dict(row.split('">', 1) for row in content_of(render()).split('<label for="')[1:])
+
+        for id_, label, hint in (
+            ("sankey-measure", labels.MEASURE, labels.MEASURE_HINT),
+            ("sankey-colors", labels.COLORS, labels.COLORS_HINT),
+            ("sankey-limit", labels.LIMIT, labels.LIMIT_HINT),
+            ("sankey-keep", labels.KEEP_ROOM, labels.KEEP_ROOM_HINT),
+            ("sankey-lines", labels.LINES, labels.LINES_HINT),
+            ("sankey-turns", labels.FEWEST_TURNS, labels.FEWEST_TURNS_HINT),
+        ):
+            self.assertTrue(rows[id_].startswith(label + "</label>"), id_)
+            self.assertIn('<span class="pp-field-hint">%s</span>' % hint, rows[id_])
 
     def test_the_script_finds_every_text_and_fills_what_it_names(self):
         texts = data_of(render())["texts"]
